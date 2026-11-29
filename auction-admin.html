@@ -464,7 +464,7 @@ var AE_S={p:'sed',bg:'sc_bg',pr:true,req:false,n:8,st:{slots:[],ar:0,sel:null,dr
   tg:function(){return (S.pkgs||[]).slice().sort(function(a,b){return a.price-b.price}).map(function(k){return {v:String(k.id),l:k.name+' ('+k.price+' ₪)'}})},
   blank:'החבילה לפי סדר המחירים',ask:'החבילה של האזור',get:function(t){return t.pid==null?'':String(t.pid)},set:function(t,v){t.pid=v?+v:null},mk:function(){return {pid:null,hot:null,price:null,desc:null}},ok:function(t){return !!t.hot}};
 var AE_C={p:'cte',bg:'ct_bg',pr:false,req:true,n:60,st:{slots:[],ar:0,sel:null,draw:null},
-  tg:function(){return (S.products||[]).map(function(p){return {v:'p:'+p.id,l:'מוצר '+p.num+': '+p.name}}).concat((S.pkgs||[]).map(function(k){return {v:'k:'+k.id,l:'חבילה: '+k.name}}))},
+  tg:function(){return (S.products||[]).map(function(p){return {v:'p:'+p.id,l:'מוצר '+p.num+': '+p.name}}).concat((S.pkgs||[]).map(function(k){return {v:'k:'+k.id,l:'חבילה: '+k.name}})).concat((S.products||[]).map(function(p){return {v:'b:'+p.id,l:'בונוס מתנה (לא ניתן לרכישה): '+p.num+' · '+p.name}}))},
   blank:'בחרו לאן האזור מוביל',ask:'האזור מוביל אל',get:function(t){return t.t?t.t+':'+t.id:''},set:function(t,v){if(v){var q=v.split(':');t.t=q[0];t.id=+q[1]}else{t.t=null;t.id=null}},mk:function(){return {t:null,id:null,hot:null}},ok:function(t){return !!(t.hot&&t.t&&t.id!=null)}};
 function aeVals(o,on){var g=$(o.bg)?$(o.bg).value.trim():'',v={on:!!($(on)&&$(on).checked),bg:g},L=o.st.slots.filter(o.ok);if(g&&L.length){v[o.pr?'slots':'areas']=L;v.ar=o.st.ar||2.5}return v}
 function sceneVals(){return aeVals(AE_S,'sc_on')}

@@ -96,6 +96,7 @@
       h += '<div class="pks-wrap cat-pg" data-n="' + (pi + 1) + '" dir="rtl" role="group" aria-label="עמוד ' + (pi + 1) + ' מתוך ' + N + '"><div class="pks pks-c cat" style="aspect-ratio:' + num(g.ar || 1.4, .3, 6) + '"><img class="pks-bg" src="' + esc(g.bg) + '" alt="עמוד ' + (pi + 1) + ' בקטלוג"' + (pi ? ' loading="lazy"' : '') + ' decoding="async">';
       (g.areas || []).forEach(function (t) {
         var hot = prc(t && t.hot), it; if (!hot) return;
+        if (t.t === 'b') { var bi = (products || []).filter(function (x) { return String(x.id) === String(t.id) })[0]; if (bi) h += '<div class="cat-bn" role="img" aria-label="' + esc('בונוס מתנה: ' + bi.name + ' (לא לרכישה)') + '" style="' + prect(hot) + '"><span>מתנה</span></div>'; return; }
         it = (t.t === 'p' ? products : pkgs || []).filter(function (x) { return String(x.id) === String(t.id) })[0]; if (!it) return;
         var q = t.t === 'p' ? (qty && qty[it.id]) || 0 : 0, on = t.t === 'k' && selPkg != null && String(selPkg) === String(it.id);
         h += '<div class="pks-s cat-s' + (on ? ' on' : '') + '" data-t="' + t.t + '" data-id="' + it.id + '">'
