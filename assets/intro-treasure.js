@@ -26,7 +26,7 @@
     '.trs-floor{position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,248,235,.55) 55%,rgba(255,248,235,.8));z-index:0}' +
     '.trs-clouds{position:absolute;inset:0;z-index:4;pointer-events:none}' +
     '.trs-cl{position:absolute;will-change:transform,opacity}' +
-    '.trs-cl i{display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.98),rgba(255,255,255,.88) 45%,rgba(255,255,255,0) 100%);filter:blur(var(--blur,10px));animation:trs-drift var(--dur,14s) ease-in-out infinite alternate}' +
+    '.trs-cl i{display:block;width:100%;height:100%;background:radial-gradient(closest-side,rgba(255,255,255,.98),rgba(255,255,255,.88) 45%,rgba(255,255,255,0) 100%) center/100% 100% no-repeat;animation:trs-drift var(--dur,14s) ease-in-out infinite alternate}.trs-cl i.tx{background-size:contain;background-position:center}' +
     '@keyframes trs-drift{from{transform:translateX(-4%)}to{transform:translateX(4%)}}' +
     '.trs-cv{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}' +
     '.trs-title{position:absolute;left:0;right:0;top:5.5%;z-index:9;text-align:center;padding:0 16px;pointer-events:none}' +
@@ -113,6 +113,7 @@
     '.tri.scr .tri-glow{opacity:.18}.tri.open .tri-glow{opacity:.85}' +
     '.tri-hot{position:absolute;z-index:3;border-radius:999px;outline-offset:3px;transition:box-shadow .25s,background .25s}' +
     '.tri-hot:hover,.tri-hot:focus-visible{box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 34px rgba(255,226,160,.95);background:rgba(255,255,255,.12)}' +
+    '.trs-real{position:absolute;left:0;top:0;width:calc(var(--U)*128);height:calc(var(--U)*70.7);margin:calc(var(--U)*-35.4) 0 0 calc(var(--U)*-64);background-repeat:no-repeat;background-size:181.8% auto;background-position:53.3% 73.9%;backface-visibility:visible;-webkit-mask-image:radial-gradient(ellipse 52% 55% at 50% 50%,#000 68%,transparent 100%);mask-image:radial-gradient(ellipse 52% 55% at 50% 50%,#000 68%,transparent 100%)}' +
     '.trs-ph{position:absolute;inset:0;z-index:8;opacity:0;pointer-events:none;overflow:hidden;background:#f3e9d9}.trs-ph.on{pointer-events:auto}' +
     '.trs-ph .tri-cta2{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);z-index:9;margin:0}' +
     '.trs-st.both .trs-cv{z-index:10}.trs-st.both .trs-skip{z-index:12}' +
@@ -123,6 +124,33 @@
     '.tri.stat .tri-cta{position:relative;left:auto;bottom:auto;transform:none;opacity:1;pointer-events:auto;display:block;margin:14px auto;width:max-content}' +
     '.trs.stat .tri-st,.trs.stat .tri{position:relative;height:auto;overflow:visible}' +
     '.trs.stat .tri-bl{display:none}.trs.stat .tri-fig{position:relative;left:auto;top:auto;transform:none;width:min(100%,1200px);margin:0 auto;-webkit-mask-image:none;mask-image:none}';
+
+
+  /* עננים מציאותיים: מצוירים פעם אחת בקנבס מתוך הרבה "פקעות" עם הצללה (אור מלמעלה, תחתית שטוחה אפרפרה-ורדרדה), ואז זזים כתמונה בלבד */
+  var CLOUDS = null;
+  function makeClouds(lite) {
+    if (CLOUDS) return CLOUDS;
+    CLOUDS = [];
+    var W = lite ? 420 : 720, H = Math.round(W * .46);
+    for (var t = 0; t < 4; t++) {
+      var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var x = cv.getContext('2d');
+      var base = H * .8, N = lite ? 26 : 46, puffs = [];
+      for (var i = 0; i < N; i++) {
+        var u = .1 + Math.random() * .8, dome = Math.sin(Math.PI * u), r = W * (.06 + Math.random() * .1) * (.55 + dome * .6);
+        puffs.push({ x: u * W, y: base - dome * H * (.2 + Math.random() * .32) - r * .25, r: r });
+      }
+      puffs.sort(function (a, b) { return b.y - a.y });
+      function puff(px, py, r, c0, c1, ox, oy) { var g = x.createRadialGradient(px + ox * r, py + oy * r, r * .08, px, py, r); g.addColorStop(0, c0); g.addColorStop(.62, c1); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 6.2832); x.fill() }
+      puffs.forEach(function (q) { puff(q.x, q.y + q.r * .22, q.r * 1.06, 'rgba(206,196,204,.55)', 'rgba(214,206,216,.28)', 0, .3) });
+      puffs.forEach(function (q) { puff(q.x, q.y, q.r, 'rgba(255,255,255,.98)', 'rgba(247,244,248,.82)', -.22, -.3) });
+      for (i = 0; i < (lite ? 8 : 16); i++) { var u2 = .12 + Math.random() * .76; puff(u2 * W, base - Math.random() * H * .5, W * (.025 + Math.random() * .035), 'rgba(255,255,255,.95)', 'rgba(255,255,255,.4)', -.2, -.3) }
+      x.globalCompositeOperation = 'destination-out'; var fg = x.createLinearGradient(0, base - H * .1, 0, H); fg.addColorStop(0, 'rgba(0,0,0,0)'); fg.addColorStop(.55, 'rgba(0,0,0,.7)'); fg.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = fg; x.fillRect(0, base - H * .1, W, H);
+      x.globalCompositeOperation = 'source-over';
+      var out = cv; try { if ('filter' in x) { var c2 = document.createElement('canvas'); c2.width = W; c2.height = H; var y = c2.getContext('2d'); y.filter = 'blur(' + (lite ? 2 : 3) + 'px)'; y.drawImage(cv, 0, 0); out = c2 } } catch (e) { }
+      CLOUDS.push(out.toDataURL('image/png'));
+    }
+    return CLOUDS;
+  }
 
   function gemSvg(c, id) {
     return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="g' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset=".55" stop-color="' + c[1] + '"/><stop offset="1" stop-color="' + c[2] + '"/></linearGradient></defs>' +
@@ -158,10 +186,11 @@
       '<canvas class="trs-cv" aria-hidden="true"></canvas>' +
       '<div class="trs-obj" aria-hidden="true"><div class="trs-glow"></div><div class="trs-shadow"></div><div class="trs-dust"></div>' +
       '<div class="trs-persp"><div class="trs-tilt"><div class="trs-spin">' +
-      '<div class="trs-f bs bk"></div><div class="trs-f bs lf sd"></div><div class="trs-f bs rt sd"></div><div class="trs-f bs fr"></div><div class="trs-f bs tp"></div>' +
-      '<div class="trs-f fl"></div>' +
-      '<div class="trs-f gl bk"></div><div class="trs-f gl lf sd"></div><div class="trs-f gl rt sd"></div>' + gems + '<div class="trs-f gl tp"></div>' +
-      '<div class="trs-f gl fr"><div class="trs-lock">' + lockSvg + '</div><div class="trs-seal">' + sealSvg + '</div></div>' +
+      (both ? '<div class="trs-real" style="background-image:url(&quot;' + esc(c.pic) + '&quot;)"></div>' :
+        '<div class="trs-f bs bk"></div><div class="trs-f bs lf sd"></div><div class="trs-f bs rt sd"></div><div class="trs-f bs fr"></div><div class="trs-f bs tp"></div>' +
+        '<div class="trs-f fl"></div>' +
+        '<div class="trs-f gl bk"></div><div class="trs-f gl lf sd"></div><div class="trs-f gl rt sd"></div>' + gems + '<div class="trs-f gl tp"></div>' +
+        '<div class="trs-f gl fr"><div class="trs-lock">' + lockSvg + '</div><div class="trs-seal">' + sealSvg + '</div></div>') +
       '</div></div></div></div>' +
       '<div class="trs-lines"><div class="trs-ln top" data-k="0">' + esc(L[0]) + '</div><div class="trs-ln" data-k="1">' + esc(L[1]) + '</div><div class="trs-ln" data-k="2">' + esc(L[2]) + '</div><div class="trs-ln" data-k="3">' + esc(L[3]) + '<br><a class="trs-cta" href="#pkgs">' + esc(cta) + '</a></div></div>' +
       (c.pic ? '<img class="trs-pic" src="' + esc(c.pic) + '" alt="' + esc(title) + '" loading="lazy">' : '') +
@@ -181,6 +210,7 @@
     var gemsEl = [].slice.call(el.querySelectorAll('.trs-gem')), clouds = [].slice.call(el.querySelectorAll('.trs-cl')), lines = [].slice.call(el.querySelectorAll('.trs-ln'));
     if (c.c1) st.style.setProperty('--c1', c.c1);
     if (c.c2) st.style.setProperty('--c2', c.c2);
+    try { var CT = makeClouds(S.lite); [].forEach.call(el.querySelectorAll('.trs-cl i'), function (n, k) { n.classList.add('tx'); n.style.backgroundImage = 'url(' + CT[k % CT.length] + ')' }) } catch (e) { }
     function target() { return document.querySelector('.pkgsec') || document.getElementById('main') || el.nextElementSibling }
     function go() { var t = target(); if (t) { var y = t.getBoundingClientRect().top + window.pageYOffset - 10; window.scrollTo({ top: y, behavior: 'smooth' }) } }
     el.querySelector('.trs-skip').onclick = go;
