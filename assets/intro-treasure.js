@@ -12,7 +12,7 @@
 
   /* יחידות: W רוחב הוויטרינה, H גובה, D עומק (ביחידות U) */
   var W = 100, H = 56, D = 52, BW = 118, BH = 15, BD = 64;
-  var GEMS = [['#fff6fb', '#f0a9c9', '#b8588a'], ['#f4fdff', '#8fd8ea', '#3c8fb3'], ['#fffbe9', '#f3d27a', '#b98a1e'], ['#ffffff', '#d9d3f4', '#8a7bd0'], ['#fff2ef', '#f6a99a', '#c05a4b'], ['#f6fff6', '#a7e3b4', '#3f9a62']];
+  var GEMS = [['#ffffff', '#e4f4ff', '#a9d3ee'], ['#ffffff', '#f1e9ff', '#c9b8ee'], ['#ffffff', '#ffeef5', '#efb6cc'], ['#ffffff', '#e6fbff', '#9ddbea'], ['#ffffff', '#fff7e6', '#ecd29a'], ['#ffffff', '#eafff1', '#a6e0bb']];
 
   var CSS = '' +
     '.trs{position:relative;display:block;direction:rtl}' +
@@ -152,9 +152,31 @@
     return CLOUDS;
   }
 
+
+  /* יהלום שקוף: גוף חצי-שקוף עם פאות בהירות, קווי חיתוך לבנים וזוהר קר */
+  function drawDiamond(ctx, x, y, s, rot, a, c) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a;
+    var T1 = [-.52 * s, -.8 * s], T2 = [.52 * s, -.8 * s], M = [0, -.8 * s], R = [s, -.2 * s], L = [-s, -.2 * s], B = [0, s], G1 = [-.34 * s, -.2 * s], G2 = [.34 * s, -.2 * s];
+    function poly(pts, fill) { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (var k = 1; k < pts.length; k++)ctx.lineTo(pts[k][0], pts[k][1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill() }
+    var tint = c ? c[2] : '#a9d3ee';
+    ctx.shadowColor = 'rgba(190,228,255,.9)'; ctx.shadowBlur = s * .55;
+    var g = ctx.createLinearGradient(-s, -s, s, s); g.addColorStop(0, 'rgba(255,255,255,.6)'); g.addColorStop(.5, 'rgba(225,240,252,.34)'); g.addColorStop(1, 'rgba(210,228,250,.5)');
+    poly([T1, T2, R, B, L], g); ctx.shadowBlur = 0;
+    poly([L, T1, G1], 'rgba(255,255,255,.62)'); poly([T1, M, G1], 'rgba(255,255,255,.2)'); poly([M, G2, G1], 'rgba(255,255,255,.5)'); poly([M, T2, G2], 'rgba(255,255,255,.24)'); poly([T2, R, G2], 'rgba(255,255,255,.55)');
+    poly([L, G1, B], 'rgba(200,225,250,.38)'); poly([G1, G2, B], 'rgba(255,255,255,.3)'); poly([G2, R, B], 'rgba(170,205,240,.34)');
+    ctx.globalAlpha = a * .5; poly([G1, M, G2], tint);
+    ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = Math.max(1, s * .07); ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(T1[0], T1[1]); ctx.lineTo(T2[0], T2[1]); ctx.lineTo(R[0], R[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(L[0], L[1]); ctx.closePath(); ctx.stroke();
+    ctx.lineWidth = Math.max(.8, s * .045); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.beginPath();
+    ctx.moveTo(L[0], L[1]); ctx.lineTo(R[0], R[1]); ctx.moveTo(T1[0], T1[1]); ctx.lineTo(G1[0], G1[1]); ctx.moveTo(M[0], M[1]); ctx.lineTo(G1[0], G1[1]); ctx.moveTo(M[0], M[1]); ctx.lineTo(G2[0], G2[1]); ctx.moveTo(T2[0], T2[1]); ctx.lineTo(G2[0], G2[1]); ctx.moveTo(G1[0], G1[1]); ctx.lineTo(B[0], B[1]); ctx.moveTo(G2[0], G2[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+    ctx.restore();
+  }
+
   function gemSvg(c, id) {
-    return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="g' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset=".55" stop-color="' + c[1] + '"/><stop offset="1" stop-color="' + c[2] + '"/></linearGradient></defs>' +
-      '<polygon points="50,98 2,36 20,6 80,6 98,36" fill="url(#g' + id + ')"/><polygon points="2,36 98,36 50,98" fill="rgba(0,0,0,.08)"/><polyline points="20,6 36,36 50,6 64,36 80,6" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2.4"/><polyline points="36,36 50,98 64,36" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2"/><polygon points="22,10 36,10 28,30" fill="rgba(255,255,255,.7)"/></svg>';
+    return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="g' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".55" stop-color="' + c[1] + '" stop-opacity=".42"/><stop offset="1" stop-color="' + c[2] + '" stop-opacity=".55"/></linearGradient></defs>' +
+      '<polygon points="26,10 74,10 98,40 50,98 2,40" fill="url(#g' + id + ')" stroke="#fff" stroke-opacity=".9" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<polygon points="2,40 26,10 33,40" fill="#fff" fill-opacity=".55"/><polygon points="50,10 66,40 34,40" fill="#fff" fill-opacity=".45"/><polygon points="74,10 98,40 66,40" fill="#fff" fill-opacity=".5"/><polygon points="2,40 33,40 50,98" fill="#cfe4f8" fill-opacity=".35"/><polygon points="66,40 98,40 50,98" fill="#a9c8ec" fill-opacity=".3"/>' +
+      '<polyline points="2,40 98,40" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.8"/><polyline points="26,10 33,40 50,10 66,40 74,10" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.8"/><polyline points="33,40 50,98 66,40" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.6"/></svg>';
   }
   var lockSvg = '<svg viewBox="0 0 60 80" aria-hidden="true"><defs><linearGradient id="trsbz" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2b877"/><stop offset=".5" stop-color="#a87a3d"/><stop offset="1" stop-color="#6d4a1f"/></linearGradient></defs>' +
     '<g class="sh"><path d="M14 38 V24 a16 16 0 0 1 32 0 V38" fill="none" stroke="#9aa3a8" stroke-width="7" stroke-linecap="round"/></g>' +
@@ -236,13 +258,7 @@
         P.push({ x: cx + (Math.random() - .5) * U * 40, y: cy + (Math.random() - .5) * U * 14, vx: Math.cos(a) * sp * .85, vy: Math.sin(a) * sp * .8 - VH * .55, s: (9 + Math.random() * 15) * (VW < 700 ? .75 : 1.3), rot: Math.random() * 6.28, vr: (Math.random() - .5) * 8, c: GEMS[i % GEMS.length], t: 0, tw: Math.random() * 6.28, hold: 1.8 + Math.random() * 1.6, tx: VW * (.04 + Math.random() * .92), ty: VH * (.1 + Math.random() * .8) });
       }
     }
-    function drawGem(x, y, s, rot, c, a) {
-      ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a;
-      var g = ctx.createLinearGradient(-s, -s, s, s); g.addColorStop(0, c[0]); g.addColorStop(.55, c[1]); g.addColorStop(1, c[2]);
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, s); ctx.lineTo(-s, -s * .3); ctx.lineTo(-s * .6, -s); ctx.lineTo(s * .6, -s); ctx.lineTo(s, -s * .3); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = Math.max(1, s * .08); ctx.beginPath(); ctx.moveTo(-s * .6, -s); ctx.lineTo(-s * .3, -s * .3); ctx.lineTo(0, -s); ctx.lineTo(s * .3, -s * .3); ctx.lineTo(s * .6, -s); ctx.stroke();
-      ctx.restore();
-    }
+    function drawGem(x, y, s, rot, c, a) { drawDiamond(ctx, x, y, s, rot, a, c) }
     function star(x, y, s, a) {
       ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a; ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(255,230,160,.95)'; ctx.shadowBlur = s * 1.2;
       ctx.beginPath(); ctx.moveTo(0, -s); ctx.quadraticCurveTo(s * .12, -s * .12, s, 0); ctx.quadraticCurveTo(s * .12, s * .12, 0, s); ctx.quadraticCurveTo(-s * .12, s * .12, -s, 0); ctx.quadraticCurveTo(-s * .12, -s * .12, 0, -s); ctx.fill(); ctx.restore();
@@ -384,12 +400,7 @@
         P.push({ x: cx + (Math.random() - .5) * L[2] * .3, y: cy + (Math.random() - .5) * L[2] * .06, vx: Math.cos(a) * sp * .85, vy: Math.sin(a) * sp * .8 - VH * .55, s: (9 + Math.random() * 15) * (VW < 700 ? .75 : 1.3), rot: Math.random() * 6.28, vr: (Math.random() - .5) * 8, c: GEMS[i % GEMS.length], t: 0, tw: Math.random() * 6.28, hold: 1.8 + Math.random() * 1.6, tx: VW * (.04 + Math.random() * .92), ty: VH * (.1 + Math.random() * .8) });
       }
     }
-    function drawGem(x, y, s, rot, c, a) {
-      ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a;
-      var g = ctx.createLinearGradient(-s, -s, s, s); g.addColorStop(0, c[0]); g.addColorStop(.55, c[1]); g.addColorStop(1, c[2]);
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, s); ctx.lineTo(-s, -s * .3); ctx.lineTo(-s * .6, -s); ctx.lineTo(s * .6, -s); ctx.lineTo(s, -s * .3); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = Math.max(1, s * .08); ctx.beginPath(); ctx.moveTo(-s * .6, -s); ctx.lineTo(-s * .3, -s * .3); ctx.lineTo(0, -s); ctx.lineTo(s * .3, -s * .3); ctx.lineTo(s * .6, -s); ctx.stroke(); ctx.restore();
-    }
+    function drawGem(x, y, s, rot, c, a) { drawDiamond(ctx, x, y, s, rot, a, c) }
     function star(x, y, s, a) {
       ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a; ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(255,230,160,.95)'; ctx.shadowBlur = s * 1.2;
       ctx.beginPath(); ctx.moveTo(0, -s); ctx.quadraticCurveTo(s * .12, -s * .12, s, 0); ctx.quadraticCurveTo(s * .12, s * .12, 0, s); ctx.quadraticCurveTo(-s * .12, s * .12, -s, 0); ctx.quadraticCurveTo(-s * .12, -s * .12, 0, -s); ctx.fill(); ctx.restore();
