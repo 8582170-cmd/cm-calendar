@@ -17,7 +17,7 @@
   var CSS = '' +
     '.trs{position:relative;display:block;direction:rtl}' +
     '.trs-wrap{position:relative;height:var(--trh,360vh)}' +
-    '.trs-st{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;isolation:isolate;--U:6px;--c1:#B4636F;--c2:#E8D3B6;--ink:#4C5A63;background:linear-gradient(180deg,#F8F3EA 0%,var(--c2) 70%,color-mix(in srgb,var(--c2) 70%,#8a6a45) 100%);font-family:inherit}' +
+    '.trs-st{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;isolation:isolate;--U:6px;--c1:#B4636F;--c2:#E8D3B6;--ink:#4C5A63;background:linear-gradient(180deg,#BFDDF3 0%,#D9ECF8 20%,#F1F3F0 44%,#F8F3EA 54%,var(--c2) 78%,color-mix(in srgb,var(--c2) 70%,#8a6a45) 100%);font-family:inherit}' +
     '.trs-bg{position:absolute;inset:0;z-index:0;overflow:hidden}' +
     '.trs-arch{position:absolute;bottom:0;border-radius:50% 50% 0 0/38% 38% 0 0;background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(120,84,48,.12));box-shadow:inset 0 0 40px rgba(120,84,48,.14)}' +
     '.trs-arch.a1{left:-14%;width:46%;height:84%}.trs-arch.a2{right:-14%;width:46%;height:84%}.trs-arch.a3{left:50%;width:44%;height:100%;transform:translateX(-50%);opacity:.8}' +
