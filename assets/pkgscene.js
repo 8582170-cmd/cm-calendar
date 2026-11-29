@@ -22,7 +22,7 @@
   }
   /* שורה ראשונה גדולה, שאר השורות קטנות */
   function descHtml(t) {
-    var L = String(t || '').split('\n').map(function (x) { return x.trim() }).filter(Boolean);
+    var L = String(t || '').split(/\n|\|/).map(function (x) { return x.trim() }).filter(Boolean);
     if (!L.length) return '';
     return '<b>' + esc(L[0]) + '</b>' + L.slice(1).map(function (x) { return '<i>' + esc(x) + '</i>' }).join('');
   }
@@ -36,7 +36,7 @@
       var k = main[i]; if (!k) return;
       var on = selId != null && String(selId) === String(k.id), d = k.descr || auto(k);
       h += '<div class="pks-s' + (on ? ' on' : '') + '" data-i="' + i + '" data-k="' + k.id + '">'
-        + '<button type="button" class="pks-h" style="' + rect(s.hot) + '" aria-pressed="' + on + '" aria-label="' + esc(k.name + ', ' + nis(k.price) + (d ? ', ' + d.replace(/\n/g, ' ') : '')) + '"' + (open ? '' : ' disabled') + '></button>'
+        + '<button type="button" class="pks-h" style="' + rect(s.hot) + '" aria-pressed="' + on + '" aria-label="' + esc(k.name + ', ' + nis(k.price) + (d ? ', ' + d.replace(/\n|\|/g, ' ') : '')) + '"' + (open ? '' : ' disabled') + '></button>'
         + '<span class="pks-ok" style="left:' + pc((s.hot[0] + s.hot[2]) / 2, W) + ';top:' + pc(s.hot[1], H) + '" aria-hidden="true">✓ נבחרה</span>'
         + '<span class="pks-d" style="' + rect(s.desc) + '" aria-hidden="true">' + descHtml(d) + '</span>'
         + '<span class="pks-p" style="' + rect(s.price) + '" aria-hidden="true">' + nis(k.price) + '</span></div>';
