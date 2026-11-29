@@ -160,9 +160,9 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/config.js"></script>
 <script src="/assets/auction-price.js?v=1"></script>
 <script src="/assets/orgpages.js?v=3"></script>
-<script src="/assets/auction-txt.js?v=1"></script>
-<script src="/assets/auction-txt.js?v=1"></script>
-<script src="/assets/live.js?v=15"></script>
+<script src="/assets/auction-txt.js?v=2"></script>
+<script src="/assets/auction-txt.js?v=2"></script>
+<script src="/assets/live.js?v=16"></script>
 <script src="/assets/live3.js?v=1"></script>
 <script src="/assets/pkgscene.js?v=4"></script>
 <script src="/assets/intro-treasure.js?v=15"></script>
@@ -340,7 +340,7 @@ function buyView(){
     sumBar(c.style);
     var per={};S.products.forEach(function(p){if(p.want)per[p.id]=p.want});
     var wOn=c.wantMode==='off'?false:c.wantMode==='on'?true:!!c.look,wL=c.wantList&&c.wantList.length?c.wantList:null;
-    if(c.look&&window.MLLive)MLLive.start({kind:c.look,open:S.open,names:S.cfg.noStrip?[]:(S.products||[]).map(function(p){return p.name}),badge:X('badge'),want:wOn,list:wL,per:per});
+    if(c.look&&window.MLLive)MLLive.start({kind:c.look,open:S.open,names:S.cfg.noStrip?[]:(S.products||[]).map(function(p){return p.name}),badge:X('badge'),mid:X('badgeMid'),want:wOn,list:wL,per:per});
     else if(wOn&&window.MLLive)MLLive.wantOnly({open:S.open,list:wL,per:per});
     app.addEventListener('change',function(e){if(e.target&&e.target.name==='bonus'&&pkg){bonusSel[pkg.id]=e.target.value;updGo()}});
     app.addEventListener('input',function(e){if(e.target.classList.contains('repin')){typed=e.target.value.replace(/\D/g,'');[].forEach.call(document.querySelectorAll('.repin'),function(x){if(x!==e.target)x.value=typed})}

@@ -39,7 +39,7 @@
     + '.lv-badge{position:fixed;inset-inline-start:18px;bottom:18px;z-index:50;width:104px;height:104px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.28);border:2px solid var(--gold)}'
     + '.lv-badge svg{position:absolute;inset:0;width:100%;height:100%;animation:lvspin 14s linear infinite}'
     + '.lv-badge svg{direction:ltr}.lv-badge svg text{fill:var(--gold2);font:700 11.5px Heebo,Arial,sans-serif;letter-spacing:1.6px}'
-    + '.lv-badge b{font-size:15px;color:var(--gold2);position:relative}'
+    + '.lv-badge b{font-size:14px;color:var(--gold2);position:relative;text-align:center;line-height:1.05;max-width:62px}'
     + '.lv-badge:hover{transform:scale(1.07)}'
     + '@keyframes lvtint{0%,100%{color:var(--c1,#fff);-webkit-text-stroke-color:transparent}20%{color:var(--c2,#fff)}40%{color:var(--c3,#fff)}60%{color:var(--c4,#fff)}80%{color:var(--c5,#fff)}}@keyframes lvwave{0%,100%{translate:0 0}50%{translate:0 -4px}}@keyframes lvsway{0%,100%{translate:0 0}50%{translate:10px 2px}}@keyframes lvlogo{0%,100%{translate:0 0;rotate:-1.5deg}50%{translate:0 -8px;rotate:1.5deg}}@keyframes lvring{to{--lva:360deg}}@keyframes lvringin{to{opacity:1}}@keyframes lvsp{0%,100%{opacity:0;transform:scale(0) rotate(0)}40%{opacity:1;transform:scale(1.3) rotate(80deg)}65%{opacity:.85;transform:scale(.8) rotate(150deg)}}@keyframes lvrot{to{--lvr:360deg}}@keyframes lvexp{from{--lvm:0px}to{--lvm:1900px}}@keyframes lvbreathe{0%,100%{opacity:.7}50%{opacity:1}}@keyframes lvbob{0%,100%{translate:0 0}50%{translate:0 -5px}}@keyframes lvbg{to{background-position:100% 100%}}@keyframes lvfloat{to{transform:translate(60px,40px) scale(1.15)}}'
     + '@keyframes lvdrop{0%{opacity:0;transform:translate(var(--dx),-260px) rotate(var(--r))}55%{opacity:1}100%{opacity:1;transform:none}}@keyframes lvfill{to{color:#fff;-webkit-text-stroke-color:transparent}}@keyframes lvmq{to{transform:translateX(100%)}}@keyframes lvspin{to{transform:rotate(360deg)}}'
@@ -143,8 +143,18 @@
     reveal(document); want(document);
     if (!mo && 'MutationObserver' in window) { mo = new MutationObserver(function () { reveal(document); want(document); }); var g = document.getElementById('main') || document.body; mo.observe(g, { childList: true, subtree: true }); }
     if (o.open && !document.querySelector('.lv-badge')) {
-      var t = (o.badge || 'לרכישה') + ' ✦ ', txt = t + t + t;
-      document.body.insertAdjacentHTML('beforeend', '<a class="lv-badge" href="#main" aria-label="' + esc(o.badge || 'לרכישה') + '"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="lvc" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0"/></defs><text><textPath href="#lvc">' + esc(txt) + '</textPath></text></svg></a>');
+      var bt = o.badge || 'לרכישה', mid = o.mid || (bt === 'לרכישה' ? 'לרכישה' : ''), t = bt + ' ✦ ';
+      document.body.insertAdjacentHTML('beforeend', '<a class="lv-badge" href="#main" aria-label="' + esc(mid ? bt + ', ' + mid : bt) + '"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="lvc" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0"/></defs><text><textPath href="#lvc">' + esc(t) + '</textPath></text></svg>' + (mid ? '<b>' + esc(mid) + '</b>' : '') + '</a>');
+      /* הטקסט שמסביב ממלא את כל ההיקף בדיוק: חוזר כמה פעמים שנכנס, ואם הוא ארוך מדי הגופן קטן */
+      (function () {
+        var tx = document.querySelector('.lv-badge svg text'), tp = tx && tx.querySelector('textPath'); if (!tp || !tp.getComputedTextLength) return;
+        try {
+          var L = tp.getComputedTextLength(), C = 232; if (!L) return;
+          var n = Math.max(1, Math.min(4, Math.floor(C / L))); if (n > 1) tp.textContent = new Array(n + 1).join(t);
+          var k = Math.max(.45, Math.min(1.25, C / (L * n)));
+          tx.style.fontSize = (11.5 * k).toFixed(2) + 'px'; tx.style.letterSpacing = (1.6 * k).toFixed(2) + 'px';
+        } catch (e) { }
+      })();
       document.querySelector('.lv-badge').addEventListener('click', function (e) { var t2 = document.querySelector('.cols') || document.getElementById('main'); if (t2) { e.preventDefault(); t2.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); } });
     }
   }
