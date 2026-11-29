@@ -168,7 +168,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/intro-treasure.js?v=15"></script>
 <script src="/assets/journey.js?v=2"></script>
 <script src="/assets/live2.js?v=4"></script>
-<link rel="stylesheet" href="/assets/site-styles.css?v=12">
+<link rel="stylesheet" href="/assets/site-styles.css?v=13">
 </head>
 <body>
 <div id="app"><p class="cen">טוען…</p></div>
@@ -268,7 +268,7 @@ function buyView(){
     render();
     /* תצוגה מקדימה בתוך דף הניהול (iframe באותו דומיין): מקבלים שינויי עיצוב בלי שמירה ומציירים מחדש */
     if(Q.get('pv')&&window.parent!==window)(function(){
-      var K=['style','look','color','prodSize','detail','scene','logoSz','logoX','logo','banner','video','bannerMode','vidMode','wantMode','wantList','txt','intro','journey'],U=['logo','banner','video'];
+      var K=['style','look','color','prodSize','detail','scene','logoSz','logoX','logoPos','logoSway','logoSwayT','noHead','noProg','logo','banner','video','bannerMode','vidMode','wantMode','wantList','txt','intro','journey'],U=['logo','banner','video'];
       window.addEventListener('message',function(e){var d=e.data;if(e.origin!==location.origin||!d||d.t!=='mlpv'||!S||!d.cfg||typeof d.cfg!=='object')return;
         K.forEach(function(k){if(!(k in d.cfg))return;var v=d.cfg[k];if(U.indexOf(k)>=0)v=/^https:\/\//.test(v||'')?v:'';if(k==='txt'&&(!v||typeof v!=='object'))v={};if(k==='intro'){v=v&&typeof v==='object'&&v.on?Object.assign({},v,{pic:/^https:\/\//.test(v.pic||'')?v.pic:'',pic2:/^https:\/\//.test(v.pic2||'')?v.pic2:'',cut:/^(https:\/\/|\/assets\/[\w.-]+$)/.test(v.cut||'')?v.cut:'',logo:/^(https:\/\/|\/assets\/[\w.-]+$)/.test(v.logo||'')?v.logo:''}):null}S.cfg[k]=v});
         var y=window.pageYOffset||0;if(window.MLLive&&MLLive.stop)MLLive.stop();if(window.MLIntro)MLIntro.stop();
@@ -284,7 +284,7 @@ function buyView(){
   /* במראות שבהם סיכום הרכישה יורד מתחת למוצרים: פס תחתון קטן עם הסכום וכפתור שמוביל לסיכום */
   function sumBar(st){
     var old=document.querySelector('.sumbar');if(old)old.remove();
-    if(['gala','fresh'].indexOf(st)<0||!S.open)return;var sum=document.getElementById('sum');if(!sum)return;
+    if(!S.open)return;var sum=document.getElementById('sum');if(!sum)return;
     var b=document.createElement('div');b.className='sumbar';b.innerHTML='<span>לתשלום <b>0 ₪</b></span><button type="button" class="go">לסיכום ותשלום</button>';document.body.appendChild(b);
     var upd=function(){var t=sum.querySelector('.tot b');b.querySelector('b').textContent=t?t.textContent:'0 ₪';b.classList.toggle('has',!!t&&!/^0\s/.test(t.textContent))};upd();
     if('MutationObserver' in window)new MutationObserver(upd).observe(sum,{childList:true,subtree:true,characterData:true});
@@ -320,8 +320,16 @@ function buyView(){
     if(!EMB)h+='<p class="msg" style="text-align:center;font-size:13px;margin-top:28px"><a href="?s='+SLUG+'&view=reps" style="color:inherit">כניסת נציגים</a> · <a href="/auction-manage?s='+SLUG+'" style="color:inherit">ניהול המכירה</a></p>';
     h+='</main>';
     app.innerHTML=h;cdRun();
-    /* גודל והזזה של הלוגו בשורת הכותרת (cfg.logoSz באחוזים, cfg.logoX ביחידות רוחב מסך) */
-    (function(){var im=document.querySelector('header.top img.logo');if(!im)return;var z=Math.max(40,Math.min(300,+c.logoSz||100))/100,x=Math.max(-50,Math.min(50,+c.logoX||0));if(z===1&&!x)return;var cs=getComputedStyle(im);im.style.maxHeight=((parseFloat(cs.maxHeight)||72)*z)+'px';im.style.maxWidth=((parseFloat(cs.maxWidth)||200)*z)+'px';if(x)im.style.transform='translateX('+x+'vw)'})();
+    /* הסתרה מלאה של שורת הכותרת (cfg.noHead): נשאר רק כרטיס הטלפון אם הוגדר מספר. שם המכירה נשאר לקוראי מסך */
+    (function(){var hd=document.querySelector('header.top');if(hd&&c.noHead)hd.classList.add(hd.querySelector('.phonecard')?'hhp':'hh0')})();
+    /* לוגו בשורת הכותרת: גודל (logoSz), מיקום לפי אמצע העמוד (logoPos, 0 הוא האמצע, חיובי ימינה), הזזה ישנה מהמקום הרגיל (logoX) ותנועה מתמשכת ימינה ושמאלה (logoSway, logoSwayT) */
+    (function(){var im=document.querySelector('header.top img.logo');if(!im||c.noHead)return;var z=Math.max(40,Math.min(300,+c.logoSz||100))/100,mid=c.logoPos!=null&&c.logoPos!==''&&!isNaN(+c.logoPos),base=mid?Math.max(-50,Math.min(50,+c.logoPos)):Math.max(-50,Math.min(50,+c.logoX||0)),sw=Math.max(0,Math.min(40,+c.logoSway||0)),T=Math.max(2,Math.min(20,+c.logoSwayT||6)),RM=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+      if(z!==1){var cs=getComputedStyle(im);im.style.maxHeight=((parseFloat(cs.maxHeight)||72)*z)+'px';im.style.maxWidth=((parseFloat(cs.maxWidth)||200)*z)+'px'}
+      if(!mid&&!base&&!sw)return;
+      var hd=im.parentNode;hd.classList.add('lgm');im.classList.add('lgx');im.style.setProperty('--lb',base+'vw');im.style.setProperty('--la',sw+'vw');im.style.setProperty('--lt',T+'s');im.style.setProperty('--lc','0px');
+      if(sw&&!RM)im.classList.add('lgw');
+      function fit(){if(!mid)return;im.style.animation='none';im.style.transform='none';var r=im.getBoundingClientRect(),w=document.documentElement.clientWidth;im.style.setProperty('--lc',Math.round(w/2-(r.left+r.width/2))+'px');im.style.animation='';im.style.transform=''}
+      fit();if(!im.complete)im.addEventListener('load',fit);if(window.__lgFit)removeEventListener('resize',window.__lgFit);window.__lgFit=fit;addEventListener('resize',fit)})();
     /* הסתרת שורת הכותרת של הדף כשיש כניסה מונפשת (intro.nohead): הכותרת נשארת לקוראי מסך. בלי לוגו וטלפון בכותרת, כל הסרגל מוסתר */
     (function(){var hd=document.querySelector('header.top');if(hd&&!EMB&&c.intro&&c.intro.on&&c.intro.nohead){hd.classList.add(hd.querySelector('img.logo,.phonecard')?'hh':'hh0')}})();
     if(window.MLIntro){MLIntro.stop();if(c.intro&&c.intro.on&&!EMB&&$('trs'))MLIntro.start({el:$('trs'),cfg:(SLUG==='otzroteinu'?Object.assign({},c.intro,{logo:c.intro.logo||'/assets/otzroteinu-logo.png',cut:c.intro.cut||'/assets/otzrot-treasure.png'}):c.intro),title:c.title,slug:SLUG,force:!!Q.get('pv')})}
@@ -349,7 +357,7 @@ function buyView(){
       return '<button type="button" class="pkg" aria-pressed="'+on+'" data-k="'+(k.id==null?'':k.id)+'"'+(S.open?'':' disabled')+'><b>'+esc(k.name)+'</b><span>'+esc(d)+'</span><span class="pr">'+(k.price?nis(k.price):'לפי כרטיס')+'</span></button>'}).join('');
     el.onclick=function(e){var b=e.target.closest('.pkg');if(!b)return;var id=b.dataset.k;pkg=id?S.pkgs.filter(function(k){return String(k.id)===id})[0]:null;drawPkgs();drawGrid();drawSum()}}
   function inFixed(p){if(!pkg||pkg.kind!=='fixed')return 0;if(pkg.comp){var c=pkg.comp.filter(function(x){return +x.p===p.id})[0];return c?c.n:0}return !pkg.products||pkg.products.indexOf(p.id)>=0?Math.max(1,Math.floor(+pkg.qty||1)):0}
-  function jv(){var j=S&&S.cfg&&S.cfg.journey;return j&&j.on&&!EMB&&window.MLJourney?j:null}
+  function jv(){var j=S&&S.cfg&&S.cfg.journey;if(!(j&&j.on&&!EMB&&window.MLJourney))return null;return S.cfg.noProg&&j.prog?Object.assign({},j,{prog:false}):j}
   function drawGrid(){
     var J=jv(),JP=J?MLJourney.plan(J,S.products):{},DT=!!(S.cfg&&S.cfg.detail);
     $('grid').innerHTML=S.products.map(function(p,ix){var f=inFixed(p);
