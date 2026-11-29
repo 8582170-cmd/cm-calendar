@@ -457,7 +457,7 @@ function journeyCard(J){J=J||{};var d=function(v){return v===false?'':' checked'
 var HX=0;
 function posTxt(v){v=+v||0;return v===0?'0 (אמצע)':(v>0?v+' ימינה':(-v)+' שמאלה')}
 function swTxt(v){v=+v||0;return v?v+'':'כבוי'}
-function hdrV(){var g=function(i){return $(i)};return {logoX:HX,logoPos:(g('t23')&&g('t23').checked)?(parseInt(g('t22').value,10)||0):null,logoSway:parseInt(g('t24').value,10)||0,logoSwayT:parseInt(g('t25').value,10)||6,noHead:!!g('t26').checked,noProg:!!g('t27').checked}}
+function hdrV(){var g=function(i){return $(i)};return {logoX:HX,logoPos:(g('t23')&&g('t23').checked)?(parseInt(g('t22').value,10)||0):null,logoSway:parseInt(g('t24').value,10)||0,logoSwayT:parseInt(g('t25').value,10)||6,noHead:!!g('t26').checked,noStrip:!!g('t27').checked}}
 function sceneVals(){var g=function(i){var e=$(i);return e?e.value.trim():''};return {on:!!($('sc_on')&&$('sc_on').checked),bg:g('sc_bg')}}
 function sceneCard(Sc){Sc=Sc||{};
   return '<div class="card"><h2>החבילות כקטלוג (ויטרינות לחיצות)</h2><p class="hint" style="margin:0 0 8px">במקום רשימת הכפתורים של החבילות, מוצגת תמונת האולם עם חמש הוויטרינות, וכל ויטרינה היא חבילה שאפשר ללחוץ עליה. המחיר, התיאור והכותרת על התמונה נלקחים מהחבילות שהגדרתם (בלשונית "חבילות"), לפי סדר המחירים מהזול ליקר מימין לשמאל. התיאור: השורה הראשונה גדולה והשורות הבאות קטנות. חבילה שישית ומעלה, וגם "ללא חבילה", מופיעות ככפתורים מתחת לתמונה.</p>'
@@ -480,7 +480,7 @@ function design(){var c=S.eff;
    +'<div class="two" style="margin-top:8px"><label class="f" for="t24">תנועה ימינה ושמאלה כל הזמן, עד כמה <b data-rv="t24" data-fmt="sw">'+swTxt(c.logoSway||0)+'</b><input id="t24" type="range" min="0" max="40" step="1" dir="ltr" value="'+(c.logoSway||0)+'"></label>'
    +'<label class="f" for="t25">מהירות התנועה, שניות לכל מחזור <b data-rv="t25" data-sfx=" שנ׳">'+(c.logoSwayT||6)+' שנ׳</b><input id="t25" type="range" min="2" max="20" step="1" dir="ltr" value="'+(c.logoSwayT||6)+'"></label></div>'
    +'<label class="ck"><input type="checkbox" id="t26"'+(c.noHead?' checked':'')+'> להסתיר לגמרי את שורת הכותרת בראש הדף (הלוגו ושם המכירה). אם הוגדר מספר טלפון לרכישה, כרטיס הטלפון נשאר. שם המכירה נשאר לקוראי מסך</label>'
-   +'<label class="ck"><input type="checkbox" id="t27"'+(c.noProg?' checked':'')+'> להסתיר את שורת ההתקדמות שמתחת ('+"'"+'אספת X מתוך Y אוצרות'+"'"+') ושנעה יחד עם הגלילה</label>'
+   +'<label class="ck"><input type="checkbox" id="t27"'+(c.noStrip?' checked':'')+'> להסתיר את השורה הנעה של שמות המוצרים שמתחת לכותרת (באתר חי)</label>'
    +'<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">'
    +media('t11','banner','תמונה ראשית',c.banner,'image/png,image/jpeg,image/webp','תמונה רחבה מתחת לכותרת. מומלץ 1600×600')
    +media('t12','video','סרטון',c.video,'video/mp4,video/webm,video/quicktime','קובץ MP4 עד 300MB, או קישור ליוטיוב / וימאו (שימו לב: ברשתות מסוננות יוטיוב לרוב חסום, ועדיף להעלות קובץ)')

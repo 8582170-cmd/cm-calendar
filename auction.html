@@ -162,7 +162,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/orgpages.js?v=3"></script>
 <script src="/assets/auction-txt.js?v=1"></script>
 <script src="/assets/auction-txt.js?v=1"></script>
-<script src="/assets/live.js?v=14"></script>
+<script src="/assets/live.js?v=15"></script>
 <script src="/assets/live3.js?v=1"></script>
 <script src="/assets/pkgscene.js?v=3"></script>
 <script src="/assets/intro-treasure.js?v=15"></script>
@@ -268,7 +268,7 @@ function buyView(){
     render();
     /* תצוגה מקדימה בתוך דף הניהול (iframe באותו דומיין): מקבלים שינויי עיצוב בלי שמירה ומציירים מחדש */
     if(Q.get('pv')&&window.parent!==window)(function(){
-      var K=['style','look','color','prodSize','detail','scene','logoSz','logoX','logoPos','logoSway','logoSwayT','noHead','noProg','logo','banner','video','bannerMode','vidMode','wantMode','wantList','txt','intro','journey'],U=['logo','banner','video'];
+      var K=['style','look','color','prodSize','detail','scene','logoSz','logoX','logoPos','logoSway','logoSwayT','noHead','noStrip','logo','banner','video','bannerMode','vidMode','wantMode','wantList','txt','intro','journey'],U=['logo','banner','video'];
       window.addEventListener('message',function(e){var d=e.data;if(e.origin!==location.origin||!d||d.t!=='mlpv'||!S||!d.cfg||typeof d.cfg!=='object')return;
         K.forEach(function(k){if(!(k in d.cfg))return;var v=d.cfg[k];if(U.indexOf(k)>=0)v=/^https:\/\//.test(v||'')?v:'';if(k==='txt'&&(!v||typeof v!=='object'))v={};if(k==='intro'){v=v&&typeof v==='object'&&v.on?Object.assign({},v,{pic:/^https:\/\//.test(v.pic||'')?v.pic:'',pic2:/^https:\/\//.test(v.pic2||'')?v.pic2:'',cut:/^(https:\/\/|\/assets\/[\w.-]+$)/.test(v.cut||'')?v.cut:'',logo:/^(https:\/\/|\/assets\/[\w.-]+$)/.test(v.logo||'')?v.logo:''}):null}S.cfg[k]=v});
         var y=window.pageYOffset||0;if(window.MLLive&&MLLive.stop)MLLive.stop();if(window.MLIntro)MLIntro.stop();
@@ -340,7 +340,7 @@ function buyView(){
     sumBar(c.style);
     var per={};S.products.forEach(function(p){if(p.want)per[p.id]=p.want});
     var wOn=c.wantMode==='off'?false:c.wantMode==='on'?true:!!c.look,wL=c.wantList&&c.wantList.length?c.wantList:null;
-    if(c.look&&window.MLLive)MLLive.start({kind:c.look,open:S.open,names:(S.products||[]).map(function(p){return p.name}),badge:X('badge'),want:wOn,list:wL,per:per});
+    if(c.look&&window.MLLive)MLLive.start({kind:c.look,open:S.open,names:S.cfg.noStrip?[]:(S.products||[]).map(function(p){return p.name}),badge:X('badge'),want:wOn,list:wL,per:per});
     else if(wOn&&window.MLLive)MLLive.wantOnly({open:S.open,list:wL,per:per});
     app.addEventListener('change',function(e){if(e.target&&e.target.name==='bonus'&&pkg){bonusSel[pkg.id]=e.target.value;updGo()}});
     app.addEventListener('input',function(e){if(e.target.classList.contains('repin')){typed=e.target.value.replace(/\D/g,'');[].forEach.call(document.querySelectorAll('.repin'),function(x){if(x!==e.target)x.value=typed})}
@@ -357,7 +357,7 @@ function buyView(){
       return '<button type="button" class="pkg" aria-pressed="'+on+'" data-k="'+(k.id==null?'':k.id)+'"'+(S.open?'':' disabled')+'><b>'+esc(k.name)+'</b><span>'+esc(d)+'</span><span class="pr">'+(k.price?nis(k.price):'לפי כרטיס')+'</span></button>'}).join('');
     el.onclick=function(e){var b=e.target.closest('.pkg');if(!b)return;var id=b.dataset.k;pkg=id?S.pkgs.filter(function(k){return String(k.id)===id})[0]:null;drawPkgs();drawGrid();drawSum()}}
   function inFixed(p){if(!pkg||pkg.kind!=='fixed')return 0;if(pkg.comp){var c=pkg.comp.filter(function(x){return +x.p===p.id})[0];return c?c.n:0}return !pkg.products||pkg.products.indexOf(p.id)>=0?Math.max(1,Math.floor(+pkg.qty||1)):0}
-  function jv(){var j=S&&S.cfg&&S.cfg.journey;if(!(j&&j.on&&!EMB&&window.MLJourney))return null;return S.cfg.noProg&&j.prog?Object.assign({},j,{prog:false}):j}
+  function jv(){var j=S&&S.cfg&&S.cfg.journey;return j&&j.on&&!EMB&&window.MLJourney?j:null}
   function drawGrid(){
     var J=jv(),JP=J?MLJourney.plan(J,S.products):{},DT=!!(S.cfg&&S.cfg.detail);
     $('grid').innerHTML=S.products.map(function(p,ix){var f=inFixed(p);
