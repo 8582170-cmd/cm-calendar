@@ -165,7 +165,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/live.js?v=14"></script>
 <script src="/assets/live3.js?v=1"></script>
 <script src="/assets/intro-treasure.js?v=10"></script>
-<script src="/assets/journey.js?v=1"></script>
+<script src="/assets/journey.js?v=2"></script>
 <script src="/assets/live2.js?v=4"></script>
 <link rel="stylesheet" href="/assets/site-styles.css?v=7">
 </head>
@@ -351,7 +351,7 @@ function buyView(){
     $('grid').onclick=function(e){var b=e.target.closest('button');if(!b)return;
       if(b.dataset.au){var a=new Audio(b.dataset.au);a.play().catch(function(){});return}
       var id=b.dataset.p,v=Math.max(0,Math.min(999,(qty[id]||0)+(+b.dataset.d)));qty[id]=v;var i=$('q'+id);if(i)i.value=v;drawSum(true)};
-    if(J)MLJourney.after($('grid'),J,S.products);else if(window.MLJourney)MLJourney.stop()}
+    if(J){MLJourney.after($('grid'),J,S.products);MLJourney.fly(J)}else if(window.MLJourney)MLJourney.stop()}
   function items(){return Object.keys(qty).filter(function(k){return qty[k]>0}).map(function(k){return {p:+k,n:qty[k]}})}
   function drawSum(){
     if(window.MLJourney)MLJourney.prog($('jprog'),jv(),S.products,qty,S.open);

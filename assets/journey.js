@@ -20,6 +20,22 @@
       (J.doors ? '<div class="jdoor" aria-hidden="true"><b></b><i class="l"></i><i class="r"></i></div>' : '') +
       '<div class="jct"><div class="jk">פרק ' + (HEB[c.n - 1] || c.n) + '</div>' + (c.t ? '<h3>' + esc(c.t) + '</h3>' : '') + (c.s ? '<p>' + esc(c.s) + '</p>' : '') + '</div></div>';
   }
+  /* יהלום קטן שעף מכפתור ה"+" אל הסל (cfg.journey.fly). בלי תנועה כשהמבקר ביקש הפחתת תנועה */
+  function fly(J) {
+    if (!J || !J.fly || S.fl) return;
+    var h = function (e) {
+      var b = e.target.closest && e.target.closest('button[data-d="1"]'), t = document.getElementById('sum');
+      if (!b || !t || b.disabled || rm()) return;
+      var a = b.getBoundingClientRect(), z = t.getBoundingClientRect(), g = document.createElement('span');
+      g.setAttribute('aria-hidden', 'true'); g.textContent = '\u25C6';
+      g.style.cssText = 'position:fixed;z-index:9999;pointer-events:none;color:var(--gold,#B66D78);font-size:24px;transition:transform .65s ease-in,opacity .65s;left:' + (a.left + a.width / 2 - 12) + 'px;top:' + a.top + 'px';
+      document.body.appendChild(g);
+      requestAnimationFrame(function () { g.style.transform = 'translate(' + (z.left + z.width / 2 - a.left - a.width / 2) + 'px,' + (clamp(z.top, 20, innerHeight - 30) - a.top) + 'px) scale(.3)'; g.style.opacity = '0' });
+      setTimeout(function () { g.remove() }, 750);
+    };
+    document.addEventListener('click', h, true); S.fl = 1;
+    S.off.push(function () { document.removeEventListener('click', h, true); S.fl = 0 });
+  }
   function stop() { S.off.forEach(function (f) { try { f() } catch (e) { } }); S.off = [] }
 
   function after(grid, J, P) {
@@ -75,5 +91,5 @@
       (n <= 16 ? '<span class="jg" aria-hidden="true">' + P.map(function (p) { return '<i class="' + ((qty[p.id] || 0) > 0 ? 'on' : '') + '"></i>' }).join('') + '</span>'
         : '<span class="jbar" aria-hidden="true"><i style="width:' + Math.round(k / n * 100) + '%"></i></span>') + '</div>';
   }
-  window.MLJourney = { plan: plan, chapHtml: chapHtml, after: after, prog: prog, stop: stop };
+  window.MLJourney = { plan: plan, chapHtml: chapHtml, after: after, prog: prog, fly: fly, stop: stop };
 })();

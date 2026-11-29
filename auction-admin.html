@@ -445,7 +445,7 @@ function introCard(I){I=I||{};var f=function(id,l,v,ph,mx){return '<label class=
 
 function journeyVals(){var g=function(i){var e=$(i);return e?e.value.trim():''},ck=function(i){return !!($(i)&&$(i).checked)};
   var ch=g('jr_ch').split('\n').map(function(l){var a=l.split('|');var f=parseInt(a[0],10);return f>0?{from:f,title:(a[1]||'').trim(),story:a.slice(2).join('|').trim()}:null}).filter(Boolean);
-  return {on:ck('jr_on'),path:ck('jr_path'),prog:ck('jr_prog'),doors:ck('jr_doors'),auto:parseInt(g('jr_auto'),10)||0,chapters:ch}}
+  return {on:ck('jr_on'),path:ck('jr_path'),prog:ck('jr_prog'),doors:ck('jr_doors'),fly:ck('jr_fly'),auto:parseInt(g('jr_auto'),10)||0,chapters:ch}}
 function journeyCard(J){J=J||{};var d=function(v){return v===false?'':' checked'};
   var txt=(J.chapters||[]).map(function(c){return c.from+' | '+c.title+' | '+c.story}).join('\n');
   return '<div class="card"><h2>מסע האוצרות (הצגת המוצרים כסיפור)</h2><p class="hint" style="margin:0 0 8px">המוצרים מחולקים לפרקים ("חדרים") עם כותרת ושורת סיפור, בלי להסתיר או לטשטש אף מוצר. אפשר להוסיף שביל זהב שמצויר בגלילה בין המוצרים, דלת שנפתחת בכל פרק, ופס "אספת X אוצרות" שמתמלא לפי המוצרים שנבחרו. הכל כבוי כברירת מחדל.</p>'
@@ -453,6 +453,7 @@ function journeyCard(J){J=J||{};var d=function(v){return v===false?'':' checked'
    +'<label class="ck"><input type="checkbox" id="jr_path"'+d(J.path)+'> שביל זהב בין המוצרים</label>'
    +'<label class="ck"><input type="checkbox" id="jr_doors"'+d(J.doors)+'> דלת שנפתחת בכל פרק</label>'
    +'<label class="ck"><input type="checkbox" id="jr_prog"'+d(J.prog)+'> פס "אספת X מתוך Y אוצרות"</label>'
+   +'<label class="ck"><input type="checkbox" id="jr_fly"'+(J.fly?' checked':'')+'> יהלום קטן שעף אל הסל בהוספת כרטיס</label>'
    +'<label class="f" for="jr_ch">פרקים: שורה לכל פרק בצורה "מספר המוצר הראשון בפרק | כותרת | שורת סיפור"<textarea id="jr_ch" rows="5" maxlength="2500" placeholder="1 | חדר היופי | בחדר הראשון מחכים אוצרות שיגרמו לך לזהור&#10;5 | חדר החוויות | ועכשיו, משהו שלא תשכחי">'+esc(txt)+'</textarea></label>'
    +'<label class="f" for="jr_auto">אם אין פרקים: פרק חדש כל כמה מוצרים (0 = בלי חלוקה)<input id="jr_auto" type="number" min="0" max="20" value="'+(J.auto||0)+'" style="max-width:120px"></label></div>'}
 function design(){var c=S.eff;
