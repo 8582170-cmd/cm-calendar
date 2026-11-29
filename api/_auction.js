@@ -14,7 +14,7 @@ const C = require('./_auction_core'), PAY = require('./_auction_pay');
 const r2 = n => Math.round(n * 100) / 100;
 /* כניסה מונפשת (אוצרות). כבויה כברירת מחדל */
 const hexC = (v, d) => (/^#[0-9a-fA-F]{6}$/.test(String(v || '')) ? String(v) : d);
-const cleanIntro = x => { x = x && typeof x === 'object' ? x : {}; return { on: !!x.on, kind: 'treasure', title: clean(x.title, 40), org: clean(x.org, 40), l1: clean(x.l1, 60), l2: clean(x.l2, 60), l3: clean(x.l3, 60), l4: clean(x.l4, 60), cta: clean(x.cta, 30), c1: hexC(x.c1, ''), c2: hexC(x.c2, ''), pic: /^https:\/\//.test(x.pic || '') ? String(x.pic).slice(0, 500) : '', once: x.once === true }; };
+const cleanIntro = x => { x = x && typeof x === 'object' ? x : {}; return { on: !!x.on, kind: ['image', 'both'].includes(x.kind) ? x.kind : 'treasure', title: clean(x.title, 40), org: clean(x.org, 40), l1: clean(x.l1, 60), l2: clean(x.l2, 60), l3: clean(x.l3, 60), l4: clean(x.l4, 60), cta: clean(x.cta, 30), c1: hexC(x.c1, ''), c2: hexC(x.c2, ''), pic: /^https:\/\//.test(x.pic || '') ? String(x.pic).slice(0, 500) : '', pic2: /^https:\/\//.test(x.pic2 || '') ? String(x.pic2).slice(0, 500) : '', hot: /^\d{1,3}(\.\d)?(,\d{1,3}(\.\d)?){3}$/.test(String(x.hot || '')) ? String(x.hot) : '', once: x.once === true }; };
 const clean = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').trim().slice(0, n || 200);
 const phoneN = v => { v = String(v || '').replace(/[^\d+]/g, '').replace(/^00(?=[1-9])/, '+'); if (/^\+?972/.test(v)) v = '0' + v.replace(/^\+?972/, ''); if (/^\+[1-9]\d{7,14}$/.test(v)) return v; return /^0\d{8,9}$/.test(v) ? v : ''; };
 const mailN = v => { v = String(v || '').trim().toLowerCase(); return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(v) && v.length <= 120 ? v : ''; };
@@ -22,7 +22,7 @@ const SLUG = /^[a-z0-9][a-z0-9-]{2,39}$/;
 const SITE = () => (env('SITE_URL') || 'https://www.myluach.org').replace(/\/$/, '');
 const enc = encodeURIComponent;
 /* מראות כלליים וסוגי אתר חי שמותרים בהגדרות */
-const STYLES = ['soft', 'bold', 'elegant', 'glass', 'dark', 'bento', 'warm', 'gala', 'fresh'], LOOKS = ['live', 'aurora', 'fireworks', 'gold', 'balloons', 'studio'];
+const STYLES = ['soft', 'bold', 'elegant', 'glass', 'dark', 'bento', 'warm', 'gala', 'fresh', 'otzrot'], LOOKS = ['live', 'aurora', 'fireworks', 'gold', 'balloons', 'studio'];
 
 /* כל השורות (Supabase מחזיר עד 1000 בכל פעם) */
 async function all(path) {

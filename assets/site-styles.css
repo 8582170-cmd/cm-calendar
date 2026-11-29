@@ -121,3 +121,29 @@ html[data-st=gala] .prod .qty{width:100%}
 .sumbar.hid,.sumbar:not(.has){opacity:0;transform:translate(-50%,140%);pointer-events:none}
 html[data-st=gala] .sumbar{background:#111013;border:1px solid rgba(201,162,75,.6);border-radius:0}html[data-st=gala] .sumbar .go{border-radius:0}
 @media print{.sumbar{display:none}}
+
+/* אוצרות: זהב שמפניה, ורוד עתיק, שמנת ואפור-כחלחל; ויטרינות לכרטיסים, באנר שלם (מבוסס על שכבת העיצוב של הקמפיין "אוצרותינו") */
+html[data-st=otzrot]{--navy:#4D5B63;--gold:#B66D78;--gold2:#D8A4A3;--cream:#F8EFE5;--cream-line:#E8CFC6;--cream-ink:#4D5B63;--bg:#FBF8F4;--card:#FFFEFC;--ink:#4D5B63;--mute:#788087;--line:#E8DCD2;--line2:#D7C4B9;--champ:#D5B17C}
+html[data-st=otzrot] body{background:radial-gradient(1200px 520px at 50% -120px,rgba(213,177,124,.22),transparent 70%),#FBF8F4}
+html[data-st=otzrot] header.top{background:linear-gradient(125deg,var(--navy),color-mix(in srgb,var(--navy) 80%,#fff));border-bottom:5px solid var(--gold2)}
+html[data-st=otzrot] header.top::after{content:"";display:block;flex-basis:100%;height:1px;background:linear-gradient(90deg,transparent,var(--champ),transparent);opacity:.8}
+html[data-st=otzrot] header.top .kick{color:#F0C9C4;letter-spacing:.03em}
+html[data-st=otzrot] header.top h1{font-family:"Frank Ruhl Libre",serif;color:#FFF9F2}
+html[data-st=otzrot] header.top img.logo{border:1px solid var(--cream-line);border-radius:14px}
+html[data-st=otzrot] .herow{background:#F8EFE5;border-block:1px solid var(--cream-line)}
+html[data-st=otzrot] .herow .hero{width:100%;height:auto;max-height:none;object-fit:contain;background:#F8EFE5}
+html[data-st=otzrot] .prod,html[data-st=otzrot] .pkg,html[data-st=otzrot] aside.sum,html[data-st=otzrot] .faq details,html[data-st=otzrot] .card,html[data-st=otzrot] .done{border:1px solid #E6CFC3;border-radius:18px;background:#FFFEFC;box-shadow:0 8px 26px rgba(77,91,99,.08),inset 0 0 0 4px #fff,inset 0 0 0 5px rgba(213,177,124,.35);transition:border-color .22s,box-shadow .22s,transform .22s}
+html[data-st=otzrot] .prod:hover,html[data-st=otzrot] .pkg:hover{border-color:var(--gold);box-shadow:0 14px 34px rgba(77,91,99,.14),inset 0 0 0 4px #fff,inset 0 0 0 5px rgba(213,177,124,.6);transform:translateY(-3px)}
+html[data-st=otzrot] .prod .im{background:linear-gradient(145deg,#F6E9DE,#FFFDF9);border-bottom:1px solid var(--cream-line)}
+html[data-st=otzrot] .prod .im img{object-fit:contain;padding:10px}
+html[data-st=otzrot] .prod .nm{color:var(--navy);font-size:19px}
+html[data-st=otzrot] .tag.num{background:var(--navy);color:#fff}
+html[data-st=otzrot] .tag.dr,html[data-st=otzrot] .prod .rib{background:var(--gold2);color:var(--navy)}
+html[data-st=otzrot] .pkg[aria-pressed=true]{background:#F8EFE5;border-color:var(--gold)}
+html[data-st=otzrot] .qty button,html[data-st=otzrot] .qty input,html[data-st=otzrot] label.f input,html[data-st=otzrot] label.f select,html[data-st=otzrot] label.f textarea,html[data-st=otzrot] .ghost{border-color:var(--line2);border-radius:12px;background:#FFFEFC}
+html[data-st=otzrot] .qty button.plus,html[data-st=otzrot] .go{background:var(--gold);border-color:var(--gold);color:#fff;border-radius:999px;box-shadow:0 5px 15px rgba(182,109,120,.22)}
+html[data-st=otzrot] .go:hover{filter:brightness(1.05)}
+html[data-st=otzrot] .note,html[data-st=otzrot] .inpkg,html[data-st=otzrot] .band,html[data-st=otzrot] .cdw{background:#F8EFE5;color:var(--navy);border:1px solid var(--cream-line)}
+html[data-st=otzrot] .sec h2{color:var(--navy);font-family:"Frank Ruhl Libre",serif;display:flex;align-items:center;gap:14px}
+html[data-st=otzrot] .sec h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--champ),transparent)}
+@media (prefers-reduced-motion:reduce){html[data-st=otzrot] *{transition-duration:.01ms!important}}
