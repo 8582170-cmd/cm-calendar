@@ -443,23 +443,18 @@ function introCard(I){I=I||{};var f=function(id,l,v,ph,mx){return '<label class=
    +f('in_hot','כפתור לחיץ מעל כפתור שמצויר בתמונה (אחוזים: שמאל,עליון,רוחב,גובה)',I.hot,'38.3,84.5,23.3,9.5; ריק = כפתור רגיל מתחת',30)
    +'<label class="ck"><input type="checkbox" id="in_once"'+(I.once?' checked':'')+'> להציג פעם אחת בלבד לכל מבקר (בחזרה לדף, ישר לחבילות)</label></div>'}
 
-function journeyVals(){var g=function(i){var e=$(i);return e?e.value.trim():''},ck=function(i){return !!($(i)&&$(i).checked)};
-  var ch=g('jr_ch').split('\n').map(function(l){var a=l.split('|');var f=parseInt(a[0],10);return f>0?{from:f,title:(a[1]||'').trim(),story:a.slice(2).join('|').trim()}:null}).filter(Boolean);
-  return {on:ck('jr_on'),path:ck('jr_path'),prog:ck('jr_prog'),doors:ck('jr_doors'),fly:ck('jr_fly'),auto:parseInt(g('jr_auto'),10)||0,chapters:ch}}
+function journeyVals(){var ck=function(i){return !!($(i)&&$(i).checked)};
+  return {on:ck('jr_on'),path:ck('jr_path'),prog:ck('jr_prog'),doors:false,fly:ck('jr_fly'),auto:0,chapters:[]}}
 function journeyCard(J){J=J||{};var d=function(v){return v===false?'':' checked'};
-  var txt=(J.chapters||[]).map(function(c){return c.from+' | '+c.title+' | '+c.story}).join('\n');
-  return '<div class="card"><h2>מסע האוצרות (הצגת המוצרים כסיפור)</h2><p class="hint" style="margin:0 0 8px">המוצרים מחולקים לפרקים ("חדרים") עם כותרת ושורת סיפור, בלי להסתיר או לטשטש אף מוצר. אפשר להוסיף שביל זהב שמצויר בגלילה בין המוצרים, דלת שנפתחת בכל פרק, ופס "אספת X אוצרות" שמתמלא לפי המוצרים שנבחרו. הכל כבוי כברירת מחדל.</p>'
+  return '<div class="card"><h2>מסע האוצרות</h2><p class="hint" style="margin:0 0 8px">תוספות לרשימת המוצרים, בלי להסתיר או לטשטש אף מוצר: שביל זהב שמצויר בגלילה בין המוצרים, ופס "אספת X אוצרות" שמתמלא לפי המוצרים שנבחרו. הכל כבוי כברירת מחדל.</p>'
    +'<label class="ck"><input type="checkbox" id="jr_on"'+(J.on?' checked':'')+'> הפעלת מסע האוצרות</label>'
    +'<label class="ck"><input type="checkbox" id="jr_path"'+d(J.path)+'> שביל זהב בין המוצרים</label>'
-   +'<label class="ck"><input type="checkbox" id="jr_doors"'+d(J.doors)+'> דלת שנפתחת בכל פרק</label>'
    +'<label class="ck"><input type="checkbox" id="jr_prog"'+d(J.prog)+'> פס "אספת X מתוך Y אוצרות"</label>'
-   +'<label class="ck"><input type="checkbox" id="jr_fly"'+(J.fly?' checked':'')+'> יהלום קטן שעף אל הסל בהוספת כרטיס</label>'
-   +'<label class="f" for="jr_ch">פרקים: שורה לכל פרק בצורה "מספר המוצר הראשון בפרק | כותרת | שורת סיפור"<textarea id="jr_ch" rows="5" maxlength="2500" placeholder="1 | חדר היופי | בחדר הראשון מחכים אוצרות שיגרמו לך לזהור&#10;5 | חדר החוויות | ועכשיו, משהו שלא תשכחי">'+esc(txt)+'</textarea></label>'
-   +'<label class="f" for="jr_auto">אם אין פרקים: פרק חדש כל כמה מוצרים (0 = בלי חלוקה)<input id="jr_auto" type="number" min="0" max="20" value="'+(J.auto||0)+'" style="max-width:120px"></label></div>'}
+   +'<label class="ck"><input type="checkbox" id="jr_fly"'+(J.fly?' checked':'')+'> יהלום קטן שעף אל הסל בהוספת כרטיס</label></div>'}
 function design(){var c=S.eff;
   box.innerHTML='<h1>עיצוב</h1><p class="hint" style="margin:0">כל מה שקשור למראה דף המכירה. ברירת המחדל בכל בחירה היא "כמו עד עכשיו". השינויים מוצגים בדף המכירה אחרי השמירה.</p>'
    +'<div class="dsl"><div class="dsc">'
-   +'<div class="card"><h2>חוויית "אוצרותינו" בלחיצה אחת</h2><p class="hint" style="margin:0">מסמן בשבילך את הסגנון "אוצרות", את הכניסה המונפשת (אוצר שיורד מהעננים ונפתח לתמונה) ואת מסע האוצרות בלי חדרים ופרקים (שביל זהב, פס אספת אוצרות ויהלום שעף). כל אפשרות אפשר לשנות אחר כך בכרטיסים למטה. הלחיצה לא שומרת: אחריה רואים את התוצאה בתצוגה המקדימה, ושומרים בכפתור "שמירת העיצוב".</p><div class="acts"><button class="btn pri" id="otzgo" type="button">הפעלת החוויה המלאה</button><button class="btn" id="otzoff" type="button">כיבוי הכול</button></div><p class="msg" id="otzmsg" role="status"></p></div>'
+   +'<div class="card"><h2>חוויית "אוצרותינו" בלחיצה אחת</h2><p class="hint" style="margin:0">מסמן בשבילך את הסגנון "אוצרות", את הכניסה המונפשת (אוצר שיורד מהעננים ונפתח לתמונה) ואת מסע האוצרות (שביל זהב, פס אספת אוצרות ויהלום שעף). כל אפשרות אפשר לשנות אחר כך בכרטיסים למטה. הלחיצה לא שומרת: אחריה רואים את התוצאה בתצוגה המקדימה, ושומרים בכפתור "שמירת העיצוב".</p><div class="acts"><button class="btn pri" id="otzgo" type="button">הפעלת החוויה המלאה</button><button class="btn" id="otzoff" type="button">כיבוי הכול</button></div><p class="msg" id="otzmsg" role="status"></p></div>'
    +'<div class="card"><h2>מראה כללי</h2><p class="hint" style="margin:0">הסגנון קובע גם את סדר הדף ואת הצורה של הכרטיסים והכפתורים, ובנפרד מהצבע הראשי. התמונות הקטנות הן סכמה בלבד.</p>'+pick('dst',ST_L,c.style||'',thSt)+'</div>'
    +'<div class="card"><h2>אתר "חי" (תנועה ואווירה)</h2><p class="hint" style="margin:0">לכל סוג יש תנועה משלו בכותרת, בכניסת המוצרים ובפס השמות. התנועה מתבטלת אוטומטית למי שהגדיר במכשיר "הפחת תנועה".</p>'+pick('dlk',LK_L,c.look||'',thLk)+'</div>'
    +introCard(c.intro)+journeyCard(c.journey)
@@ -487,7 +482,7 @@ function design(){var c=S.eff;
   (function(){var f=function(){if(window.__pvSend)window.__pvSend()},setck=function(i,v){var e=$(i);if(e){e.checked=v;e.dispatchEvent(new Event('change',{bubbles:true}))}},setv=function(i,v,onlyEmpty){var e=$(i);if(e&&!(onlyEmpty&&e.value.trim())){e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}},msg=function(t){$('otzmsg').textContent=t};
     $('otzgo').onclick=function(){var r=document.querySelector('input[name="dst"][value="otzrot"]');if(r){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}))}
       setck('in_on',true);setv('in_kind','both');setv('in_org','אמא במשמרת',1);setv('in_title','אוצרותינו',1);
-      setck('jr_on',true);setck('jr_path',true);setck('jr_doors',false);setck('jr_prog',true);setck('jr_fly',true);setv('jr_ch','');setv('jr_auto','0');
+      setck('jr_on',true);setck('jr_path',true);setck('jr_prog',true);setck('jr_fly',true);
       f();msg('הופעל בתצוגה המקדימה. כדי שהאוצר היורד ייראה כמו בתמונה, מעלים את הקובץ בשדה "האוצר היורד" בכרטיס "כניסה מונפשת". כשמרוצים, לוחצים "שמירת העיצוב".')};
     $('otzoff').onclick=function(){setck('in_on',false);setck('jr_on',false);setck('jr_fly',false);f();msg('הכניסה והמסע כובו בתצוגה המקדימה. הסגנון לא שונה. לוחצים "שמירת העיצוב" כדי לשמור.')}})();
   wireMedia();
