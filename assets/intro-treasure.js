@@ -24,7 +24,7 @@
     '.trs-beam{position:absolute;left:50%;top:-4%;width:70%;height:96%;transform:translateX(-50%);background:linear-gradient(180deg,rgba(255,246,222,.9),rgba(255,246,222,0));clip-path:polygon(38% 0,62% 0,92% 100%,8% 100%);opacity:.28;transition:opacity .9s}' +
     '.trs-st.land .trs-beam,.trs-st.open .trs-beam{opacity:.62}' +
     '.trs-floor{position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,248,235,.55) 55%,rgba(255,248,235,.8));z-index:0}' +
-    '.trs-clouds{position:absolute;inset:0;z-index:4;pointer-events:none}' +
+    '.trs-clouds{position:absolute;inset:0;z-index:8;pointer-events:none}' +
     '.trs-cl{position:absolute;will-change:transform,opacity}' +
     '.trs-cl i{display:block;width:100%;height:100%;background:radial-gradient(closest-side,rgba(255,255,255,.98),rgba(255,255,255,.88) 45%,rgba(255,255,255,0) 100%) center/100% 100% no-repeat;animation:trs-drift var(--dur,14s) ease-in-out infinite alternate}.trs-cl i.tx{background-size:contain;background-position:center}' +
     '@keyframes trs-drift{from{transform:translateX(-4%)}to{transform:translateX(4%)}}' +
@@ -126,32 +126,38 @@
     '.trs.stat .tri-bl{display:none}.trs.stat .tri-fig{position:relative;left:auto;top:auto;transform:none;width:min(100%,1200px);margin:0 auto;-webkit-mask-image:none;mask-image:none}';
 
 
-  /* עננים מציאותיים: מצוירים פעם אחת בקנבס מתוך הרבה "פקעות" עם הצללה (אור מלמעלה, תחתית שטוחה אפרפרה-ורדרדה), ואז זזים כתמונה בלבד */
+  /* עננים מציאותיים: צפיפות מרעש פרקטלי בתוך מעטפת של ענן (תחתית שטוחה, כיפה מלמעלה), הצללה לפי הצפיפות מול כיוון האור (מלמעלה), ושוליים רכים. נוצרים פעם אחת ואז זזים כתמונה בלבד */
   var CLOUDS = null;
   function makeClouds(lite) {
     if (CLOUDS) return CLOUDS;
     CLOUDS = [];
-    var W = lite ? 420 : 720, H = Math.round(W * .46);
+    var W = lite ? 320 : 480, H = Math.round(W * .5), sm = function (a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) };
     for (var t = 0; t < 4; t++) {
-      var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var x = cv.getContext('2d');
-      var base = H * .8, N = lite ? 26 : 46, puffs = [];
-      for (var i = 0; i < N; i++) {
-        var u = .1 + Math.random() * .8, dome = Math.sin(Math.PI * u), r = W * (.06 + Math.random() * .1) * (.55 + dome * .6);
-        puffs.push({ x: u * W, y: base - dome * H * (.2 + Math.random() * .32) - r * .25, r: r });
+      var seed = Math.random() * 1000, G = 128, tab = new Float32Array(G * G);
+      for (var q = 0; q < tab.length; q++)tab[q] = Math.random();
+      var vn = function (x, y) { var xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); function h(a, b) { return tab[((b & 127) * G + (a & 127))] } return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v };
+      var fbm = function (x, y) { var a = .5, f = 1, r = 0; for (var o = 0; o < 5; o++) { r += a * vn(x * f + seed, y * f + seed * .7); f *= 2.05; a *= .5 } return r };
+      var D = new Float32Array(W * H), yb = .8, wide = .85 + Math.random() * .12, hh = .5 + Math.random() * .18;
+      for (var y = 0; y < H; y++)for (var x = 0; x < W; x++) {
+        var nx = (x / W - .5) * 2 / wide, ny = y / H, top = yb - hh * Math.pow(Math.max(0, 1 - nx * nx), .6);
+        var env = sm(top - .1, top + .12, ny) * (1 - sm(yb - .02, yb + .12, ny)) * sm(-1, -.55, nx) * sm(1, .55, nx);
+        var n = fbm(x / W * 5.2, y / H * 3.2);
+        D[y * W + x] = env * .62 + n * .95 - .5;
       }
-      puffs.sort(function (a, b) { return b.y - a.y });
-      function puff(px, py, r, c0, c1, ox, oy) { var g = x.createRadialGradient(px + ox * r, py + oy * r, r * .08, px, py, r); g.addColorStop(0, c0); g.addColorStop(.62, c1); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 6.2832); x.fill() }
-      puffs.forEach(function (q) { puff(q.x, q.y + q.r * .22, q.r * 1.06, 'rgba(206,196,204,.55)', 'rgba(214,206,216,.28)', 0, .3) });
-      puffs.forEach(function (q) { puff(q.x, q.y, q.r, 'rgba(255,255,255,.98)', 'rgba(247,244,248,.82)', -.22, -.3) });
-      for (i = 0; i < (lite ? 8 : 16); i++) { var u2 = .12 + Math.random() * .76; puff(u2 * W, base - Math.random() * H * .5, W * (.025 + Math.random() * .035), 'rgba(255,255,255,.95)', 'rgba(255,255,255,.4)', -.2, -.3) }
-      x.globalCompositeOperation = 'destination-out'; var fg = x.createLinearGradient(0, base - H * .1, 0, H); fg.addColorStop(0, 'rgba(0,0,0,0)'); fg.addColorStop(.55, 'rgba(0,0,0,.7)'); fg.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = fg; x.fillRect(0, base - H * .1, W, H);
-      x.globalCompositeOperation = 'source-over';
-      var out = cv; try { if ('filter' in x) { var c2 = document.createElement('canvas'); c2.width = W; c2.height = H; var y = c2.getContext('2d'); y.filter = 'blur(' + (lite ? 2 : 3) + 'px)'; y.drawImage(cv, 0, 0); out = c2 } } catch (e) { }
+      var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var cx = cv.getContext('2d'), im = cx.createImageData(W, H), dx = -Math.round(W * .008), dy = -Math.round(H * .045);
+      for (y = 0; y < H; y++)for (x = 0; x < W; x++) {
+        var d = D[y * W + x], al = sm(0, .32, d); if (al <= 0) continue;
+        var xl = Math.max(0, Math.min(W - 1, x + dx)), yl = Math.max(0, Math.min(H - 1, y + dy)), dl = D[yl * W + xl];
+        var lit = sm(-.12, .1, d - dl) * .55 + .45, low = sm(.55, .95, y / H), dense = sm(.15, .7, d);
+        var sh = Math.max(0, Math.min(1, lit - low * .45 - dense * .12 + .1));
+        var o = (y * W + x) * 4; im.data[o] = 196 + 59 * sh; im.data[o + 1] = 202 + 53 * sh; im.data[o + 2] = 222 + 33 * sh; im.data[o + 3] = Math.round(255 * al * (.82 + .18 * sm(.1, .5, d)));
+      }
+      cx.putImageData(im, 0, 0);
+      var out = cv; try { if ('filter' in cx) { var c2 = document.createElement('canvas'); c2.width = W; c2.height = H; var y2 = c2.getContext('2d'); y2.filter = 'blur(1.4px)'; y2.drawImage(cv, 0, 0); out = c2 } } catch (e) { }
       CLOUDS.push(out.toDataURL('image/png'));
     }
     return CLOUDS;
   }
-
 
   /* יהלום שקוף: גוף חצי-שקוף עם פאות בהירות, קווי חיתוך לבנים וזוהר קר */
   function drawDiamond(ctx, x, y, s, rot, a, c) {
@@ -279,6 +285,8 @@
       if (p >= .62) { var b = clamp((p - .62) / .09, 0, 1); sq = Math.sin(b * Math.PI * 3.2) * Math.exp(-b * 3.4) * .08 }
       var bob = p >= .66 ? Math.sin(time * 1.6) * U * .9 : 0;
       ob.style.opacity = String(p < .1 ? clamp(p / .06, 0, 1) : 1);
+      var emerge = 1 - clamp((t - .06) / .6, 0, 1), eb = emerge * emerge * (3 - 2 * emerge);
+      ob.style.filter = eb > .01 ? 'brightness(' + (1 + 1.9 * eb).toFixed(3) + ') saturate(' + (1 - .75 * eb).toFixed(3) + ') blur(' + (1.6 * eb).toFixed(2) + 'px)' : 'none';
       ob.style.transform = 'translate3d(0,' + (y + bob).toFixed(1) + 'px,0) scale(' + (sc * (1 + sq * .6)).toFixed(4) + ',' + (sc * (1 - sq)).toFixed(4) + ')';
       /* סיבוב */
       var des;
@@ -293,7 +301,7 @@
         g.style.transform = 'translate3d(' + (g._p[0] * U).toFixed(1) + 'px,' + ((g._p[1] + fl) * U).toFixed(1) + 'px,' + (g._p[2] * U).toFixed(1) + 'px) rotateY(' + (-cur).toFixed(2) + 'deg) rotateX(13deg)';
       }
       /* ענני */
-      var cl = clamp((p - .1) / .34, 0, 1);
+      var cl = clamp((p - .22) / .4, 0, 1);
       for (i = 0; i < clouds.length; i++) {
         var dir = i % 2 ? 1 : -1, ca = clouds[i];
         ca.style.opacity = String(p < .005 ? 1 : (1 - ease(cl)).toFixed(3));
