@@ -198,7 +198,7 @@
     var cta = c.cta || 'בחרו חבילה';
     var both = c.kind === 'both' && /^https:\/\//.test(c.pic || ''), hot = /^\d{1,3}(\.\d)?(,\d{1,3}(\.\d)?){3}$/.test(c.hot || '') ? c.hot.split(',').map(Number) : null;
     var main = (window.innerWidth < window.innerHeight * .9 && c.pic2) ? c.pic2 : c.pic;
-    var cutOk = /^https:\/\//.test(c.cut || '');
+    var cutOk = /^(https:\/\/|\/assets\/[\w.-]+$)/.test(c.cut || '');
     var cloud = '';
     var CL = [[-8, 2, 62, 34, 0], [30, -2, 70, 40, 1], [64, 3, 58, 32, 0], [-14, 22, 56, 28, 1], [52, 20, 66, 30, 0], [20, 12, 60, 34, 1], [78, 14, 48, 26, 1]];
     CL.forEach(function (q, i) { cloud += '<div class="trs-cl" data-i="' + i + '" style="left:' + q[0] + '%;top:' + q[1] + '%;width:' + q[2] + '%;height:' + q[3] + '%"><i style="--dur:' + (11 + i * 1.7) + 's;animation-delay:-' + i * 2 + 's"></i></div>' });
