@@ -250,11 +250,12 @@ async function mineOr403(req, res, b) {
   return { u, s };
 }
 /* ההגדרות כפי שמנהל המכירה רואה אותן (בלי הטוקן של ימות) */
+const hasTz = s => !!s && (s.slug === 'otzroteinu' || (((s.cfg || {}).admin || {}).treasure === 'yes'));
 function mgrView(s, S) {
   const c = { ...(s.cfg || {}) }, iv = { ...(c.ivr || {}) }; const hasTok = !!iv.token; delete iv.token; c.ivr = { ...iv, hasToken: hasTok };
   if (iv.cc) { const cc = { ...iv.cc }; const hp = !!cc.password; delete cc.password; c.ivr.cc = { ...cc, hasPassword: hp }; }
   if (c.pay && c.pay.kesher) { const k = { ...c.pay.kesher }; const hp = !!k.password; delete k.password; c.pay = { ...c.pay, kesher: { ...k, hasPassword: hp } }; }
-  return { openFee: require('./_openfee').need(s, S), feePlans: FEE.plansPub(s.cfg, S.fee), id: s.id, slug: s.slug, name: s.name, status: s.status, open: isOpen(s), cfg: c, eff: cfgOf(s), products: s.products, pkgs: s.pkgs, provs: PAY.provs(s, S),
+  return { treasure: hasTz(s), openFee: require('./_openfee').need(s, S), feePlans: FEE.plansPub(s.cfg, S.fee), id: s.id, slug: s.slug, name: s.name, status: s.status, open: isOpen(s), cfg: c, eff: cfgOf(s), products: s.products, pkgs: s.pkgs, provs: PAY.provs(s, S),
     ivrUrl: SITE() + '/api/pricing?c=_auctionivr&s=' + s.slug + '&k=' + (iv.key || ''), ivrBase: SITE() + '/api/pricing?c=_auctionivr', ivrSlug: s.slug, ivrKey: iv.key || '', site: S, managers: managersOf(s), ivrDefaults: Object.fromEntries(Object.entries(require('./_auction_ivr').MSG).map(([k, v]) => [k, [v[0], v[1], require('./_auction_ivr').partsOf(v[1])]])), ivrHold: ((s.cfg || {}).ivr || {}).hold || null, giveOk: giveOk(s, S), give: (s.cfg || {}).give || null, fee: FEE.pub(FEE.eff(s.cfg, S.fee)) };
 }
 /* שם תיקייה בימות: אותיות באנגלית וספרות בלבד (קו תחתון או מקף גורמים לתיקייה לא להיפתח בניהול של ימות). אפשר נתיב עם / */
@@ -470,7 +471,7 @@ module.exports = async (req, res) => {
       const s = await load(b.s); if (!s || s.status === 'draft' && !b.preview) return json(res, 404, { error: 'no sale' });
       if (s.status === 'draft') { const u = await getUser(req); if (!u || (u.id !== s.user_id && !isAdmin(u))) return json(res, 404, { error: 'no sale' }); }
       const c = cfgOf(s), S = await site(), rep = b.m ? await repBy(s.id, b.m) : null;
-      return json(res, 200, { slug: s.slug, cfg: { title: c.title, sub: c.sub, drawAt: c.drawAt, drawTime: c.drawTime, cd: c.cd, winners: c.winners, openAt: c.openAt, closeAt: c.closeAt, phoneLine: c.phoneLine, repWeb: c.repWeb, repSkip: c.repSkip, color: c.color, logo: c.logo, terms: c.terms, banner: c.banner, video: c.video, faq: c.faq, termsAgree: c.termsAgree, look: c.look, style: c.style, txt: c.txt, wantMode: c.wantMode, wantList: c.wantList, prodSize: c.prodSize, scene: c.scene && c.scene.on ? c.scene : null, catalog: c.catalog && c.catalog.on && c.catalog.pages && c.catalog.pages.length ? c.catalog : null, detail: c.detail === true, logoSz: c.logoSz || 100, logoX: c.logoX || 0, logoPos: cleanPos(c.logoPos), logoSway: c.logoSway || 0, logoSwayT: c.logoSwayT || 6, noHead: c.noHead === true, noStrip: c.noStrip === true, intro: c.intro && c.intro.on ? c.intro : null, journey: c.journey && c.journey.on ? c.journey : null, bannerMode: c.bannerMode === 'bg' ? 'bg' : '', vidMode: ['loop', 'bg'].includes(c.vidMode) ? c.vidMode : '', progress: c.progress.on, org: PG.withPages(require('./_orgpages').pub((s.cfg || {}).org, { faq: c.faq, terms: c.terms, cross: await crossLink(s, S) }), c.pages),
+      return json(res, 200, { slug: s.slug, treasure: hasTz(s), cfg: { title: c.title, sub: c.sub, drawAt: c.drawAt, drawTime: c.drawTime, cd: c.cd, winners: c.winners, openAt: c.openAt, closeAt: c.closeAt, phoneLine: c.phoneLine, repWeb: c.repWeb, repSkip: c.repSkip, color: c.color, logo: c.logo, terms: c.terms, banner: c.banner, video: c.video, faq: c.faq, termsAgree: c.termsAgree, look: c.look, style: c.style, txt: c.txt, wantMode: c.wantMode, wantList: c.wantList, prodSize: c.prodSize, scene: c.scene && c.scene.on ? c.scene : null, catalog: c.catalog && c.catalog.on && c.catalog.pages && c.catalog.pages.length ? c.catalog : null, detail: c.detail === true, logoSz: c.logoSz || 100, logoX: c.logoX || 0, logoPos: cleanPos(c.logoPos), logoSway: c.logoSway || 0, logoSwayT: c.logoSwayT || 6, noHead: c.noHead === true, noStrip: c.noStrip === true, intro: c.intro && c.intro.on ? c.intro : null, journey: c.journey && c.journey.on ? c.journey : null, bannerMode: c.bannerMode === 'bg' ? 'bg' : '', vidMode: ['loop', 'bg'].includes(c.vidMode) ? c.vidMode : '', progress: c.progress.on, org: PG.withPages(require('./_orgpages').pub((s.cfg || {}).org, { faq: c.faq, terms: c.terms, cross: await crossLink(s, S) }), c.pages),
           notes: c.notes.filter(x => PG.noteLive(x, Date.now())).map(x => ({ id: x.id, text: x.text, tone: x.tone })), fields: c.fields, liveOn: c.live.on, },
         embed: { mode: S.embedAllow, sites: S.embedSites }, give: await giveBox(s, S), open: isOpen(s), status: s.status, products: s.products.filter(p => p.active !== false).map(pubProd), pkgs: s.pkgs.filter(pkgLive).map(pubPkg), rep: rep ? { name: rep.name || '', code: rep.code } : null, pay: PAY.provs(s, S).length > 0, payVia: PAY.provs(s, S)[0] || '', later: cfgOf(s).allowUnpaid });
     }
@@ -675,6 +676,7 @@ module.exports = async (req, res) => {
       const x = b.set || {}, ad = { ...((s.cfg || {}).admin || {}) };
       if (x.give != null) ad.give = ['yes', 'no'].includes(x.give) ? x.give : '';
       if (x.fee !== undefined) ad.fee = x.fee && x.fee.type ? FEE.feeOf(x.fee) : null;
+      if (x.treasure != null) ad.treasure = x.treasure === 'yes' ? 'yes' : '';
       if (x.openPay !== undefined) ad.openPay = x.openPay === 'waive' ? 'waive' : '';
       await db('auction_sale?id=eq.' + s.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ cfg: { ...s.cfg, admin: ad }, updated_at: new Date().toISOString() }) }); drop(s.slug);
       return json(res, 200, { ...mgrView(await load(s.slug, true), await site()), amAdmin: true, admin: ad });
