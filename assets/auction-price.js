@@ -37,8 +37,8 @@ function price(products, pkg, items) {
     }
     left = { tickets: q };
   } else if (kind === 'fixed') {
-    /* הרכב קבוע: מה שהוגדר בחבילה (או כרטיס אחד בכל מוצר שהחבילה חלה עליו). כל מה שנבחר בנוסף: במחיר רגיל */
-    const comp = Array.isArray(pkg.comp) && pkg.comp.length ? pkg.comp : [...P.keys()].filter(id => covers(pkg, id)).map(id => ({ p: id, n: 1 }));
+    /* הרכב קבוע: מה שהוגדר בחבילה (או qty כרטיסים, ברירת מחדל אחד, בכל מוצר שהחבילה חלה עליו: "כל הקטלוג"). כל מה שנבחר בנוסף: במחיר רגיל */
+    const comp = Array.isArray(pkg.comp) && pkg.comp.length ? pkg.comp : [...P.keys()].filter(id => covers(pkg, id)).map(id => ({ p: id, n: Math.max(1, Math.floor(+pkg.qty || 1)) }));
     for (const c of comp) { const id = String(c.p), n = Math.floor(+c.n || 0); if (P.has(id) && n > 0) add(id, n, true); }
     for (const [id, n] of want) { add(id, n, false); extra += n * +P.get(id).price; }
   } else if (kind === 'credit') {

@@ -164,7 +164,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/auction-txt.js?v=1"></script>
 <script src="/assets/live.js?v=14"></script>
 <script src="/assets/live3.js?v=1"></script>
-<script src="/assets/pkgscene.js?v=2"></script>
+<script src="/assets/pkgscene.js?v=3"></script>
 <script src="/assets/intro-treasure.js?v=15"></script>
 <script src="/assets/journey.js?v=2"></script>
 <script src="/assets/live2.js?v=4"></script>
@@ -344,10 +344,10 @@ function buyView(){
         if(id){var t=document.querySelector('.cols');if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}});return}
     el.style.display='';
     var L=[{id:null,name:X('noPkg'),descr:'תשלום לפי מחיר הכרטיס של כל מוצר',price:0}].concat(S.pkgs);
-    el.innerHTML=L.map(function(k){var on=(pkg?pkg.id:null)===k.id;var d=k.descr||(k.kind==='free'?k.qty+' כרטיסים לחלוקה חופשית':k.kind==='fixed'?'הרכב קבוע של כרטיסים':k.kind==='credit'?'כרטיסים בשווי '+nis(k.credit)+' לבחירתכם':'');
+    el.innerHTML=L.map(function(k){var on=(pkg?pkg.id:null)===k.id;var d=k.descr||(k.kind==='free'?k.qty+' כרטיסים לחלוקה חופשית':k.kind==='fixed'?((+k.qty>1&&!(k.comp&&k.comp.length))?k.qty+' כרטיסים מכל מוצר':(k.comp&&k.comp.length?'הרכב קבוע של כרטיסים':'כרטיס אחד מכל מוצר')):k.kind==='credit'?'כרטיסים בשווי '+nis(k.credit)+' לבחירתכם':'');
       return '<button type="button" class="pkg" aria-pressed="'+on+'" data-k="'+(k.id==null?'':k.id)+'"'+(S.open?'':' disabled')+'><b>'+esc(k.name)+'</b><span>'+esc(d)+'</span><span class="pr">'+(k.price?nis(k.price):'לפי כרטיס')+'</span></button>'}).join('');
     el.onclick=function(e){var b=e.target.closest('.pkg');if(!b)return;var id=b.dataset.k;pkg=id?S.pkgs.filter(function(k){return String(k.id)===id})[0]:null;drawPkgs();drawGrid();drawSum()}}
-  function inFixed(p){if(!pkg||pkg.kind!=='fixed')return 0;if(pkg.comp){var c=pkg.comp.filter(function(x){return +x.p===p.id})[0];return c?c.n:0}return !pkg.products||pkg.products.indexOf(p.id)>=0?1:0}
+  function inFixed(p){if(!pkg||pkg.kind!=='fixed')return 0;if(pkg.comp){var c=pkg.comp.filter(function(x){return +x.p===p.id})[0];return c?c.n:0}return !pkg.products||pkg.products.indexOf(p.id)>=0?Math.max(1,Math.floor(+pkg.qty||1)):0}
   function jv(){var j=S&&S.cfg&&S.cfg.journey;return j&&j.on&&!EMB&&window.MLJourney?j:null}
   function drawGrid(){
     var J=jv(),JP=J?MLJourney.plan(J,S.products):{},DT=!!(S.cfg&&S.cfg.detail);

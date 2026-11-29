@@ -18,7 +18,7 @@
   var nis = function (n) { n = Math.round(+n * 100) / 100; return n.toLocaleString('he-IL') + ' ₪' };
 
   function auto(k) {
-    return k.kind === 'free' ? (k.qty + ' כרטיסים\nלחלוקה חופשית') : k.kind === 'fixed' ? 'הרכב קבוע\nשל כרטיסים' : k.kind === 'credit' ? ('כרטיסים בשווי\n' + nis(k.credit) + ' לבחירתכם') : '';
+    return k.kind === 'free' ? (k.qty + ' כרטיסים\nלחלוקה חופשית') : k.kind === 'fixed' ? ((+k.qty > 1 && !(k.comp && k.comp.length)) ? (k.qty + ' כרטיסים\nמכל מוצר') : (k.comp && k.comp.length ? 'הרכב קבוע\nשל כרטיסים' : 'כרטיס אחד\nמכל מוצר')) : k.kind === 'credit' ? ('כרטיסים בשווי\n' + nis(k.credit) + ' לבחירתכם') : '';
   }
   /* שורה ראשונה גדולה, שאר השורות קטנות */
   function descHtml(t) {
