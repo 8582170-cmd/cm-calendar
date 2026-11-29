@@ -216,7 +216,6 @@
       '<div class="trs-obj" aria-hidden="true"><div class="trs-glow"></div><div class="trs-shadow"></div><div class="trs-dust"></div>' +
       '<div class="trs-persp"><div class="trs-tilt"><div class="trs-spin">' +
       (cutOk ? '<img class="trs-cut" alt="" src="' + esc(c.cut) + '" decoding="async">' :
-        '<div class="trs-f bs bk"></div><div class="trs-f bs lf sd"></div><div class="trs-f bs rt sd"></div><div class="trs-f bs fr"></div><div class="trs-f bs tp"></div>' +
         '<div class="trs-f fl"></div>' +
         '<div class="trs-f gl bk"></div><div class="trs-f gl lf sd"></div><div class="trs-f gl rt sd"></div>' + gems + '<div class="trs-f gl tp"></div>' +
         '<div class="trs-f gl fr"><div class="trs-lock">' + lockSvg + '</div><div class="trs-seal">' + sealSvg + '</div></div>') +
