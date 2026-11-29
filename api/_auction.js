@@ -82,7 +82,7 @@ function cfgOf(s) {
 }
 /* מה שהציבור רואה על מוצר / חבילה */
 const pubProd = p => ({ id: p.id, num: p.num, name: p.name, descr: p.descr || '', price: +p.price, draws: +p.draws || 1, img: p.img || '', audio: p.audio || '', maxPer: +((p.cfg || {}).maxPer) || 0, sponsor: (p.cfg || {}).sponsor || '', size: ['wide', 'full'].includes((p.cfg || {}).size) ? p.cfg.size : '', hl: !!(p.cfg || {}).hl, tag: (p.cfg || {}).tag || '', want: (p.cfg || {}).want || '' });
-const pubPkg = k => ({ id: k.id, name: k.name, descr: k.descr || '', kind: k.kind, price: +k.price, qty: +k.qty || 0, credit: +k.credit || 0, products: Array.isArray(k.products) && k.products.length ? k.products : null, comp: Array.isArray(k.comp) && k.comp.length ? k.comp : null, until: (k.cfg || {}).until || '', maxPer: +((k.cfg || {}).maxPer) || 0 });
+const pubPkg = k => ({ id: k.id, name: k.name, descr: k.descr || '', kind: k.kind, price: +k.price, qty: +k.qty || 0, credit: +k.credit || 0, products: Array.isArray(k.products) && k.products.length ? k.products : null, comp: Array.isArray(k.comp) && k.comp.length ? k.comp : null, until: (k.cfg || {}).until || '', maxPer: +((k.cfg || {}).maxPer) || 0, bonus: (k.cfg || {}).bonus || null });
 const pkgLive = k => k.active !== false && (!(k.cfg || {}).until || (k.cfg.until + 'T23:59:59+02:00') >= new Date().toISOString());
 
 async function repBy(saleId, code) { code = String(code || '').replace(/\D/g, ''); if (!code) return null; const L = await db('auction_rep?sale_id=eq.' + saleId + '&code=eq.' + code + '&active=is.true&select=id,code,name,grp&limit=1').catch(() => []); return (L && L[0]) || null; }
@@ -118,6 +118,8 @@ async function makeOrder(s, b, channel, meta, id) {
   if (b.pkg && !pkg) return { error: 'pkg', message: 'החבילה לא זמינה' };
   const pr = C.price(s.products, pkg, b.items);
   if (pr.error) return pr;
+  const BO = bonusOf(pkg, b.bonus, channel === 'web'); if (BO.error) return BO;
+  if (BO.value) b.fx = Object.assign({}, b.fx, { bonus: BO.value });
   const R = b.repId ? { rep: { id: b.repId }, src: b.repSrc || 'line' } : await pickRep(s, b.link, b.rep);
   if (R.error) return R;
   const c = cfgOf(s);
@@ -335,6 +337,9 @@ const mkProduct = (x, i) => {
   return { num, name: clean(x.name, 120), descr: clean(x.descr, 600) || null, price: Math.max(0, r2(+x.price || 0)), draws: Math.max(1, Math.min(100, Math.floor(+x.draws || 1))), img: /^https:\/\//.test(x.img || '') ? String(x.img).slice(0, 400) : null,
     cfg: { maxPer: Math.max(0, Math.floor(+cf.maxPer || 0)), repeatWin: !!cf.repeatWin, reserves: Math.max(0, Math.min(20, Math.floor(+cf.reserves || 0))), sponsor: clean(cf.sponsor, 120), size: ['wide', 'full'].includes(cf.size) ? cf.size : '', hl: !!cf.hl, tag: clean(cf.tag, 30), want: clean(cf.want, 40), y: cf.y || '' }, sort: i, active: x.active !== false };
 };
+/* בונוס מתנה לחבילה: auto = כל הרשימה ניתנת אוטומטית, choose = הרוכש בוחר אחד מהרשימה */
+const mkBonus = (mode, items) => { const L = (Array.isArray(items) ? items : String(items || '').split('\n')).map(v => clean(v, 60)).filter(Boolean).slice(0, 12); return L.length && ['auto', 'choose'].includes(mode) ? { mode, items: L } : null; };
+const bonusOf = (pkg, pick, need) => { const B = pkg && (pkg.cfg || {}).bonus; if (!B || !B.items || !B.items.length) return { value: '' }; if (B.mode === 'auto') return { value: B.items.join(' + ') }; const v = clean(pick, 60); if (B.items.includes(v)) return { value: v }; return need ? { error: 'bonus', message: 'צריך לבחור בונוס מתנה' } : { value: '' }; };
 const mkPkg = (x, i) => {
   if (!['free', 'fixed', 'credit'].includes(x.kind)) return { error: 'סוג חבילה לא תקין' };
   if (!clean(x.name, 80)) return { error: 'חסר שם חבילה' };
@@ -342,7 +347,7 @@ const mkPkg = (x, i) => {
   const cf = x.cfg || {};
   return { name: clean(x.name, 80), descr: clean(x.descr, 300) || null, kind: x.kind, price: Math.max(0, r2(+x.price || 0)), qty: Math.max(0, Math.floor(+x.qty || 0)), credit: Math.max(0, r2(+x.credit || 0)),
     products: ids(x.products) && ids(x.products).length ? ids(x.products) : null, comp: Array.isArray(x.comp) && x.comp.length ? x.comp.map(c => ({ p: +c.p, n: Math.max(1, Math.floor(+c.n || 1)) })).filter(c => c.p > 0).slice(0, 500) : null,
-    cfg: { until: /^\d{4}-\d{2}-\d{2}$/.test(cf.until || '') ? cf.until : '', key: Math.max(0, Math.min(9, Math.floor(+cf.key || 0))), maxPer: Math.max(0, Math.min(999, Math.floor(+cf.maxPer || 0))) }, sort: i, active: x.active !== false };
+    cfg: { until: /^\d{4}-\d{2}-\d{2}$/.test(cf.until || '') ? cf.until : '', key: Math.max(0, Math.min(9, Math.floor(+cf.key || 0))), maxPer: Math.max(0, Math.min(999, Math.floor(+cf.maxPer || 0))), bonus: cf.bonusMode != null ? mkBonus(cf.bonusMode, cf.bonusItems) : (cf.bonus ? mkBonus(cf.bonus.mode, cf.bonus.items) : null) }, sort: i, active: x.active !== false };
 };
 /* קישור מלא + מגייסים משותפים: לוח אחד לפי קוד. סכום ההתרמה של מגייס כבר כולל את הכנסות המכירה עם אותו קוד, ולכן לא מחברים פעמיים */
 function jointReps(saleReps, J, g0) {

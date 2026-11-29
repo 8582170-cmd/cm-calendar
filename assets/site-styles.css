@@ -257,3 +257,9 @@ header.top.hh0{position:absolute!important;width:1px;height:1px;overflow:hidden;
 .pks-more{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:14px}
 @media(max-width:760px){.pks{width:1300px}.pks-hint{display:block}.pks-wrap{border-radius:14px}}
 @media(prefers-reduced-motion:reduce){.pks-h,.pks-p{transition:none}}
+/* בונוס מתנה בחבילה */
+.note.bn{border-radius:12px}
+fieldset.bn{border:1px solid var(--line2,#D9C7C3);border-radius:12px;padding:10px 12px 12px;margin:0;display:flex;flex-direction:column;gap:6px;background:var(--cream,#FBF4DF)}
+fieldset.bn legend{font-weight:700;padding:0 6px}
+.bnr{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:15px}
+.bnr input{width:20px;height:20px;accent-color:var(--gold,#B66D78)}
