@@ -19,7 +19,8 @@ function price(products, pkg, items) {
     want.set(id, (want.get(id) || 0) + n);
     if (want.get(id) > MAXQ) return { error: 'qty', message: 'כמות הכרטיסים גדולה מדי' };
   }
-  for (const [id, n] of want) { const mx = +((P.get(id).cfg || {}).maxPer) || 0; if (mx && n > mx) return { error: 'max', message: 'אפשר לקנות עד ' + mx + ' כרטיסים למוצר "' + P.get(id).name + '"', p: id }; }
+  const pm = pkg ? (+pkg.maxPer || +((pkg.cfg || {}).maxPer) || 0) : 0; /* מגבלה לכל מוצר בחבילה הזאת */
+  for (const [id, n] of want) { const m1 = +((P.get(id).cfg || {}).maxPer) || 0, mx = m1 && pm ? Math.min(m1, pm) : (m1 || pm); if (mx && n > mx) return { error: 'max', message: 'אפשר לקנות עד ' + mx + ' כרטיסים למוצר "' + P.get(id).name + '"' + (pm && mx === pm ? ' בחבילה הזאת' : ''), p: id }; }
   const lines = new Map(); /* id → { n, pkg } */
   const add = (id, n, fromPkg) => { const L = lines.get(id) || { n: 0, pkg: 0 }; L.n += n; if (fromPkg) L.pkg += n; lines.set(id, L); };
   let extra = 0, left = null;
