@@ -88,18 +88,24 @@
   }
   /* קטלוג מוצרים מתמונה (cfg.catalog): אזורים שכל אחד מהם מוביל למוצר (חלון פרטים עם בחירת כמות) או לחבילה (בחירת החבילה) */
   function catalog(C, products, pkgs, qty, selPkg, open) {
-    if (!C || !C.areas || !C.areas.length || !/^(https:\/\/|\/assets\/[\w.-]+$)/.test(C.bg || '')) return '';
-    var h = '<div class="pks-wrap" dir="rtl"><div class="pks pks-c cat" style="aspect-ratio:' + num(C.ar || 1.4, .3, 6) + '"><img class="pks-bg" src="' + esc(C.bg) + '" alt="" decoding="async">';
-    C.areas.forEach(function (t) {
-      var hot = prc(t && t.hot), it; if (!hot) return;
-      it = (t.t === 'p' ? products : pkgs || []).filter(function (x) { return String(x.id) === String(t.id) })[0]; if (!it) return;
-      var q = t.t === 'p' ? (qty && qty[it.id]) || 0 : 0, on = t.t === 'k' && selPkg != null && String(selPkg) === String(it.id);
-      h += '<div class="pks-s cat-s' + (on ? ' on' : '') + '" data-t="' + t.t + '" data-id="' + it.id + '">'
-        + '<button type="button" class="pks-h" style="' + prect(hot) + '" aria-pressed="' + (t.t === 'k' ? on : 'false') + '" aria-label="' + esc((t.t === 'p' ? (it.num != null ? 'מוצר ' + it.num + ': ' : '') : '') + it.name + ', ' + nis(it.price) + (t.t === 'p' ? ', לפרטים ובחירת כמות' : '')) + '"' + (t.t === 'k' && !open ? ' disabled' : '') + '></button>'
-        + '<span class="pks-ok" style="left:' + (hot[0] + hot[2] / 2) + '%;top:' + hot[1] + '%" aria-hidden="true">✓ נבחרה</span>'
-        + (t.t === 'p' ? '<span class="cat-q" style="left:' + (hot[0] + hot[2]) + '%;top:' + hot[1] + '%"' + (q ? '' : ' hidden') + ' aria-hidden="true">' + q + '</span>' : '') + '</div>';
+    var PG = C && (C.pages || (C.bg ? [{ bg: C.bg, ar: C.ar, areas: C.areas }] : [])); if (!PG || !PG.length) return '';
+    var okU = function (u) { return /^(https:\/\/|\/assets\/[\w.-]+$)/.test(u || '') }, N = PG.length, h = '';
+    if (N > 1) h += '<div class="cat-nav" role="group" aria-label="ניווט בין עמודי הקטלוג"><button type="button" class="cat-b" data-go="prev" aria-label="העמוד הקודם">›</button><label>עמוד <input type="number" class="cat-n" min="1" max="' + N + '" value="1" inputmode="numeric" aria-label="מעבר לעמוד מספר"></label><span>מתוך ' + N + '</span><button type="button" class="cat-b" data-go="next" aria-label="העמוד הבא">‹</button></div>';
+    PG.forEach(function (g, pi) {
+      if (!okU(g.bg)) return;
+      h += '<div class="pks-wrap cat-pg" data-n="' + (pi + 1) + '" dir="rtl" role="group" aria-label="עמוד ' + (pi + 1) + ' מתוך ' + N + '"><div class="pks pks-c cat" style="aspect-ratio:' + num(g.ar || 1.4, .3, 6) + '"><img class="pks-bg" src="' + esc(g.bg) + '" alt="עמוד ' + (pi + 1) + ' בקטלוג"' + (pi ? ' loading="lazy"' : '') + ' decoding="async">';
+      (g.areas || []).forEach(function (t) {
+        var hot = prc(t && t.hot), it; if (!hot) return;
+        it = (t.t === 'p' ? products : pkgs || []).filter(function (x) { return String(x.id) === String(t.id) })[0]; if (!it) return;
+        var q = t.t === 'p' ? (qty && qty[it.id]) || 0 : 0, on = t.t === 'k' && selPkg != null && String(selPkg) === String(it.id);
+        h += '<div class="pks-s cat-s' + (on ? ' on' : '') + '" data-t="' + t.t + '" data-id="' + it.id + '">'
+          + '<button type="button" class="pks-h" style="' + prect(hot) + '" aria-pressed="' + (t.t === 'k' ? on : 'false') + '" aria-label="' + esc((t.t === 'p' ? (it.num != null ? 'מוצר ' + it.num + ': ' : '') : '') + it.name + ', ' + nis(it.price) + (t.t === 'p' ? ', לפרטים ובחירת כמות' : '')) + '"' + (t.t === 'k' && !open ? ' disabled' : '') + '></button>'
+          + '<span class="pks-ok" style="left:' + (hot[0] + hot[2] / 2) + '%;top:' + hot[1] + '%" aria-hidden="true">✓ נבחרה</span>'
+          + (t.t === 'p' ? '<span class="cat-q" style="left:' + (hot[0] + hot[2]) + '%;top:' + hot[1] + '%"' + (q ? '' : ' hidden') + ' aria-hidden="true">' + q + '</span>' : '') + '</div>';
+      });
+      h += '</div></div>';
     });
-    return h + '</div></div><p class="pks-hint">החליקו הצידה כדי לראות את כל הקטלוג. לחיצה על מוצר פותחת אותו, ואפשר לבחור כמות.</p>';
+    return h;
   }
   function catSync(el, qty, selPkg) {
     [].forEach.call(el.querySelectorAll('.cat-s'), function (s) {
@@ -108,7 +114,21 @@
     });
   }
   function catWire(el, onPick) {
-    el.onclick = function (e) { var b = e.target.closest('.pks-h'), s = b && b.closest('.cat-s'); if (!s || b.disabled) return; onPick(s.dataset.t, s.dataset.id, b) };
+    el.onclick = function (e) {
+      var g = e.target.closest('[data-go]'); if (g) { go(el, g.dataset.go); return }
+      var b = e.target.closest('.pks-h'), s = b && b.closest('.cat-s'); if (!s || b.disabled) return; onPick(s.dataset.t, s.dataset.id, b)
+    };
+    var inp = el.querySelector('.cat-n'), pages = [].slice.call(el.querySelectorAll('.cat-pg'));
+    if (inp) {
+      inp.onchange = function () { var n = Math.max(1, Math.min(pages.length, parseInt(inp.value, 10) || 1)); inp.value = n; show(el, n) };
+      inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.onchange() } };
+      var tick = false, upd = function () { tick = false; if (document.activeElement === inp || Date.now() < (el._lock || 0)) return; for (var k = 0; k < pages.length; k++) { if (pages[k].getBoundingClientRect().bottom > 90) { inp.value = pages[k].dataset.n; break } } };
+      if (window.__catSc) window.removeEventListener('scroll', window.__catSc);
+      window.__catSc = function () { if (!tick) { tick = true; requestAnimationFrame(upd) } }; window.addEventListener('scroll', window.__catSc, { passive: true });
+    }
   }
+  function cur(el) { var inp = el.querySelector('.cat-n'); return inp ? (parseInt(inp.value, 10) || 1) : 1 }
+  function show(el, n) { el._lock = Date.now() + 1000; var p = el.querySelector('.cat-pg[data-n="' + n + '"]'); if (p) p.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }) }
+  function go(el, d) { var inp = el.querySelector('.cat-n'), N = el.querySelectorAll('.cat-pg').length, n = Math.max(1, Math.min(N, cur(el) + (d === 'next' ? 1 : -1))); if (inp) inp.value = n; show(el, n) }
   window.MLScene = { html: html, wire: wire, catalog: catalog, catSync: catSync, catWire: catWire };
 })();

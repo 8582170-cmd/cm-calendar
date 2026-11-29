@@ -73,7 +73,7 @@ tr.click{cursor:pointer}tr.click:hover{background:#FAFAF6}
 .shuf{font-size:clamp(40px,8vw,110px);font-weight:700;direction:ltr;color:#D5DAE6;letter-spacing:4px}
 :focus-visible{outline:3px solid #2A5BD7;outline-offset:2px}
 @media print{nav.side,.noprint,.flash{display:none!important}main{padding:0}body{background:#fff}}
-.sed-r{position:absolute;box-sizing:border-box;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);cursor:move;touch-action:none}.sed-r.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--c);z-index:2}.sed-r span{position:absolute;top:0;inset-inline-start:0;background:var(--c);color:#fff;font-size:11px;line-height:1;padding:2px 5px;white-space:nowrap;pointer-events:none}.sed-r b{position:absolute;width:12px;height:12px;background:#fff;border:2px solid var(--c);border-radius:50%;cursor:nwse-resize}.sed-r b[data-h=nw]{left:-7px;top:-7px}.sed-r b[data-h=ne]{right:-7px;top:-7px;cursor:nesw-resize}.sed-r b[data-h=sw]{left:-7px;bottom:-7px;cursor:nesw-resize}.sed-r b[data-h=se]{right:-7px;bottom:-7px}.sed-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 10px;background:#F7F8FB;border-radius:8px}.sed-row select{height:34px;max-width:260px}.sed-panel{margin-top:10px;display:flex;flex-direction:column;gap:10px}.sed-dlg{border:0;border-radius:14px;padding:18px;max-width:440px;width:92vw;box-shadow:0 20px 60px rgba(0,0,0,.35)}.sed-dlg::backdrop{background:rgba(20,20,30,.5)}.sed-dlg select{width:100%;height:42px}.sed-panel[hidden],[id$=_off][hidden],[id$=_box][hidden]{display:none!important}</style>
+.sed-r{position:absolute;box-sizing:border-box;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);cursor:move;touch-action:none}.sed-r.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--c);z-index:2}.sed-r span{position:absolute;top:0;inset-inline-start:0;background:var(--c);color:#fff;font-size:11px;line-height:1;padding:2px 5px;white-space:nowrap;pointer-events:none}.sed-r b{position:absolute;width:12px;height:12px;background:#fff;border:2px solid var(--c);border-radius:50%;cursor:nwse-resize}.sed-r b[data-h=nw]{left:-7px;top:-7px}.sed-r b[data-h=ne]{right:-7px;top:-7px;cursor:nesw-resize}.sed-r b[data-h=sw]{left:-7px;bottom:-7px;cursor:nesw-resize}.sed-r b[data-h=se]{right:-7px;bottom:-7px}.sed-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 10px;background:#F7F8FB;border-radius:8px}.sed-row select{height:34px;max-width:260px}.sed-panel{margin-top:10px;display:flex;flex-direction:column;gap:10px}.sed-dlg{border:0;border-radius:14px;padding:18px;max-width:440px;width:92vw;box-shadow:0 20px 60px rgba(0,0,0,.35)}.sed-dlg::backdrop{background:rgba(20,20,30,.5)}.sed-dlg select{width:100%;height:42px}.acts[hidden],.sed-panel[hidden],[id$=_off][hidden],[id$=_box][hidden]{display:none!important}</style>
 <script src="/assets/config.js"></script>
 <script src="/assets/auction-price.js?v=1"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
@@ -468,7 +468,42 @@ var AE_C={p:'cte',bg:'ct_bg',pr:false,req:true,n:60,st:{slots:[],ar:0,sel:null,d
   blank:'בחרו לאן האזור מוביל',ask:'האזור מוביל אל',get:function(t){return t.t?t.t+':'+t.id:''},set:function(t,v){if(v){var q=v.split(':');t.t=q[0];t.id=+q[1]}else{t.t=null;t.id=null}},mk:function(){return {t:null,id:null,hot:null}},ok:function(t){return !!(t.hot&&t.t&&t.id!=null)}};
 function aeVals(o,on){var g=$(o.bg)?$(o.bg).value.trim():'',v={on:!!($(on)&&$(on).checked),bg:g},L=o.st.slots.filter(o.ok);if(g&&L.length){v[o.pr?'slots':'areas']=L;v.ar=o.st.ar||2.5}return v}
 function sceneVals(){return aeVals(AE_S,'sc_on')}
-function catalogVals(){return aeVals(AE_C,'ct_on')}
+var CT={pages:[],cur:0};
+AE_C.bgv=function(){var g=CT.pages[CT.cur];return g?g.bg:''};
+function ctSync(){var g=CT.pages[CT.cur];if(g){g.areas=AE_C.st.slots;if(AE_C.st.ar)g.ar=AE_C.st.ar}}
+function ctPick(n,nosync){if(!nosync)ctSync();CT.cur=Math.max(0,Math.min(CT.pages.length-1,n));var g=CT.pages[CT.cur],st=AE_C.st;st.slots=g?g.areas:[];st.ar=g?g.ar:0;st.sel=null;st.draw=null;aeImg(AE_C);aeRender(AE_C);ctRender()}
+function catalogVals(){ctSync();return {on:!!($('ct_on')&&$('ct_on').checked),pages:CT.pages.map(function(g){return {bg:g.bg,ar:g.ar||1.4,areas:(g.areas||[]).filter(AE_C.ok)}})}}
+function ctRender(){var L=$('ct_pages');if(!L)return;var n=CT.pages.length;
+  var linked={};CT.pages.forEach(function(g){(g.areas||[]).forEach(function(t){if(t.t==='p'&&t.id!=null)linked[t.id]=1})});
+  var P=S.products||[],free=P.filter(function(p){return !linked[p.id]});
+  L.innerHTML=(n?'<div class="hint" style="margin:0 0 6px">'+n+' עמודים. '+(P.length?(P.length-free.length)+' מתוך '+P.length+' מוצרים קושרו לאזור.':'')+'</div>'
+    +'<div class="ct-list" style="max-height:340px;overflow:auto;display:flex;flex-direction:column;gap:4px;border:1px solid #EEF0F4;border-radius:10px;padding:6px">'+CT.pages.map(function(g,i){return '<div class="sed-row" style="'+(i===CT.cur?'outline:2px solid var(--gold)':'')+'"><img src="'+esc(g.bg)+'" alt="" loading="lazy" style="width:38px;height:50px;object-fit:cover;border-radius:4px;background:#eee"><b>עמוד '+(i+1)+'</b><span class="hint">'+(g.areas||[]).length+' אזורים</span>'
+      +'<button type="button" class="btn" data-pe="'+i+'" style="height:34px;padding:0 10px">עריכת אזורים</button><button type="button" class="btn" data-pu="'+i+'" aria-label="הזזה למעלה" style="height:34px;padding:0 10px"'+(i?'':' disabled')+'>↑</button><button type="button" class="btn" data-pd="'+i+'" aria-label="הזזה למטה" style="height:34px;padding:0 10px"'+(i<n-1?'':' disabled')+'>↓</button><button type="button" class="btn" data-px="'+i+'" style="height:34px;padding:0 10px">מחיקת העמוד</button></div>'}).join('')+'</div>'
+    +(P.length&&free.length&&free.length<P.length?'<details style="margin-top:6px"><summary>'+free.length+' מוצרים בלי אזור (מספרים)</summary><p class="mono" style="direction:rtl;margin:6px 0 0">'+free.map(function(p){return p.num}).join(', ')+'</p></details>':''):'<p class="hint" style="margin:0">עדיין לא הועלו עמודים.</p>');
+  var t=$('cte_title');if(t)t.textContent=n?'עורכים עכשיו: עמוד '+(CT.cur+1)+' מתוך '+n:'';
+  var pn=$('cte_pager');if(pn){pn.hidden=n<2;}}
+function ctUpload(files){var F=[].slice.call(files).filter(function(f){return /^image\//.test(f.type)||/\.(jpe?g|png|webp)$/i.test(f.name)});
+  if(!F.length){flash('לא נבחרו קבצי תמונה',true);return}
+  F.sort(function(a,b){return a.name.localeCompare(b.name,'he',{numeric:true})});
+  var msg=$('ct_upmsg'),done=0,fail=0,res=new Array(F.length),next=0,room=Math.max(0,150-CT.pages.length);
+  if(F.length>room){F=F.slice(0,room);res=new Array(F.length);flash('אפשר עד 150 עמודים, הועלו רק '+F.length,true)}
+  var total=F.length;if(!total)return;
+  function dims(f){return new Promise(function(r){var u=URL.createObjectURL(f),im=new Image();im.onload=function(){r(im.naturalHeight?im.naturalWidth/im.naturalHeight:1.4);URL.revokeObjectURL(u)};im.onerror=function(){r(1.4)};im.src=u})}
+  function work(){if(next>=total)return Promise.resolve();var i=next++,f=F[i];
+    return dims(f).then(function(ar){return upload('banner',f).then(function(url){res[i]={bg:url,ar:Math.round(ar*1000)/1000,areas:[]}})}).catch(function(){fail++}).then(function(){done++;if(msg)msg.textContent='הועלו '+done+' מתוך '+total+(fail?' ('+fail+' נכשלו)':'');return work()})}
+  if(msg)msg.textContent='מעלה 0 מתוך '+total;
+  Promise.all([work(),work(),work()]).then(function(){var ok=res.filter(Boolean);if(ok.length){ctSync();var first=!CT.pages.length;CT.pages=CT.pages.concat(ok);if($('ct_on')&&first)$('ct_on').checked=true;ctPick(first?0:CT.cur)}
+    if(msg)msg.textContent=ok.length+' עמודים נוספו'+(fail?', '+fail+' נכשלו (אפשר לנסות שוב רק אותם)':'')+'. לא לשכוח "שמירת העיצוב".';if(window.__pvSend)window.__pvSend()})}
+function ctWire(){var L=$('ct_pages');if(!L)return;var up=$('ct_files');
+  up.onchange=function(){if(up.files&&up.files.length)ctUpload(up.files);up.value=''};
+  L.onclick=function(e){var b=e.target.closest('button');if(!b)return;var d=b.dataset;
+    if(d.pe!=null){ctPick(+d.pe);var pn=$('cte_panel');if(pn.hidden)$('cte_btn').click();$('cte_ed').scrollIntoView({block:'nearest'});return}
+    ctSync();
+    if(d.pu!=null||d.pd!=null){var i=+(d.pu!=null?d.pu:d.pd),j=d.pu!=null?i-1:i+1;if(j<0||j>=CT.pages.length)return;var t=CT.pages[i];CT.pages[i]=CT.pages[j];CT.pages[j]=t;ctPick(CT.cur===i?j:CT.cur===j?i:CT.cur,true);if(window.__pvSend)window.__pvSend();return}
+    if(d.px!=null){var k=+d.px;if(!confirm('למחוק את עמוד '+(k+1)+' ואת האזורים שסומנו בו?'))return;CT.pages.splice(k,1);ctPick(Math.max(0,Math.min(CT.cur>k?CT.cur-1:CT.cur,CT.pages.length-1)),true);if(window.__pvSend)window.__pvSend()}};
+  var pv=$('cte_prev'),nx=$('cte_next');pv.onclick=function(){ctPick(CT.cur-1)};nx.onclick=function(){ctPick(CT.cur+1)};
+  ctRender()}
+
 function sedColor(i){return 'hsl('+((i*67+10)%360)+',75%,42%)'}
 function aeRender(o){var ov=$(o.p+'_ov');if(!ov)return;var st=o.st,h='';
   st.slots.forEach(function(t,i){['hot','price','desc'].forEach(function(k){var r=t[k];if(!r)return;var on=st.sel&&st.sel.i===i&&st.sel.k===k;
@@ -485,7 +520,7 @@ function aeRender(o){var ov=$(o.p+'_ov');if(!ov)return;var st=o.st,h='';
   var m=$(o.p+'_msg');if(m)m.textContent=st.draw?'גוררים על התמונה כדי לסמן '+(st.draw.k==='hot'?'את האזור':SK[st.draw.k])+' של אזור '+(st.draw.i+1):''}
 function aeChange(o){aeRender(o);if(window.__pvSend)window.__pvSend()}
 function aeClamp(r){var x=Math.max(0,Math.min(99,r[0])),y=Math.max(0,Math.min(99,r[1])),w=Math.max(1,Math.min(100-x,r[2])),h=Math.max(1,Math.min(100-y,r[3]));return [Math.round(x*100)/100,Math.round(y*100)/100,Math.round(w*100)/100,Math.round(h*100)/100]}
-function aeImg(o){var im=$(o.p+'_im'),v=$(o.bg)?$(o.bg).value.trim():'',box=$(o.p+'_box'),msg=$(o.p+'_off');if(!im||!box)return;
+function aeImg(o){var im=$(o.p+'_im'),v=o.bgv?o.bgv():($(o.bg)?$(o.bg).value.trim():''),box=$(o.p+'_box'),msg=$(o.p+'_off');if(!im||!box)return;
   if(!v){box.hidden=true;if(msg)msg.hidden=false;return}box.hidden=false;if(msg)msg.hidden=true;if(im.getAttribute('src')!==v){im.onload=function(){if(im.naturalHeight)o.st.ar=Math.round(im.naturalWidth/im.naturalHeight*1000)/1000;if(window.__pvSend)window.__pvSend()};im.src=v}}
 /* חלון: לאן האזור מוביל */
 function aeAsk(o,t,fresh){var T=o.tg(),d=document.createElement('dialog');d.className='sed-dlg';
@@ -531,11 +566,15 @@ function sceneCard(Sc){Sc=Sc||{};AE_S.st={slots:JSON.parse(JSON.stringify(Sc.slo
    +'<label class="ck"><input type="checkbox" id="sc_on"'+(Sc.on?' checked':'')+'> הצגת החבילות כסצנת קטלוג</label>'
    +media('sc_bg','banner','תמונה משלכם (לא חובה)',Sc.bg,'image/png,image/jpeg,image/webp','אם לא תועלה, משתמשים בתמונת "אוצרותינו" שמצורפת לאתר, עם חמש הוויטרינות שלה')
    +aeHtml(AE_S,'לכל חבילה: מוסיפים אזור, גוררים על התמונה כדי לסמן את האזור שלחיצה עליו בוחרת את החבילה, ונפתח חלון לבחירת החבילה. אפשר לסמן גם מקום למחיר ולתיאור. בלי מקום למחיר, תופיע בתחתית האזור תווית עם שם החבילה ומחירה. חבילה שאין לה אזור מופיעה ככפתור מתחת לתמונה.')+'</div>'}
-function catalogCard(Ct){Ct=Ct||{};AE_C.st={slots:JSON.parse(JSON.stringify(Ct.areas||[])),ar:Ct.ar||0,sel:null,draw:null};
-  return '<div class="card"><h2>קטלוג מוצרים מתמונה</h2><p class="hint" style="margin:0 0 8px">מעלים את הקטלוג עצמו כתמונה (עמוד או פריסה), מסמנים עליו אזורים, ולכל אזור בוחרים לאיזה מוצר או חבילה הוא מוביל. לחיצה על אזור של מוצר פותחת אותו בגדול עם בחירת כמות, ולחיצה על אזור של חבילה בוחרת את החבילה. התמונה מוצגת מעל רשימת המוצרים, ורשימת המוצרים נשארת מתחתיה.</p>'
-   +'<label class="ck"><input type="checkbox" id="ct_on"'+(Ct.on?' checked':'')+'> הצגת הקטלוג מתמונה בדף המכירה</label>'
-   +media('ct_bg','banner','תמונת הקטלוג',Ct.bg,'image/png,image/jpeg,image/webp','אפשר להעלות כמה שיותר חדה. מומלץ רוחב של 1600 פיקסלים ומעלה')
-   +aeHtml(AE_C,'מוסיפים אזור, גוררים על התמונה כדי לסמן את המוצר או החבילה, ובחלון שנפתח בוחרים לאן האזור מוביל. אפשר להזיז ולשנות גודל אחר כך, ולשנות את היעד ברשימה שמתחת לתמונה.')+'</div>'}
+function catalogCard(Ct){Ct=Ct||{};
+  var pg=(Ct.pages||(Ct.bg?[{bg:Ct.bg,ar:Ct.ar,areas:Ct.areas}]:[])).map(function(g){return {bg:g.bg,ar:g.ar||0,areas:JSON.parse(JSON.stringify(g.areas||[]))}});
+  CT={pages:pg,cur:0};AE_C.st={slots:pg[0]?pg[0].areas:[],ar:pg[0]?pg[0].ar:0,sel:null,draw:null};
+  return '<div class="card"><h2>קטלוג מוצרים מתמונות (כמה עמודים)</h2><p class="hint" style="margin:0 0 8px">מעלים את עמודי הקטלוג כתמונות, אפשר הרבה בבת אחת. העמודים מוצמדים זה מתחת לזה כמו דף אחד ארוך, עם סרגל מעבר לעמוד מסוים. בכל עמוד מסמנים אזורים, ולכל אזור בוחרים לאיזה מוצר או חבילה הוא מוביל. לחיצה על מוצר פותחת אותו בגדול עם בחירת כמות, ולחיצה על חבילה בוחרת אותה. הקטלוג מוצג מעל רשימת המוצרים, והרשימה נשארת מתחתיו.</p>'
+   +'<label class="ck"><input type="checkbox" id="ct_on"'+(Ct.on?' checked':'')+'> הצגת הקטלוג מתמונות בדף המכירה</label>'
+   +'<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0"><label class="btn" style="cursor:pointer">העלאת עמודי קטלוג<input type="file" id="ct_files" accept="image/png,image/jpeg,image/webp" multiple hidden></label><span class="hint">אפשר לבחור הרבה קבצים. הסדר לפי שם הקובץ (1, 2, 3...), ואפשר לסדר מחדש אחר כך. עד 150 עמודים. אם יש לכם קובץ PDF, שמרו כל עמוד כתמונה והעלו אותן.</span></div><div id="ct_upmsg" class="hint" role="status" style="min-height:18px"></div>'
+   +'<div id="ct_pages"></div>'
+   +'<div id="cte_title" style="font-weight:700;margin-top:8px" role="status"></div><div id="cte_pager" class="acts" style="margin:4px 0"><button type="button" class="btn" id="cte_prev">העמוד הקודם</button><button type="button" class="btn" id="cte_next">העמוד הבא</button></div>'
+   +aeHtml(AE_C,'מוסיפים אזור, גוררים על התמונה כדי לסמן את המוצר או החבילה, ובחלון שנפתח בוחרים לאן האזור מוביל. אפשר להזיז ולשנות גודל אחר כך, ולשנות את היעד ברשימה שמתחת לתמונה. האזורים נשמרים לכל עמוד בנפרד.')+'</div>'}
 function design(){var c=S.eff;
   box.innerHTML='<h1>עיצוב</h1><p class="hint" style="margin:0">כל מה שקשור למראה דף המכירה. ברירת המחדל בכל בחירה היא "כמו עד עכשיו". השינויים מוצגים בדף המכירה אחרי השמירה.</p>'
    +'<div class="dsl"><div class="dsc">'
@@ -579,7 +618,7 @@ function design(){var c=S.eff;
     $('otzoff').onclick=function(){setck('in_on',false);setck('jr_on',false);setck('jr_fly',false);f();msg('הכניסה והמסע כובו בתצוגה המקדימה. הסגנון לא שונה. לוחצים "שמירת העיצוב" כדי לשמור.')}})();
   wireMedia();
   pvWire();
-  aeWire(AE_S);aeWire(AE_C);
+  aeWire(AE_S);aeWire(AE_C);ctWire();
   box.addEventListener('input',function(e){var t=e.target,o=t&&t.id&&box.querySelector('[data-rv="'+t.id+'"]');if(o){var f=o.dataset.fmt;o.textContent=f==='pos'?posTxt(t.value):f==='sw'?swTxt(t.value):t.value+(o.dataset.sfx||'')}if(t&&t.id==='t22'&&$('t23'))$('t23').checked=true});
 }
 

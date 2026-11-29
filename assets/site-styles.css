@@ -290,3 +290,12 @@ html[data-st=gala] aside.sum,html[data-st=fresh] aside.sum,html.emb aside.sum{ma
 .cat-q{position:absolute;transform:translate(-60%,-40%);min-width:1.9em;height:1.9em;padding:0 .4em;border-radius:99px;background:var(--gold,#B66A70);color:#fff;font:700 clamp(12px,1.5cqw,18px)/1.9em Heebo,Arial,sans-serif;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.3);pointer-events:none;box-sizing:border-box}
 .cat-q[hidden]{display:none}
 .catsec{padding-top:8px}
+
+/* קטלוג בכמה עמודים: העמודים מוצמדים זה מתחת לזה, וסרגל ניווט צמוד בגלילה */
+.cat-pg{margin:0;border-radius:0;box-shadow:none;overflow:hidden;content-visibility:auto;contain-intrinsic-size:auto 900px}
+.cat-pg:first-of-type{border-radius:18px 18px 0 0}.cat-pg:last-of-type{border-radius:0 0 18px 18px}
+.cat-pg .pks{width:100%!important}
+.cat-nav{position:sticky;top:8px;z-index:20;display:flex;gap:10px;align-items:center;justify-content:center;width:max-content;max-width:100%;margin:0 auto 10px;padding:6px 14px;border-radius:999px;background:rgba(255,254,252,.95);backdrop-filter:blur(8px);border:1px solid var(--line,#E6CFC3);box-shadow:0 6px 18px rgba(60,40,30,.15);font-size:15px}
+.cat-nav input{width:64px;height:36px;text-align:center;border:1px solid var(--line2,#ccc);border-radius:8px;font:700 16px inherit;font-family:inherit}
+.cat-b{width:38px;height:38px;border-radius:50%;border:1px solid var(--line2,#ccc);background:#fff;font-size:22px;cursor:pointer}
+.catsec .pks-hint{display:none!important}
