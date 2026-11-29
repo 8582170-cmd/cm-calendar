@@ -12,6 +12,9 @@ const { db, json, readBody, getUser, env, loadSetting, saveSetting, reqMeta } = 
 const C = require('./_auction_core'), PAY = require('./_auction_pay');
 
 const r2 = n => Math.round(n * 100) / 100;
+/* כניסה מונפשת (אוצרות). כבויה כברירת מחדל */
+const hexC = (v, d) => (/^#[0-9a-fA-F]{6}$/.test(String(v || '')) ? String(v) : d);
+const cleanIntro = x => { x = x && typeof x === 'object' ? x : {}; return { on: !!x.on, kind: 'treasure', title: clean(x.title, 40), org: clean(x.org, 40), l1: clean(x.l1, 60), l2: clean(x.l2, 60), l3: clean(x.l3, 60), l4: clean(x.l4, 60), cta: clean(x.cta, 30), c1: hexC(x.c1, ''), c2: hexC(x.c2, ''), pic: /^https:\/\//.test(x.pic || '') ? String(x.pic).slice(0, 500) : '', once: x.once === true }; };
 const clean = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').trim().slice(0, n || 200);
 const phoneN = v => { v = String(v || '').replace(/[^\d+]/g, '').replace(/^00(?=[1-9])/, '+'); if (/^\+?972/.test(v)) v = '0' + v.replace(/^\+?972/, ''); if (/^\+[1-9]\d{7,14}$/.test(v)) return v; return /^0\d{8,9}$/.test(v) ? v : ''; };
 const mailN = v => { v = String(v || '').trim().toLowerCase(); return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(v) && v.length <= 120 ? v : ''; };
@@ -73,7 +76,7 @@ function cfgOf(s) {
     allowUnpaid: c.allowUnpaid === true, repOrders: ['pending', 'paid'].includes(c.repOrders) ? c.repOrders : 'off', cashRep: c.cashRep === true, hearCart: c.hearCart === true,
     winNames: ['first', 'full'].includes(c.winNames) ? c.winNames : '', winCity: c.winCity !== false, progress: { on: !!(c.progress && c.progress.on), amount: !(c.progress && c.progress.amount === false), reps: !(c.progress && c.progress.reps === false), groups: !(c.progress && c.progress.groups === false), products: !(c.progress && c.progress.products === false) },
     color: /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '', logo: /^https:\/\//.test(c.logo || '') ? c.logo : '', terms: c.terms || '',
-    banner: /^https:\/\//.test(c.banner || '') ? c.banner : '', video: /^https:\/\//.test(c.video || '') ? c.video : '', faq: Array.isArray(c.faq) ? c.faq : [], termsAgree: c.termsAgree !== false, look: LOOKS.includes(c.look) ? c.look : '', style: STYLES.includes(c.style) ? c.style : '', bannerMode: c.bannerMode === 'bg' ? 'bg' : '', vidMode: ['loop', 'bg'].includes(c.vidMode) ? c.vidMode : '', txt: txtOf(c.txt), wantMode: ['on', 'off'].includes(c.wantMode) ? c.wantMode : '', wantList: wantList(c.wantList), prodSize: ['sm', 'lg', 'xl'].includes(c.prodSize) ? c.prodSize : '', pages: PG.pagesOf(c.pages), notes: PG.notesOf(c.notes), fields: PG.fieldsOf(c.fields), live: PG.liveOf(c.live) };
+    banner: /^https:\/\//.test(c.banner || '') ? c.banner : '', video: /^https:\/\//.test(c.video || '') ? c.video : '', faq: Array.isArray(c.faq) ? c.faq : [], termsAgree: c.termsAgree !== false, intro: cleanIntro(c.intro), look: LOOKS.includes(c.look) ? c.look : '', style: STYLES.includes(c.style) ? c.style : '', bannerMode: c.bannerMode === 'bg' ? 'bg' : '', vidMode: ['loop', 'bg'].includes(c.vidMode) ? c.vidMode : '', txt: txtOf(c.txt), wantMode: ['on', 'off'].includes(c.wantMode) ? c.wantMode : '', wantList: wantList(c.wantList), prodSize: ['sm', 'lg', 'xl'].includes(c.prodSize) ? c.prodSize : '', pages: PG.pagesOf(c.pages), notes: PG.notesOf(c.notes), fields: PG.fieldsOf(c.fields), live: PG.liveOf(c.live) };
 }
 /* מה שהציבור רואה על מוצר / חבילה */
 const pubProd = p => ({ id: p.id, num: p.num, name: p.name, descr: p.descr || '', price: +p.price, draws: +p.draws || 1, img: p.img || '', audio: p.audio || '', maxPer: +((p.cfg || {}).maxPer) || 0, sponsor: (p.cfg || {}).sponsor || '', size: ['wide', 'full'].includes((p.cfg || {}).size) ? p.cfg.size : '', hl: !!(p.cfg || {}).hl, tag: (p.cfg || {}).tag || '', want: (p.cfg || {}).want || '' });
@@ -256,6 +259,7 @@ function cleanCfg(old, b) {
   if (Array.isArray(b.notes)) c.notes = PG.notesOf(b.notes);
   if (b.fields && typeof b.fields === 'object') c.fields = PG.fieldsOf(b.fields);
   if (b.live && typeof b.live === 'object') c.live = PG.liveOf(b.live);
+  if (b.intro && typeof b.intro === 'object') c.intro = cleanIntro(b.intro);
   if (b.bannerMode != null) c.bannerMode = b.bannerMode === 'bg' ? 'bg' : '';
   if (b.vidMode != null) c.vidMode = ['loop', 'bg'].includes(b.vidMode) ? b.vidMode : '';
   if (b.prodSize != null) c.prodSize = ['sm', 'lg', 'xl'].includes(b.prodSize) ? b.prodSize : '';
@@ -438,7 +442,7 @@ module.exports = async (req, res) => {
       const s = await load(b.s); if (!s || s.status === 'draft' && !b.preview) return json(res, 404, { error: 'no sale' });
       if (s.status === 'draft') { const u = await getUser(req); if (!u || (u.id !== s.user_id && !isAdmin(u))) return json(res, 404, { error: 'no sale' }); }
       const c = cfgOf(s), S = await site(), rep = b.m ? await repBy(s.id, b.m) : null;
-      return json(res, 200, { slug: s.slug, cfg: { title: c.title, sub: c.sub, drawAt: c.drawAt, drawTime: c.drawTime, cd: c.cd, winners: c.winners, openAt: c.openAt, closeAt: c.closeAt, phoneLine: c.phoneLine, repWeb: c.repWeb, repSkip: c.repSkip, color: c.color, logo: c.logo, terms: c.terms, banner: c.banner, video: c.video, faq: c.faq, termsAgree: c.termsAgree, look: c.look, style: c.style, txt: c.txt, wantMode: c.wantMode, wantList: c.wantList, prodSize: c.prodSize, bannerMode: c.bannerMode === 'bg' ? 'bg' : '', vidMode: ['loop', 'bg'].includes(c.vidMode) ? c.vidMode : '', progress: c.progress.on, org: PG.withPages(require('./_orgpages').pub((s.cfg || {}).org, { faq: c.faq, terms: c.terms, cross: await crossLink(s, S) }), c.pages),
+      return json(res, 200, { slug: s.slug, cfg: { title: c.title, sub: c.sub, drawAt: c.drawAt, drawTime: c.drawTime, cd: c.cd, winners: c.winners, openAt: c.openAt, closeAt: c.closeAt, phoneLine: c.phoneLine, repWeb: c.repWeb, repSkip: c.repSkip, color: c.color, logo: c.logo, terms: c.terms, banner: c.banner, video: c.video, faq: c.faq, termsAgree: c.termsAgree, look: c.look, style: c.style, txt: c.txt, wantMode: c.wantMode, wantList: c.wantList, prodSize: c.prodSize, intro: c.intro && c.intro.on ? c.intro : null, bannerMode: c.bannerMode === 'bg' ? 'bg' : '', vidMode: ['loop', 'bg'].includes(c.vidMode) ? c.vidMode : '', progress: c.progress.on, org: PG.withPages(require('./_orgpages').pub((s.cfg || {}).org, { faq: c.faq, terms: c.terms, cross: await crossLink(s, S) }), c.pages),
           notes: c.notes.filter(x => PG.noteLive(x, Date.now())).map(x => ({ id: x.id, text: x.text, tone: x.tone })), fields: c.fields, liveOn: c.live.on, },
         embed: { mode: S.embedAllow, sites: S.embedSites }, give: await giveBox(s, S), open: isOpen(s), status: s.status, products: s.products.filter(p => p.active !== false).map(pubProd), pkgs: s.pkgs.filter(pkgLive).map(pubPkg), rep: rep ? { name: rep.name || '', code: rep.code } : null, pay: PAY.provs(s, S).length > 0, payVia: PAY.provs(s, S)[0] || '', later: cfgOf(s).allowUnpaid });
     }

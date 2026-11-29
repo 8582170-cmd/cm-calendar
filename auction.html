@@ -164,6 +164,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/auction-txt.js?v=1"></script>
 <script src="/assets/live.js?v=14"></script>
 <script src="/assets/live3.js?v=1"></script>
+<script src="/assets/intro-treasure.js?v=1"></script>
 <script src="/assets/live2.js?v=4"></script>
 <link rel="stylesheet" href="/assets/site-styles.css?v=3">
 </head>
@@ -265,10 +266,10 @@ function buyView(){
     render();
     /* תצוגה מקדימה בתוך דף הניהול (iframe באותו דומיין): מקבלים שינויי עיצוב בלי שמירה ומציירים מחדש */
     if(Q.get('pv')&&window.parent!==window)(function(){
-      var K=['style','look','color','prodSize','logo','banner','video','bannerMode','vidMode','wantMode','wantList','txt'],U=['logo','banner','video'];
+      var K=['style','look','color','prodSize','logo','banner','video','bannerMode','vidMode','wantMode','wantList','txt','intro'],U=['logo','banner','video'];
       window.addEventListener('message',function(e){var d=e.data;if(e.origin!==location.origin||!d||d.t!=='mlpv'||!S||!d.cfg||typeof d.cfg!=='object')return;
-        K.forEach(function(k){if(!(k in d.cfg))return;var v=d.cfg[k];if(U.indexOf(k)>=0)v=/^https:\/\//.test(v||'')?v:'';if(k==='txt'&&(!v||typeof v!=='object'))v={};S.cfg[k]=v});
-        var y=window.pageYOffset||0;if(window.MLLive&&MLLive.stop)MLLive.stop();
+        K.forEach(function(k){if(!(k in d.cfg))return;var v=d.cfg[k];if(U.indexOf(k)>=0)v=/^https:\/\//.test(v||'')?v:'';if(k==='txt'&&(!v||typeof v!=='object'))v={};if(k==='intro'){v=v&&typeof v==='object'&&v.on?Object.assign({},v,{pic:/^https:\/\//.test(v.pic||'')?v.pic:''}):null}S.cfg[k]=v});
+        var y=window.pageYOffset||0;if(window.MLLive&&MLLive.stop)MLLive.stop();if(window.MLIntro)MLIntro.stop();
         if(S.cfg.color)document.documentElement.style.setProperty('--navy',S.cfg.color);else document.documentElement.style.removeProperty('--navy');
         render();window.scrollTo(0,y);parent.postMessage({t:'mlpv-done'},location.origin)});
       parent.postMessage({t:'mlpv-ready'},location.origin)})();
@@ -291,6 +292,7 @@ function buyView(){
   function render(){
     var c=S.cfg,rw=c.repWeb,h='';KH=S.payVia==='kehilot';document.documentElement.setAttribute('data-st',c.style||'');
     var RM0=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches,bgv=c.vidMode==='bg'&&c.video&&!/youtu|vimeo/.test(c.video)&&!RM0,bgi=!bgv&&c.bannerMode==='bg'&&c.banner;
+    if(c.intro&&c.intro.on&&!EMB)h+='<section class="trs" id="trs" aria-label="'+esc(c.title||'')+'"></section>';
     h+='<header class="top'+(bgv||bgi?' hasbg':'')+'">'+(bgv?'<div class="hbgm" aria-hidden="true"><video src="'+esc(c.video)+'" autoplay muted loop playsinline></video></div>':bgi?'<div class="hbgm" aria-hidden="true"><img src="'+esc(c.banner)+'" alt=""></div>':'')+'<div class="t"><div class="kick">'+esc(X('kick'))+'</div><h1>'+esc(c.title)+'</h1>'+(c.sub?'<div class="sub">'+esc(c.sub)+'</div>':'')+(c.drawAt?'<div class="sub">ההגרלה: '+esc(c.drawAt)+'</div>':'')+'</div>'
      +(c.logo?'<img class="logo" src="'+esc(c.logo)+'" alt="">':'')
      +(c.phoneLine?'<div class="phonecard"><span>רכישה בטלפון</span><b>'+esc(c.phoneLine)+'</b><span>מקישים את מספר המוצר שמופיע על כל מוצר, ואת כמות הכרטיסים</span></div>':'')+'</header>';
@@ -316,6 +318,7 @@ function buyView(){
     if(!EMB)h+='<p class="msg" style="text-align:center;font-size:13px;margin-top:28px"><a href="?s='+SLUG+'&view=reps" style="color:inherit">כניסת נציגים</a> · <a href="/auction-manage?s='+SLUG+'" style="color:inherit">ניהול המכירה</a></p>';
     h+='</main>';
     app.innerHTML=h;cdRun();
+    if(window.MLIntro){MLIntro.stop();if(c.intro&&c.intro.on&&!EMB&&$('trs'))MLIntro.start({el:$('trs'),cfg:c.intro,title:c.title,slug:SLUG,force:!!Q.get('pv')})}
     [].forEach.call(app.querySelectorAll('.vsnd'),function(b){b.onclick=function(){var v=b.parentNode.querySelector('video');if(!v)return;v.muted=!v.muted;v.controls=!v.muted;b.setAttribute('aria-pressed',String(!v.muted));b.textContent=v.muted?'הפעלת קול':'השתקה'}});
     if(!S.open&&c.winners)get({a:'winners',s:SLUG}).then(function(w){if(w._st!==200||!w.products.length)return;var m=document.querySelector('main')||app,sec=document.createElement('section');sec.className='sec';sec.innerHTML='<h2>הזוכים בהגרלות</h2>'+winList(w)+'<p class="msg"><a href="?s='+SLUG+'&view=winners" style="color:inherit">לדף הזוכים</a></p>';m.insertBefore(sec,m.firstChild)});
     var PS={sm:[170,115],lg:[240,175],xl:[290,215]}[c.prodSize];if(PS){document.documentElement.style.setProperty('--gmin',PS[0]+'px');document.documentElement.style.setProperty('--imh',PS[1]+'px')}
