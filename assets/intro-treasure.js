@@ -132,29 +132,30 @@
   function makeClouds(lite) {
     if (CLOUDS) return CLOUDS;
     CLOUDS = [];
-    var W = lite ? 320 : 480, H = Math.round(W * .5), sm = function (a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) };
+    var W = lite ? 440 : 780, H = Math.round(W * .5), sm = function (a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) };
     for (var t = 0; t < 4; t++) {
       var seed = Math.random() * 1000, G = 128, tab = new Float32Array(G * G);
       for (var q = 0; q < tab.length; q++)tab[q] = Math.random();
       var vn = function (x, y) { var xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); function h(a, b) { return tab[((b & 127) * G + (a & 127))] } return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v };
-      var fbm = function (x, y) { var a = .5, f = 1, r = 0; for (var o = 0; o < 5; o++) { r += a * vn(x * f + seed, y * f + seed * .7); f *= 2.05; a *= .5 } return r };
+      var fbm = function (x, y) { var a = .5, f = 1, r = 0; for (var o = 0; o < 6; o++) { r += a * vn(x * f + seed, y * f + seed * .7); f *= 2.05; a *= .5 } return r };
       var D = new Float32Array(W * H), yb = .8, wide = .85 + Math.random() * .12, hh = .5 + Math.random() * .18;
       for (var y = 0; y < H; y++)for (var x = 0; x < W; x++) {
         var nx = (x / W - .5) * 2 / wide, ny = y / H, top = yb - hh * Math.pow(Math.max(0, 1 - nx * nx), .6);
         var env = sm(top - .1, top + .12, ny) * (1 - sm(yb - .02, yb + .12, ny)) * sm(-1, -.55, nx) * sm(1, .55, nx);
         var n = fbm(x / W * 5.2, y / H * 3.2);
-        D[y * W + x] = env * .62 + n * .95 - .5;
+        var mk = sm(0, .07, x / W) * sm(0, .07, 1 - x / W) * sm(0, .06, y / H) * sm(0, .1, 1 - y / H);
+        D[y * W + x] = env * .62 + n * .95 - .5 - (1 - mk) * 1.2;
       }
       var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var cx = cv.getContext('2d'), im = cx.createImageData(W, H), dx = -Math.round(W * .008), dy = -Math.round(H * .045);
       for (y = 0; y < H; y++)for (x = 0; x < W; x++) {
-        var d = D[y * W + x], al = sm(0, .32, d); if (al <= 0) continue;
+        var d = D[y * W + x], al = sm(0, .24, d); if (al <= 0) continue;
         var xl = Math.max(0, Math.min(W - 1, x + dx)), yl = Math.max(0, Math.min(H - 1, y + dy)), dl = D[yl * W + xl];
         var lit = sm(-.12, .1, d - dl) * .55 + .45, low = sm(.55, .95, y / H), dense = sm(.15, .7, d);
-        var sh = Math.max(0, Math.min(1, lit - low * .45 - dense * .12 + .1));
-        var o = (y * W + x) * 4; im.data[o] = 196 + 59 * sh; im.data[o + 1] = 202 + 53 * sh; im.data[o + 2] = 222 + 33 * sh; im.data[o + 3] = Math.round(255 * al * (.82 + .18 * sm(.1, .5, d)));
+        var sh = Math.max(0, Math.min(1, lit - low * .42 - dense * .1 + .1)), wm = low * .55;
+        var o = (y * W + x) * 4; im.data[o] = 204 + 51 * sh + wm * 22; im.data[o + 1] = 206 + 47 * sh + wm * 8; im.data[o + 2] = 226 + 27 * sh - wm * 26; im.data[o + 3] = Math.round(255 * al * (.82 + .18 * sm(.1, .5, d)));
       }
       cx.putImageData(im, 0, 0);
-      var out = cv; try { if ('filter' in cx) { var c2 = document.createElement('canvas'); c2.width = W; c2.height = H; var y2 = c2.getContext('2d'); y2.filter = 'blur(1.4px)'; y2.drawImage(cv, 0, 0); out = c2 } } catch (e) { }
+      var out = cv; try { if ('filter' in cx) { var c2 = document.createElement('canvas'); c2.width = W; c2.height = H; var y2 = c2.getContext('2d'); y2.filter = 'blur(.7px)'; y2.drawImage(cv, 0, 0); out = c2 } } catch (e) { }
       CLOUDS.push(out.toDataURL('image/png'));
     }
     return CLOUDS;
