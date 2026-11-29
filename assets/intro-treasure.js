@@ -31,7 +31,7 @@
     '.trs-cv{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}' +
     '.trs-title{position:absolute;left:0;right:0;top:5.5%;z-index:9;text-align:center;padding:0 16px;pointer-events:none}' +
     '.trs-org{display:inline-block;color:#fff;background:var(--c1);padding:3px 16px;border-radius:99px;font-size:clamp(12px,2.2vw,17px);font-weight:700;letter-spacing:.04em;box-shadow:0 4px 14px rgba(0,0,0,.14);margin-bottom:8px}' +
-    '.trs-logo{display:block;margin:0 auto;width:auto;height:auto;max-width:min(86vw,620px);max-height:26vh;object-fit:contain;filter:drop-shadow(0 0 12px rgba(255,255,255,.95)) drop-shadow(0 4px 16px rgba(255,255,255,.7))}' +
+    '.trs-logo{display:block;margin:0 auto;width:auto;height:auto;max-width:calc(min(94vw,780px)*var(--lsz,1));max-height:calc(30vh*var(--lsz,1));object-fit:contain;transform:translateX(calc(var(--lx,0)*1vw));filter:drop-shadow(0 0 12px rgba(255,255,255,.95)) drop-shadow(0 4px 16px rgba(255,255,255,.7))}' +
     '.trs-h{margin:0;font-family:"Frank Ruhl Libre","David Libre","Noto Serif Hebrew",serif;font-weight:900;line-height:1.05;font-size:clamp(50px,13vw,112px);color:var(--ink);text-shadow:0 2px 0 rgba(255,255,255,.95),0 0 18px rgba(255,255,255,.85),0 10px 30px rgba(255,255,255,.55);letter-spacing:.01em}' +
     '.trs-obj{position:absolute;left:50%;top:53%;width:0;height:0;z-index:7;will-change:transform;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
     '.trs-glow{position:absolute;left:0;top:0;width:calc(var(--U)*190);height:calc(var(--U)*120);margin:calc(var(--U)*-60) 0 0 calc(var(--U)*-95);border-radius:50%;background:radial-gradient(closest-side,rgba(255,236,170,.95),rgba(255,214,140,.35) 55%,rgba(255,214,140,0));opacity:.35;transition:opacity .8s;pointer-events:none}' +
@@ -211,7 +211,7 @@
     var h = '<div class="trs-wrap"><div class="trs-st' + (both ? ' both' : '') + '" aria-hidden="false">' +
       '<div class="trs-bg" aria-hidden="true"><div class="trs-arch a1"></div><div class="trs-arch a2"></div><div class="trs-arch a3"></div><div class="trs-beam"></div><div class="trs-floor"></div></div>' +
       '<button class="trs-skip" type="button">לרכישה ↓</button>' +
-      '<div class="trs-title">' + (/^(https:\/\/|\/assets\/[\w.-]+$)/.test(c.logo || '') ? '<img class="trs-logo" alt="' + esc([title, org].filter(Boolean).join(' - ')) + '" src="' + esc(c.logo) + '" decoding="async">' : (org ? '<span class="trs-org">' + esc(org) + '</span><br>' : '') + '<h2 class="trs-h">' + esc(title) + '</h2>') + '</div>' +
+      '<div class="trs-title">' + (/^(https:\/\/|\/assets\/[\w.-]+$)/.test(c.logo || '') ? '<img class="trs-logo" style="--lsz:' + (Math.max(40, Math.min(180, +c.lsz || 100)) / 100) + ';--lx:' + Math.max(-50, Math.min(50, +c.lx || 0)) + '" alt="' + esc([title, org].filter(Boolean).join(' - ')) + '" src="' + esc(c.logo) + '" decoding="async">' : (org ? '<span class="trs-org">' + esc(org) + '</span><br>' : '') + '<h2 class="trs-h">' + esc(title) + '</h2>') + '</div>' +
       '<div class="trs-clouds" aria-hidden="true">' + cloud + '</div>' +
       '<canvas class="trs-cv" aria-hidden="true"></canvas>' +
       '<div class="trs-obj" aria-hidden="true"><div class="trs-glow"></div><div class="trs-shadow"></div><div class="trs-dust"></div>' +
