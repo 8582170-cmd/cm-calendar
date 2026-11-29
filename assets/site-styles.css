@@ -230,3 +230,30 @@ html.pdlock{overflow:hidden}
 header.top.hh>.t{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 header.top.hh{min-height:0!important;padding-top:14px!important;padding-bottom:14px!important}
 header.top.hh0{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);padding:0!important;margin:0!important;border:0!important;box-shadow:none!important}
+
+/* חבילות כסצנת קטלוג (cfg.scene) */
+.pkgs.scn{display:block}
+.pks-wrap{overflow-x:auto;overflow-y:hidden;border-radius:18px;box-shadow:0 14px 40px rgba(60,40,30,.22);scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.pks{position:relative;width:100%;container-type:inline-size;background:#e9dccd;direction:rtl}
+.pks-bg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+.pks-s{position:absolute;inset:0;pointer-events:none}
+.pks-h{position:absolute;pointer-events:auto;cursor:pointer;border:2px solid transparent;border-radius:12px;background:transparent;padding:0;scroll-snap-align:center;transition:box-shadow .25s,background .25s,border-color .25s}
+.pks-h:hover,.pks-h:focus-visible{background:rgba(255,246,225,.14);box-shadow:0 0 0 3px rgba(255,255,255,.8),0 0 34px 10px rgba(255,232,190,.65)}
+.pks-h:focus-visible{outline:3px solid #fff!important;outline-offset:2px}
+.pks-h:disabled{cursor:default}
+.pks-s.on .pks-h{border-color:var(--gold,#B66A70);background:rgba(255,240,205,.18);box-shadow:0 0 0 3px #fff,0 0 46px 14px rgba(214,170,110,.8)}
+.pks-ok{display:none;position:absolute;transform:translate(-50%,-135%);background:var(--gold,#B66A70);color:#fff;font:700 clamp(12px,1.25cqw,16px)/1 Heebo,Arial,sans-serif;padding:.45em 1em;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap}
+.pks-s.on .pks-ok{display:block}
+.pks-p{position:absolute;pointer-events:auto;cursor:pointer;display:flex;align-items:center;justify-content:center;background:#B66A70;color:#fff;font:700 1.55cqw/1 Heebo,Arial,sans-serif;white-space:nowrap;direction:rtl;box-shadow:0 3px 10px rgba(80,40,40,.22);transition:background .25s,transform .25s}
+.pks-s.on .pks-p{background:#8f4850;transform:scale(1.06)}
+.pks-d{position:absolute;pointer-events:auto;cursor:pointer;color:#B66A70;font-family:Heebo,Arial,sans-serif;text-align:right;display:flex;flex-direction:column;justify-content:flex-end;line-height:1.05}
+.pks-d b{font-size:1.85cqw;font-weight:300;line-height:1.02;white-space:pre-line}
+.pks-d i{font-style:normal;font-size:.9cqw;line-height:1.15;margin-top:.25em}
+.pks-ttl{position:absolute;left:61%;top:8%;width:36%;text-align:right;pointer-events:none}
+.pks-t1{display:block;color:#fff;font:300 1.95cqw/1.2 Heebo,Arial,sans-serif;letter-spacing:.06em;text-shadow:0 1px 8px rgba(80,50,30,.35);margin-bottom:1.2cqw}
+.pks-t2{display:block;width:max-content;max-width:100%;margin-inline-start:6%;transform:rotate(-6deg);transform-origin:right center}
+.pks-t2 em{display:block;width:fit-content;margin:0 0 .5cqw;background:#B66A70;color:#fff;font:700 2.5cqw/1.25 "Frank Ruhl Libre","David Libre",serif;font-style:normal;padding:.1em .45em;box-shadow:0 4px 14px rgba(80,40,40,.25)}
+.pks-hint{display:none;text-align:center;font-size:13px;color:var(--mute,#776D70);margin:6px 0 0}
+.pks-more{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:14px}
+@media(max-width:760px){.pks{width:1300px}.pks-hint{display:block}.pks-wrap{border-radius:14px}}
+@media(prefers-reduced-motion:reduce){.pks-h,.pks-p{transition:none}}

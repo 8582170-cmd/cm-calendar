@@ -164,10 +164,11 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/auction-txt.js?v=1"></script>
 <script src="/assets/live.js?v=14"></script>
 <script src="/assets/live3.js?v=1"></script>
+<script src="/assets/pkgscene.js?v=1"></script>
 <script src="/assets/intro-treasure.js?v=15"></script>
 <script src="/assets/journey.js?v=2"></script>
 <script src="/assets/live2.js?v=4"></script>
-<link rel="stylesheet" href="/assets/site-styles.css?v=9">
+<link rel="stylesheet" href="/assets/site-styles.css?v=11">
 </head>
 <body>
 <div id="app"><p class="cen">טוען…</p></div>
@@ -267,7 +268,7 @@ function buyView(){
     render();
     /* תצוגה מקדימה בתוך דף הניהול (iframe באותו דומיין): מקבלים שינויי עיצוב בלי שמירה ומציירים מחדש */
     if(Q.get('pv')&&window.parent!==window)(function(){
-      var K=['style','look','color','prodSize','detail','logoSz','logoX','logo','banner','video','bannerMode','vidMode','wantMode','wantList','txt','intro','journey'],U=['logo','banner','video'];
+      var K=['style','look','color','prodSize','detail','scene','logoSz','logoX','logo','banner','video','bannerMode','vidMode','wantMode','wantList','txt','intro','journey'],U=['logo','banner','video'];
       window.addEventListener('message',function(e){var d=e.data;if(e.origin!==location.origin||!d||d.t!=='mlpv'||!S||!d.cfg||typeof d.cfg!=='object')return;
         K.forEach(function(k){if(!(k in d.cfg))return;var v=d.cfg[k];if(U.indexOf(k)>=0)v=/^https:\/\//.test(v||'')?v:'';if(k==='txt'&&(!v||typeof v!=='object'))v={};if(k==='intro'){v=v&&typeof v==='object'&&v.on?Object.assign({},v,{pic:/^https:\/\//.test(v.pic||'')?v.pic:'',pic2:/^https:\/\//.test(v.pic2||'')?v.pic2:'',cut:/^(https:\/\/|\/assets\/[\w.-]+$)/.test(v.cut||'')?v.cut:'',logo:/^(https:\/\/|\/assets\/[\w.-]+$)/.test(v.logo||'')?v.logo:''}):null}S.cfg[k]=v});
         var y=window.pageYOffset||0;if(window.MLLive&&MLLive.stop)MLLive.stop();if(window.MLIntro)MLIntro.stop();
@@ -337,6 +338,11 @@ function buyView(){
       if(e.target.dataset.q){var v=Math.max(0,Math.min(999,parseInt(e.target.value,10)||0));qty[e.target.dataset.q]=v;drawSum(true)}});
   }
   function drawPkgs(){var el=$('pkgs');if(!el)return;
+    var SC=S.cfg&&S.cfg.scene;
+    if(SC&&SC.on&&window.MLScene&&!EMB&&S.pkgs.length){el.style.display='block';el.innerHTML=MLScene.html(S.pkgs,pkg?pkg.id:null,S.open,{bg:SC.bg,noPkg:X('noPkg')});
+      MLScene.wire(el,function(id){pkg=id?S.pkgs.filter(function(k){return String(k.id)===String(id)})[0]:null;drawPkgs();drawGrid();drawSum();
+        if(id){var t=document.querySelector('.cols');if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}});return}
+    el.style.display='';
     var L=[{id:null,name:X('noPkg'),descr:'תשלום לפי מחיר הכרטיס של כל מוצר',price:0}].concat(S.pkgs);
     el.innerHTML=L.map(function(k){var on=(pkg?pkg.id:null)===k.id;var d=k.descr||(k.kind==='free'?k.qty+' כרטיסים לחלוקה חופשית':k.kind==='fixed'?'הרכב קבוע של כרטיסים':k.kind==='credit'?'כרטיסים בשווי '+nis(k.credit)+' לבחירתכם':'');
       return '<button type="button" class="pkg" aria-pressed="'+on+'" data-k="'+(k.id==null?'':k.id)+'"'+(S.open?'':' disabled')+'><b>'+esc(k.name)+'</b><span>'+esc(d)+'</span><span class="pr">'+(k.price?nis(k.price):'לפי כרטיס')+'</span></button>'}).join('');
