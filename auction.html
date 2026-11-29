@@ -167,7 +167,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/intro-treasure.js?v=14"></script>
 <script src="/assets/journey.js?v=2"></script>
 <script src="/assets/live2.js?v=4"></script>
-<link rel="stylesheet" href="/assets/site-styles.css?v=8">
+<link rel="stylesheet" href="/assets/site-styles.css?v=9">
 </head>
 <body>
 <div id="app"><p class="cen">טוען…</p></div>
@@ -319,6 +319,8 @@ function buyView(){
     if(!EMB)h+='<p class="msg" style="text-align:center;font-size:13px;margin-top:28px"><a href="?s='+SLUG+'&view=reps" style="color:inherit">כניסת נציגים</a> · <a href="/auction-manage?s='+SLUG+'" style="color:inherit">ניהול המכירה</a></p>';
     h+='</main>';
     app.innerHTML=h;cdRun();
+    /* הסתרת שורת הכותרת של הדף כשיש כניסה מונפשת (intro.nohead): הכותרת נשארת לקוראי מסך. בלי לוגו וטלפון בכותרת, כל הסרגל מוסתר */
+    (function(){var hd=document.querySelector('header.top');if(hd&&!EMB&&c.intro&&c.intro.on&&c.intro.nohead){hd.classList.add(hd.querySelector('img.logo,.phonecard')?'hh':'hh0')}})();
     if(window.MLIntro){MLIntro.stop();if(c.intro&&c.intro.on&&!EMB&&$('trs'))MLIntro.start({el:$('trs'),cfg:(SLUG==='otzroteinu'?Object.assign({},c.intro,{logo:c.intro.logo||'/assets/otzroteinu-logo.png',cut:c.intro.cut||'/assets/otzrot-treasure.png'}):c.intro),title:c.title,slug:SLUG,force:!!Q.get('pv')})}
     [].forEach.call(app.querySelectorAll('.vsnd'),function(b){b.onclick=function(){var v=b.parentNode.querySelector('video');if(!v)return;v.muted=!v.muted;v.controls=!v.muted;b.setAttribute('aria-pressed',String(!v.muted));b.textContent=v.muted?'הפעלת קול':'השתקה'}});
     if(!S.open&&c.winners)get({a:'winners',s:SLUG}).then(function(w){if(w._st!==200||!w.products.length)return;var m=document.querySelector('main')||app,sec=document.createElement('section');sec.className='sec';sec.innerHTML='<h2>הזוכים בהגרלות</h2>'+winList(w)+'<p class="msg"><a href="?s='+SLUG+'&view=winners" style="color:inherit">לדף הזוכים</a></p>';m.insertBefore(sec,m.firstChild)});
