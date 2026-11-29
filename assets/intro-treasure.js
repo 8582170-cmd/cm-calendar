@@ -141,9 +141,9 @@
       var D = new Float32Array(W * H), yb = .8, wide = .85 + Math.random() * .12, hh = .5 + Math.random() * .18;
       for (var y = 0; y < H; y++)for (var x = 0; x < W; x++) {
         var nx = (x / W - .5) * 2 / wide, ny = y / H, top = yb - hh * Math.pow(Math.max(0, 1 - nx * nx), .6);
-        var env = sm(top - .1, top + .12, ny) * (1 - sm(yb - .02, yb + .12, ny)) * sm(-1, -.55, nx) * sm(1, .55, nx);
-        var n = fbm(x / W * 5.2, y / H * 3.2);
-        var mk = sm(0, .07, x / W) * sm(0, .07, 1 - x / W) * sm(0, .06, y / H) * sm(0, .1, 1 - y / H);
+        var n = fbm(x / W * 5.2, y / H * 3.2), by = yb - .02 - .2 * Math.pow(Math.abs(nx), 2.2) + .16 * (fbm(x / W * 3 + 9, 1.7) - .5);
+        var env = sm(top - .1, top + .12, ny) * (1 - sm(by - .08, by + .16, ny)) * sm(-1, -.55, nx) * sm(1, .55, nx);
+        var mk = sm(0, .12, x / W) * sm(0, .12, 1 - x / W) * sm(0, .16, y / H) * sm(0, .1, 1 - y / H);
         D[y * W + x] = env * .62 + n * .95 - .5 - (1 - mk) * 1.2;
       }
       var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var cx = cv.getContext('2d'), im = cx.createImageData(W, H), dx = -Math.round(W * .008), dy = -Math.round(H * .045);
