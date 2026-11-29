@@ -113,7 +113,7 @@
     '.tri.scr .tri-glow{opacity:.18}.tri.open .tri-glow{opacity:.85}' +
     '.tri-hot{position:absolute;z-index:3;border-radius:999px;outline-offset:3px;transition:box-shadow .25s,background .25s}' +
     '.tri-hot:hover,.tri-hot:focus-visible{box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 34px rgba(255,226,160,.95);background:rgba(255,255,255,.12)}' +
-    '.trs-real{position:absolute;left:0;top:0;width:calc(var(--U)*128);height:calc(var(--U)*70.7);margin:calc(var(--U)*-35.4) 0 0 calc(var(--U)*-64);background-repeat:no-repeat;background-size:181.8% auto;background-position:53.3% 73.9%;backface-visibility:visible;-webkit-mask-image:radial-gradient(ellipse 52% 55% at 50% 50%,#000 68%,transparent 100%);mask-image:radial-gradient(ellipse 52% 55% at 50% 50%,#000 68%,transparent 100%)}' +
+    '.trs-cut{position:absolute;left:0;top:0;width:calc(var(--U)*128);height:auto;margin:calc(var(--U)*-30) 0 0 calc(var(--U)*-64);display:block;backface-visibility:visible;filter:drop-shadow(0 calc(var(--U)*2.4) calc(var(--U)*3) rgba(80,52,28,.38));pointer-events:none;-webkit-user-drag:none}' +
     '.trs-ph{position:absolute;inset:0;z-index:8;opacity:0;pointer-events:none;overflow:hidden;background:#f3e9d9}.trs-ph.on{pointer-events:auto}' +
     '.trs-ph .tri-cta2{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);z-index:9;margin:0}' +
     '.trs-st.both .trs-cv{z-index:10}.trs-st.both .trs-skip{z-index:12}' +
@@ -198,6 +198,7 @@
     var cta = c.cta || 'בחרו חבילה';
     var both = c.kind === 'both' && /^https:\/\//.test(c.pic || ''), hot = /^\d{1,3}(\.\d)?(,\d{1,3}(\.\d)?){3}$/.test(c.hot || '') ? c.hot.split(',').map(Number) : null;
     var main = (window.innerWidth < window.innerHeight * .9 && c.pic2) ? c.pic2 : c.pic;
+    var cutOk = /^https:\/\//.test(c.cut || '');
     var cloud = '';
     var CL = [[-8, 2, 62, 34, 0], [30, -2, 70, 40, 1], [64, 3, 58, 32, 0], [-14, 22, 56, 28, 1], [52, 20, 66, 30, 0], [20, 12, 60, 34, 1], [78, 14, 48, 26, 1]];
     CL.forEach(function (q, i) { cloud += '<div class="trs-cl" data-i="' + i + '" style="left:' + q[0] + '%;top:' + q[1] + '%;width:' + q[2] + '%;height:' + q[3] + '%"><i style="--dur:' + (11 + i * 1.7) + 's;animation-delay:-' + i * 2 + 's"></i></div>' });
@@ -214,7 +215,7 @@
       '<canvas class="trs-cv" aria-hidden="true"></canvas>' +
       '<div class="trs-obj" aria-hidden="true"><div class="trs-glow"></div><div class="trs-shadow"></div><div class="trs-dust"></div>' +
       '<div class="trs-persp"><div class="trs-tilt"><div class="trs-spin">' +
-      (both ? '<div class="trs-real" style="background-image:url(&quot;' + esc(c.pic) + '&quot;)"></div>' :
+      (cutOk ? '<img class="trs-cut" alt="" src="' + esc(c.cut) + '" decoding="async">' :
         '<div class="trs-f bs bk"></div><div class="trs-f bs lf sd"></div><div class="trs-f bs rt sd"></div><div class="trs-f bs fr"></div><div class="trs-f bs tp"></div>' +
         '<div class="trs-f fl"></div>' +
         '<div class="trs-f gl bk"></div><div class="trs-f gl lf sd"></div><div class="trs-f gl rt sd"></div>' + gems + '<div class="trs-f gl tp"></div>' +
@@ -235,6 +236,7 @@
     el.innerHTML = build(o);
     var st = el.querySelector('.trs-st'), wrap = el.querySelector('.trs-wrap'), obj = el.querySelector('.trs-obj'), spin = el.querySelector('.trs-spin'), cv = el.querySelector('.trs-cv'), ctx = cv.getContext('2d');
     var both = !!el.querySelector('.trs-ph'), ph = el.querySelector('.trs-ph'), pfig = ph && ph.querySelector('.tri-fig'), pim = pfig && pfig.querySelector('img');
+    var cutMode = !!el.querySelector('.trs-cut');
     var gemsEl = [].slice.call(el.querySelectorAll('.trs-gem')), clouds = [].slice.call(el.querySelectorAll('.trs-cl')), lines = [].slice.call(el.querySelectorAll('.trs-ln'));
     if (c.c1) st.style.setProperty('--c1', c.c1);
     if (c.c2) st.style.setProperty('--c2', c.c2);
@@ -293,7 +295,8 @@
       if (p < .62) { des = 720 * ease(t); spinAcc = 0; cur = des }
       else if (p < .76) { spinAcc += dt * 34; des = 720 + spinAcc; cur = des }
       else { var tg = Math.ceil((720 + spinAcc) / 360) * 360; cur += (tg - cur) * (1 - Math.exp(-dt * 5)); if (Math.abs(tg - cur) < .6) cur = tg }
-      spin.style.transform = 'rotateY(' + cur.toFixed(2) + 'deg)';
+      if (cutMode) { var sw = p < .62 ? Math.sin(t * 9.4) * 26 * (1 - .75 * t) : Math.sin(time * 1.2) * 2.4 * clamp((.8 - p) / .18, 0, 1); cur = sw }
+      spin.style.transform = cutMode ? 'rotateY(' + cur.toFixed(2) + 'deg) rotateZ(' + (cur * .1).toFixed(2) + 'deg)' : 'rotateY(' + cur.toFixed(2) + 'deg)';
       spin.style.setProperty('--ry', (-cur).toFixed(2) + 'deg');
       for (var i = 0; i < gemsEl.length; i++) {
         var g = gemsEl[i]; if (!g._p) g._p = [+g.dataset.x, +g.dataset.y, +g.dataset.z];
@@ -316,7 +319,7 @@
       st.classList.toggle('land', isLand); st.classList.toggle('scr', p > .02); st.classList.toggle('open', isOpen);
       if (isLand && !landed) { landed = true; obj.classList.add('hit'); hitAt = time }
       if (!isLand && landed) { landed = false; obj.classList.remove('hit') }
-      if (isOpen && !opened && Math.abs(cur - Math.round(cur / 360) * 360) < 25) { opened = true; obj.classList.add('open'); setTimeout(function () { if (opened && !burstDone && S) { burstDone = true; burst() } }, 380) }
+      if (isOpen && !opened && (cutMode || Math.abs(cur - Math.round(cur / 360) * 360) < 25)) { opened = true; obj.classList.add('open'); setTimeout(function () { if (opened && !burstDone && S) { burstDone = true; burst() } }, 380) }
       if (!isOpen && p < .76 && opened) { opened = false; burstDone = false; obj.classList.remove('open'); fadeOut = Math.max(fadeOut, 1) }
       if (p > .9 && !seen) { seen = true; try { if (c.once) sessionStorage.setItem('trs-' + (o.slug || ''), '1') } catch (e) { } }
       /* קנבס */

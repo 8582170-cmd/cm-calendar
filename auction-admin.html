@@ -429,7 +429,7 @@ function pvWire(){
   var oc=box.onchange;box.onchange=function(e){if(oc)oc(e);later()};box.oninput=later;
   fit();window.addEventListener('resize',fit);if('ResizeObserver' in window)new ResizeObserver(fit).observe(w);
 }
-function introVals(){var g=function(i){var e=$(i);return e?e.value.trim():''};return {on:!!($('in_on')&&$('in_on').checked),org:g('in_org'),title:g('in_title'),l1:g('in_l1'),l2:g('in_l2'),l3:g('in_l3'),l4:g('in_l4'),cta:g('in_cta'),c1:g('in_c1'),c2:g('in_c2'),kind:['image','both'].indexOf(g('in_kind'))>=0?g('in_kind'):'treasure',pic:g('in_pic'),pic2:g('in_pic2'),hot:g('in_hot'),once:!!($('in_once')&&$('in_once').checked)}}
+function introVals(){var g=function(i){var e=$(i);return e?e.value.trim():''};return {on:!!($('in_on')&&$('in_on').checked),org:g('in_org'),title:g('in_title'),l1:g('in_l1'),l2:g('in_l2'),l3:g('in_l3'),l4:g('in_l4'),cta:g('in_cta'),c1:g('in_c1'),c2:g('in_c2'),kind:['image','both'].indexOf(g('in_kind'))>=0?g('in_kind'):'treasure',pic:g('in_pic'),pic2:g('in_pic2'),cut:g('in_cut'),hot:g('in_hot'),once:!!($('in_once')&&$('in_once').checked)}}
 function introCard(I){I=I||{};var f=function(id,l,v,ph,mx){return '<label class="f" for="'+id+'">'+l+'<input id="'+id+'" maxlength="'+(mx||60)+'" value="'+esc(v||'')+'" placeholder="'+esc(ph||'')+'"></label>'};
   return '<div class="card"><h2>כניסה מונפשת: אוצרות</h2><p class="hint" style="margin:0 0 8px">בראש דף המכירה, לפני החבילות והמוצרים, נפתח מסך גרפי: אוצר קטן יורד מהעננים בגלילה, גדל ונוחת, מסתובב ונוצץ, המנעול נפתח והיהלומים מתפזרים, ואז ממשיכים לחבילות. הכפתור "לרכישה" זמין לכל אורך הכניסה. מי שהגדיר "הפחת תנועה" רואה גרסה סטטית עם אותם טקסטים. בהטמעה באתר אחר הכניסה לא מוצגת. כבוי כברירת מחדל.</p>'
    +'<label class="ck"><input type="checkbox" id="in_on"'+(I.on?' checked':'')+'> הצגת הכניסה המונפשת</label>'
@@ -438,6 +438,7 @@ function introCard(I){I=I||{};var f=function(id,l,v,ph,mx){return '<label class=
    +f('in_l1','משפט 1: בעננים',I.l1,'האוצרות מחכים לך')+f('in_l2','משפט 2: בזמן הירידה',I.l2,'כל כרטיס הוא חלק מהאוצרות')+f('in_l3','משפט 3: אחרי הנחיתה',I.l3,'מי יזכה באוצרות?')+f('in_l4','משפט 4: כשהמנעול נפתח',I.l4,'המפתח לאוצרות אצלך')+f('in_cta','טקסט הכפתור',I.cta,'בחרו חבילה',30)
    +'<label class="f" for="in_c1">צבע ראשי (מסגרת, תגית, כפתור)<input id="in_c1" type="color" value="'+(I.c1||'#B4636F')+'" style="height:42px"></label><label class="f" for="in_c2">צבע רקע (חול)<input id="in_c2" type="color" value="'+(I.c2||'#E8D3B6')+'" style="height:42px"></label></div>'
    +media('in_pic','banner','תמונת הקמפיין (חובה בסוג "מתמונה"; בסוג המצויר: לגרסה בלי תנועה)',I.pic,'image/png,image/jpeg,image/webp','מומלץ WebP רחב 16:9 עד כ-400KB')
+   +media('in_cut','banner','האוצר היורד: תמונה חתוכה על רקע שקוף (PNG), לא חובה',I.cut,'image/png,image/webp','אם לא תועלה, האוצר היורד מצויר בקוד. עם תמונה חתוכה הוא יורד ומתנדנד כמו חפץ אמיתי')
    +media('in_pic2','banner','תמונה לנייד, לאורך (לא חובה)',I.pic2,'image/png,image/jpeg,image/webp','אם לא תועלה, בנייד תוצג התמונה הרחבה מוגדלת סביב האוצר')
    +f('in_hot','כפתור לחיץ מעל כפתור שמצויר בתמונה (אחוזים: שמאל,עליון,רוחב,גובה)',I.hot,'38.3,84.5,23.3,9.5; ריק = כפתור רגיל מתחת',30)
    +'<label class="ck"><input type="checkbox" id="in_once"'+(I.once?' checked':'')+'> להציג פעם אחת בלבד לכל מבקר (בחזרה לדף, ישר לחבילות)</label></div>'}
