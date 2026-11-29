@@ -168,7 +168,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/intro-treasure.js?v=15"></script>
 <script src="/assets/journey.js?v=2"></script>
 <script src="/assets/live2.js?v=4"></script>
-<link rel="stylesheet" href="/assets/site-styles.css?v=13">
+<link rel="stylesheet" href="/assets/site-styles.css?v=15">
 </head>
 <body>
 <div id="app"><p class="cen">טוען…</p></div>
@@ -328,8 +328,8 @@ function buyView(){
       if(!mid&&!base&&!sw)return;
       var hd=im.parentNode;hd.classList.add('lgm');im.classList.add('lgx');im.style.setProperty('--lb',base+'vw');im.style.setProperty('--la',sw+'vw');im.style.setProperty('--lt',T+'s');im.style.setProperty('--lc','0px');
       if(sw&&!RM)im.classList.add('lgw');
-      function fit(){if(!mid)return;im.style.animation='none';im.style.transform='none';var r=im.getBoundingClientRect(),w=document.documentElement.clientWidth;im.style.setProperty('--lc',Math.round(w/2-(r.left+r.width/2))+'px');im.style.animation='';im.style.transform=''}
-      fit();if(!im.complete)im.addEventListener('load',fit);if(window.__lgFit)removeEventListener('resize',window.__lgFit);window.__lgFit=fit;addEventListener('resize',fit)})();
+      function fit(){if(!mid)return;im.style.setProperty('animation','none','important');im.style.transform='none';im.style.translate='none';var r=im.getBoundingClientRect(),w=document.documentElement.clientWidth;im.style.setProperty('--lc',Math.round(w/2-(r.left+r.width/2))+'px');im.style.removeProperty('animation');im.style.transform='';im.style.translate=''}
+      fit();if(!im.complete)im.addEventListener('load',fit);if(window.__lgFit)removeEventListener('resize',window.__lgFit);window.__lgFit=fit;addEventListener('resize',fit);addEventListener('load',fit);setTimeout(fit,400);setTimeout(fit,1500);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);if(window.ResizeObserver){if(window.__lgRO)window.__lgRO.disconnect();window.__lgRO=new ResizeObserver(fit);window.__lgRO.observe(hd)}})();
     /* הסתרת שורת הכותרת של הדף כשיש כניסה מונפשת (intro.nohead): הכותרת נשארת לקוראי מסך. בלי לוגו וטלפון בכותרת, כל הסרגל מוסתר */
     (function(){var hd=document.querySelector('header.top');if(hd&&!EMB&&c.intro&&c.intro.on&&c.intro.nohead){hd.classList.add(hd.querySelector('img.logo,.phonecard')?'hh':'hh0')}})();
     if(window.MLIntro){MLIntro.stop();if(c.intro&&c.intro.on&&!EMB&&$('trs'))MLIntro.start({el:$('trs'),cfg:(SLUG==='otzroteinu'?Object.assign({},c.intro,{logo:c.intro.logo||'/assets/otzroteinu-logo.png',cut:c.intro.cut||'/assets/otzrot-treasure.png'}):c.intro),title:c.title,slug:SLUG,force:!!Q.get('pv')})}

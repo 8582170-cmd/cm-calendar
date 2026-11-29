@@ -267,9 +267,9 @@ fieldset.bn legend{font-weight:700;padding:0 6px}
 /* לוגו בשורת הכותרת: מיקום לפי אמצע העמוד ותנועה מתמשכת ימינה ושמאלה */
 header.top.lgm{overflow-x:clip}
 header.top img.lgx{transform:translateX(calc(var(--lc,0px) + var(--lb,0vw)))}
-header.top img.lgx.lgw{animation:mlsw var(--lt,6s) ease-in-out infinite;will-change:transform}
+header.top img.lgx.lgw{animation:mlsw var(--lt,6s) ease-in-out infinite!important;will-change:transform}
 @keyframes mlsw{0%,100%{transform:translateX(calc(var(--lc,0px) + var(--lb,0vw)))}25%{transform:translateX(calc(var(--lc,0px) + var(--lb,0vw) + var(--la,0vw)))}75%{transform:translateX(calc(var(--lc,0px) + var(--lb,0vw) - var(--la,0vw)))}}
-@media (prefers-reduced-motion:reduce){header.top img.lgx.lgw{animation:none}}
+@media (prefers-reduced-motion:reduce){header.top img.lgx.lgw{animation:none!important}}
 /* הסתרה מלאה של שורת הכותרת, כשנשאר רק כרטיס הטלפון */
 header.top.hhp>.t,header.top.hhp>img.logo{display:none}
 header.top.hhp{min-height:0!important;padding-top:14px!important;padding-bottom:14px!important;justify-content:center}
