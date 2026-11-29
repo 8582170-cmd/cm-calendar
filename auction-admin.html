@@ -417,7 +417,7 @@ function pvWire(){
   var f=$('pvf'),w=$('pvw'),mode='d',t=0,ready=false;if(!f||!w)return;
   function cfg(){var tx={};[].forEach.call(document.querySelectorAll('[data-tx]'),function(x){tx[x.dataset.tx]=x.value.trim()});tx.intro=$('tx_intro').value.trim();tx.foot=$('tx_foot').value.trim();
     return {style:rv('dst'),look:rv('dlk'),color:$('t8').value,prodSize:$('t16').value,logo:$('t9').value.trim(),banner:$('t11').value.trim(),video:$('t12').value.trim(),bannerMode:$('bm').value,vidMode:$('vm').value,wantMode:$('t18').value,
-      wantList:$('t19').value.split('\n').map(function(x){return x.trim()}).filter(Boolean).slice(0,12),txt:tx,intro:introVals()}}
+      wantList:$('t19').value.split('\n').map(function(x){return x.trim()}).filter(Boolean).slice(0,12),txt:tx,intro:introVals(),journey:journeyVals()}}
   function send(){if(!ready||!f.contentWindow)return;f.contentWindow.postMessage({t:'mlpv',cfg:cfg()},location.origin)}
   function later(){clearTimeout(t);t=setTimeout(send,160)}
   function fit(){if(!f.isConnected)return;var W=mode==='d'?1280:390,aw=w.clientWidth,ah=w.clientHeight,sc=mode==='d'?Math.min(1,aw/W):Math.min(1,ah/820,aw/W);
@@ -441,12 +441,25 @@ function introCard(I){I=I||{};var f=function(id,l,v,ph,mx){return '<label class=
    +media('in_pic2','banner','תמונה לנייד, לאורך (לא חובה)',I.pic2,'image/png,image/jpeg,image/webp','אם לא תועלה, בנייד תוצג התמונה הרחבה מוגדלת סביב האוצר')
    +f('in_hot','כפתור לחיץ מעל כפתור שמצויר בתמונה (אחוזים: שמאל,עליון,רוחב,גובה)',I.hot,'38.3,84.5,23.3,9.5; ריק = כפתור רגיל מתחת',30)
    +'<label class="ck"><input type="checkbox" id="in_once"'+(I.once?' checked':'')+'> להציג פעם אחת בלבד לכל מבקר (בחזרה לדף, ישר לחבילות)</label></div>'}
+
+function journeyVals(){var g=function(i){var e=$(i);return e?e.value.trim():''},ck=function(i){return !!($(i)&&$(i).checked)};
+  var ch=g('jr_ch').split('\n').map(function(l){var a=l.split('|');var f=parseInt(a[0],10);return f>0?{from:f,title:(a[1]||'').trim(),story:a.slice(2).join('|').trim()}:null}).filter(Boolean);
+  return {on:ck('jr_on'),path:ck('jr_path'),prog:ck('jr_prog'),doors:ck('jr_doors'),auto:parseInt(g('jr_auto'),10)||0,chapters:ch}}
+function journeyCard(J){J=J||{};var d=function(v){return v===false?'':' checked'};
+  var txt=(J.chapters||[]).map(function(c){return c.from+' | '+c.title+' | '+c.story}).join('\n');
+  return '<div class="card"><h2>מסע האוצרות (הצגת המוצרים כסיפור)</h2><p class="hint" style="margin:0 0 8px">המוצרים מחולקים לפרקים ("חדרים") עם כותרת ושורת סיפור, בלי להסתיר או לטשטש אף מוצר. אפשר להוסיף שביל זהב שמצויר בגלילה בין המוצרים, דלת שנפתחת בכל פרק, ופס "אספת X אוצרות" שמתמלא לפי המוצרים שנבחרו. הכל כבוי כברירת מחדל.</p>'
+   +'<label class="ck"><input type="checkbox" id="jr_on"'+(J.on?' checked':'')+'> הפעלת מסע האוצרות</label>'
+   +'<label class="ck"><input type="checkbox" id="jr_path"'+d(J.path)+'> שביל זהב בין המוצרים</label>'
+   +'<label class="ck"><input type="checkbox" id="jr_doors"'+d(J.doors)+'> דלת שנפתחת בכל פרק</label>'
+   +'<label class="ck"><input type="checkbox" id="jr_prog"'+d(J.prog)+'> פס "אספת X מתוך Y אוצרות"</label>'
+   +'<label class="f" for="jr_ch">פרקים: שורה לכל פרק בצורה "מספר המוצר הראשון בפרק | כותרת | שורת סיפור"<textarea id="jr_ch" rows="5" maxlength="2500" placeholder="1 | חדר היופי | בחדר הראשון מחכים אוצרות שיגרמו לך לזהור&#10;5 | חדר החוויות | ועכשיו, משהו שלא תשכחי">'+esc(txt)+'</textarea></label>'
+   +'<label class="f" for="jr_auto">אם אין פרקים: פרק חדש כל כמה מוצרים (0 = בלי חלוקה)<input id="jr_auto" type="number" min="0" max="20" value="'+(J.auto||0)+'" style="max-width:120px"></label></div>'}
 function design(){var c=S.eff;
   box.innerHTML='<h1>עיצוב</h1><p class="hint" style="margin:0">כל מה שקשור למראה דף המכירה. ברירת המחדל בכל בחירה היא "כמו עד עכשיו". השינויים מוצגים בדף המכירה אחרי השמירה.</p>'
    +'<div class="dsl"><div class="dsc">'
    +'<div class="card"><h2>מראה כללי</h2><p class="hint" style="margin:0">הסגנון קובע גם את סדר הדף ואת הצורה של הכרטיסים והכפתורים, ובנפרד מהצבע הראשי. התמונות הקטנות הן סכמה בלבד.</p>'+pick('dst',ST_L,c.style||'',thSt)+'</div>'
    +'<div class="card"><h2>אתר "חי" (תנועה ואווירה)</h2><p class="hint" style="margin:0">לכל סוג יש תנועה משלו בכותרת, בכניסת המוצרים ובפס השמות. התנועה מתבטלת אוטומטית למי שהגדיר במכשיר "הפחת תנועה".</p>'+pick('dlk',LK_L,c.look||'',thLk)+'</div>'
-   +introCard(c.intro)
+   +introCard(c.intro)+journeyCard(c.journey)
    +'<div class="card"><h2>צבע וגודל</h2><div class="two"><label class="f" for="t8">צבע ראשי<input id="t8" type="color" value="'+(c.color||'#15203B')+'" style="height:42px"></label>'
    +'<label class="f" for="t16">גודל כרטיסי המוצרים בדף המכירה<select id="t16"><option value=""'+(!c.prodSize?' selected':'')+'>רגיל</option><option value="sm"'+(c.prodSize==='sm'?' selected':'')+'>קטן (יותר מוצרים בשורה)</option><option value="lg"'+(c.prodSize==='lg'?' selected':'')+'>גדול</option><option value="xl"'+(c.prodSize==='xl'?' selected':'')+'>גדול מאוד (תמונה גדולה)</option></select></label></div></div>'
    +'<div class="card"><h2>לוגו, תמונה וסרטון</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">'
@@ -466,7 +479,7 @@ function design(){var c=S.eff;
    +'<label class="f" for="t19" style="margin-top:10px">רשימת המשפטים (משפט בכל שורה, עד 12)<textarea id="t19" style="min-height:130px" maxlength="600" placeholder="'+esc((window.AUC_WANT||[]).join('\n'))+'">'+esc((c.wantList||[]).join('\n'))+'</textarea><small>המשפטים מתחלפים בין המוצרים לפי הסדר. ריק = הרשימה הרגילה (מוצגת באפור).</small></label></div>'
    +'</div><div class="dsp"><div class="card" style="gap:8px"><div class="hd"><h2>תצוגה מקדימה</h2><div class="acts"><button class="btn" type="button" data-pvd="d" aria-pressed="true">מחשב</button><button class="btn" type="button" data-pvd="m" aria-pressed="false">נייד</button></div></div><p class="hint" style="margin:0">מתעדכנת מיד בכל שינוי, בלי לשמור. אפשר לגלול ולנסות אותה.</p><div class="pvw" id="pvw"><iframe id="pvf" title="תצוגה מקדימה של דף המכירה" src="'+PUB+S.slug+'&preview=1&pv=1"></iframe></div></div></div></div>'
    +'<div class="acts"><button class="btn pri" id="dsv" type="button">שמירת העיצוב</button><a class="btn" href="'+PUB+S.slug+(S.status==='draft'?'&preview=1':'')+'" target="_blank" rel="noopener">צפייה בדף המכירה ↗</a></div>';
-  $('dsv').onclick=function(){saveCfg({color:$('t8').value,look:rv('dlk'),prodSize:$('t16').value,style:rv('dst'),wantMode:$('t18').value,wantList:$('t19').value.split('\n').map(function(x){return x.trim()}).filter(Boolean).slice(0,12),txt:(function(){var o={};[].forEach.call(document.querySelectorAll('[data-tx]'),function(x){o[x.dataset.tx]=x.value.trim()});o.intro=$('tx_intro').value.trim();o.foot=$('tx_foot').value.trim();return o})(),logo:$('t9').value,banner:$('t11').value,video:$('t12').value,bannerMode:$('bm').value,vidMode:$('vm').value,intro:introVals()})};
+  $('dsv').onclick=function(){saveCfg({color:$('t8').value,look:rv('dlk'),prodSize:$('t16').value,style:rv('dst'),wantMode:$('t18').value,wantList:$('t19').value.split('\n').map(function(x){return x.trim()}).filter(Boolean).slice(0,12),txt:(function(){var o={};[].forEach.call(document.querySelectorAll('[data-tx]'),function(x){o[x.dataset.tx]=x.value.trim()});o.intro=$('tx_intro').value.trim();o.foot=$('tx_foot').value.trim();return o})(),logo:$('t9').value,banner:$('t11').value,video:$('t12').value,bannerMode:$('bm').value,vidMode:$('vm').value,intro:introVals(),journey:journeyVals()})};
   wireMedia();
   pvWire();
 }

@@ -172,3 +172,37 @@ html[data-st=otzrot] .pkg{position:relative;padding-top:24px}
 html[data-st=otzrot] .pkg::before{content:"";position:absolute;top:10px;right:16px;width:10px;height:10px;transform:rotate(45deg);border-radius:2px;background:linear-gradient(135deg,#fff,var(--champ) 55%,var(--gold))}
 @media (prefers-reduced-motion:reduce){html[data-st=otzrot] .prod .im::before{transition:none}html[data-st=otzrot] .prod:hover .im,html[data-st=otzrot] .prod:hover .im img{transform:none}}
 @media (max-width:700px){html[data-st=otzrot] .prod .im::after{left:-2%;right:-2%}html[data-st=otzrot] .grid{gap:30px 14px}}
+
+/* מסע האוצרות (assets/journey.js): פרקים, שביל זהב, פס התקדמות ודלתות. עובד בכל סגנון, מותאם במיוחד ל"אוצרות" */
+.jchap{grid-column:1/-1;position:relative;z-index:1;display:flex;align-items:center;gap:22px;padding:18px 4px 6px;opacity:0;transform:translateY(14px);transition:opacity .7s,transform .7s}
+.jchap.in{opacity:1;transform:none}
+.jct{flex:1;min-width:0}
+.jk{font-size:13px;font-weight:700;letter-spacing:.12em;color:var(--gold)}
+.jchap h3{margin:2px 0 4px;font-family:"Frank Ruhl Libre",serif;font-size:clamp(24px,3.4vw,32px);line-height:1.15;color:var(--navy)}
+.jchap p{margin:0;max-width:640px;color:var(--mute);font-size:16px;line-height:1.6;font-style:italic}
+.jchap::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:1px;background:linear-gradient(90deg,transparent,var(--champ,#D5B17C),transparent)}
+.jdoor{position:relative;flex:0 0 74px;height:96px;border-radius:37px 37px 3px 3px;overflow:hidden;background:#fff;box-shadow:0 8px 20px rgba(77,91,99,.16)}
+.jdoor b{position:absolute;inset:0;background:radial-gradient(closest-side at 50% 70%,#FFF6D8,#F6DDA6 55%,#E8C987);opacity:.9}
+.jdoor i{position:absolute;top:0;bottom:0;width:50%;background:linear-gradient(160deg,#EAD2B3,#C9A67C);transition:transform 1.1s cubic-bezier(.3,.9,.3,1) .25s}
+.jdoor i.l{left:0;border-right:1px solid rgba(255,255,255,.5)}.jdoor i.r{right:0;border-left:1px solid rgba(255,255,255,.5)}
+.jdoor i::after{content:"";position:absolute;top:52%;width:6px;height:6px;border-radius:50%;background:#7A5A2E}.jdoor i.l::after{right:7px}.jdoor i.r::after{left:7px}
+.jchap.in .jdoor i.l{transform:translateX(-102%)}.jchap.in .jdoor i.r{transform:translateX(102%)}
+.jpath{position:absolute;left:0;top:0;z-index:0;pointer-events:none;overflow:visible}
+.jpath .jb{fill:none;stroke:var(--champ,#D5B17C);stroke-width:3;stroke-linecap:round;stroke-dasharray:2 11;opacity:.5}
+.jpath .jp{fill:none;stroke:var(--champ,#D5B17C);stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 6px rgba(213,177,124,.9))}
+.jpath .jdot{fill:#fff;stroke:var(--champ,#D5B17C);stroke-width:3;filter:drop-shadow(0 0 10px rgba(255,230,160,1))}
+.grid>.prod{position:relative;z-index:1}
+.jprog{position:sticky;top:8px;z-index:20;margin:0 0 16px}
+.jpr{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:rgba(255,254,252,.94);backdrop-filter:blur(8px);border:1px solid var(--champ,#D5B17C);border-radius:999px;padding:8px 18px;box-shadow:0 8px 22px rgba(77,91,99,.14);color:var(--navy,#4D5B63);width:max-content;max-width:100%}
+.jt{font-weight:700}.jt b{color:var(--gold);font-size:1.15em}
+.jg{display:inline-flex;gap:6px;align-items:center}
+.jg i{width:12px;height:12px;transform:rotate(45deg);border-radius:2px;background:#E8DCD2;transition:background .4s,box-shadow .4s,transform .4s}
+.jg i.on{background:linear-gradient(135deg,#fff,var(--champ,#D5B17C) 55%,var(--gold));box-shadow:0 0 10px rgba(213,177,124,.9);transform:rotate(45deg) scale(1.2)}
+.jbar{display:inline-block;width:150px;height:8px;border-radius:99px;background:#E8DCD2;overflow:hidden}.jbar i{display:block;height:100%;background:linear-gradient(90deg,var(--champ,#D5B17C),var(--gold));transition:width .5s}
+@media (max-width:700px){.jchap{gap:14px}.jdoor{flex-basis:56px;height:74px;border-radius:28px 28px 3px 3px}.jpr{padding:7px 14px;font-size:14px}}
+@media (prefers-reduced-motion:reduce){.jchap{opacity:1;transform:none;transition:none}.jdoor i{transition:none}.jchap .jdoor i.l{transform:translateX(-102%)}.jchap .jdoor i.r{transform:translateX(102%)}}
+/* המשך מהכניסה: אותו זהב שמפניה, גופן סריף וגלולת פרק כמו תגית הארגון בכניסה */
+.sec.prods.jon{position:relative;padding-top:30px;background:radial-gradient(900px 340px at 50% 0,rgba(213,177,124,.2),transparent 72%)}
+.sec.prods.jon>h2{font-family:"Frank Ruhl Libre",serif}
+.jk{display:inline-block;background:var(--gold);color:#fff;padding:2px 14px;border-radius:999px;letter-spacing:.06em;box-shadow:0 4px 12px rgba(0,0,0,.12);margin-bottom:6px}
+.jchap h3{text-shadow:0 1px 0 #fff,0 0 18px rgba(255,255,255,.8)}
