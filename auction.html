@@ -164,11 +164,11 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/auction-txt.js?v=2"></script>
 <script src="/assets/live.js?v=16"></script>
 <script src="/assets/live3.js?v=1"></script>
-<script src="/assets/pkgscene.js?v=4"></script>
+<script src="/assets/pkgscene.js?v=6"></script>
 <script src="/assets/intro-treasure.js?v=15"></script>
 <script src="/assets/journey.js?v=2"></script>
 <script src="/assets/live2.js?v=4"></script>
-<link rel="stylesheet" href="/assets/site-styles.css?v=15">
+<link rel="stylesheet" href="/assets/site-styles.css?v=17">
 </head>
 <body>
 <div id="app"><p class="cen">טוען…</p></div>
@@ -268,7 +268,7 @@ function buyView(){
     render();
     /* תצוגה מקדימה בתוך דף הניהול (iframe באותו דומיין): מקבלים שינויי עיצוב בלי שמירה ומציירים מחדש */
     if(Q.get('pv')&&window.parent!==window)(function(){
-      var K=['style','look','color','prodSize','detail','scene','logoSz','logoX','logoPos','logoSway','logoSwayT','noHead','noStrip','logo','banner','video','bannerMode','vidMode','wantMode','wantList','txt','intro','journey'],U=['logo','banner','video'];
+      var K=['style','look','color','prodSize','detail','scene','catalog','logoSz','logoX','logoPos','logoSway','logoSwayT','noHead','noStrip','logo','banner','video','bannerMode','vidMode','wantMode','wantList','txt','intro','journey'],U=['logo','banner','video'];
       window.addEventListener('message',function(e){var d=e.data;if(e.origin!==location.origin||!d||d.t!=='mlpv'||!S||!d.cfg||typeof d.cfg!=='object')return;
         K.forEach(function(k){if(!(k in d.cfg))return;var v=d.cfg[k];if(U.indexOf(k)>=0)v=/^https:\/\//.test(v||'')?v:'';if(k==='txt'&&(!v||typeof v!=='object'))v={};if(k==='intro'){v=v&&typeof v==='object'&&v.on?Object.assign({},v,{pic:/^https:\/\//.test(v.pic||'')?v.pic:'',pic2:/^https:\/\//.test(v.pic2||'')?v.pic2:'',cut:/^(https:\/\/|\/assets\/[\w.-]+$)/.test(v.cut||'')?v.cut:'',logo:/^(https:\/\/|\/assets\/[\w.-]+$)/.test(v.logo||'')?v.logo:''}):null}S.cfg[k]=v});
         var y=window.pageYOffset||0;if(window.MLLive&&MLLive.stop)MLLive.stop();if(window.MLIntro)MLIntro.stop();
@@ -312,6 +312,7 @@ function buyView(){
     if(c.video&&!bgv)h+='<section class="sec secv"><div class="vid">'+vidHtml(c.video,c.vidMode)+'</div></section>';
     if(S.open&&(rw==='start'||rw==='both')&&!S.rep)h+='<section class="sec" style="max-width:420px">'+repField('rep1')+'</section>';
     if(S.pkgs.length){h+='<section class="sec pkgsec"><h2>'+esc(X('pkgs'))+'</h2><div class="pkgs" id="pkgs"></div></section>'}
+    if(S.cfg.catalog&&!EMB)h+='<section class="sec catsec"><h2>'+esc(X('catalog')||'הקטלוג')+'</h2><div id="catmap"></div></section>';
     h+='<div class="cols"><section class="sec prods'+(jv()?' jon':'')+'"'+(jv()&&c.intro&&c.intro.on&&c.intro.c1?' style="--gold:'+esc(c.intro.c1)+'"':'')+'><h2>'+esc(X('prods'))+'</h2>'+(jv()&&jv().prog?'<div id="jprog" class="jprog" style="display:none"></div>':'')+'<div class="grid" id="grid"></div></section>';
     h+='<aside class="sum" id="sum" aria-live="polite"></aside></div>';
     if(c.faq&&c.faq.length&&!(c.org&&c.org.faq))h+='<section class="sec faq"><h2>'+esc(X('faq'))+'</h2>'+c.faq.map(function(x){return '<details><summary>'+esc(x.q)+'</summary><p>'+esc(x.a)+'</p></details>'}).join('')+'</section>';
@@ -336,7 +337,7 @@ function buyView(){
     [].forEach.call(app.querySelectorAll('.vsnd'),function(b){b.onclick=function(){var v=b.parentNode.querySelector('video');if(!v)return;v.muted=!v.muted;v.controls=!v.muted;b.setAttribute('aria-pressed',String(!v.muted));b.textContent=v.muted?'הפעלת קול':'השתקה'}});
     if(!S.open&&c.winners)get({a:'winners',s:SLUG}).then(function(w){if(w._st!==200||!w.products.length)return;var m=document.querySelector('main')||app,sec=document.createElement('section');sec.className='sec';sec.innerHTML='<h2>הזוכים בהגרלות</h2>'+winList(w)+'<p class="msg"><a href="?s='+SLUG+'&view=winners" style="color:inherit">לדף הזוכים</a></p>';m.insertBefore(sec,m.firstChild)});
     var PS={sm:[170,115],lg:[240,175],xl:[290,215]}[c.prodSize];if(PS){document.documentElement.style.setProperty('--gmin',PS[0]+'px');document.documentElement.style.setProperty('--imh',PS[1]+'px')}
-    drawPkgs();drawGrid();drawSum();
+    drawCat();drawPkgs();drawGrid();drawSum();
     sumBar(c.style);
     var per={};S.products.forEach(function(p){if(p.want)per[p.id]=p.want});
     var wOn=c.wantMode==='off'?false:c.wantMode==='on'?true:!!c.look,wL=c.wantList&&c.wantList.length?c.wantList:null;
@@ -346,9 +347,12 @@ function buyView(){
     app.addEventListener('input',function(e){if(e.target.classList.contains('repin')){typed=e.target.value.replace(/\D/g,'');[].forEach.call(document.querySelectorAll('.repin'),function(x){if(x!==e.target)x.value=typed})}
       if(e.target.dataset.q){var v=Math.max(0,Math.min(999,parseInt(e.target.value,10)||0));qty[e.target.dataset.q]=v;drawSum(true)}});
   }
+  function drawCat(){var el=$('catmap'),C=S.cfg&&S.cfg.catalog;if(!el||!C||!window.MLScene)return;el.innerHTML=MLScene.catalog(C,S.products,S.pkgs,qty,pkg?pkg.id:null,S.open);
+    MLScene.catWire(el,function(t,id,from){if(t==='p'){openDet(id,from);return}pkg=S.pkgs.filter(function(k){return String(k.id)===String(id)})[0]||null;drawPkgs();drawGrid();drawSum();var c=document.querySelector('.cols');if(c)c.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})})}
+  function catSync(){var el=$('catmap');if(el&&window.MLScene&&MLScene.catSync)MLScene.catSync(el,qty,pkg?pkg.id:null)}
   function drawPkgs(){var el=$('pkgs');if(!el)return;
     var SC=S.cfg&&S.cfg.scene;
-    if(SC&&SC.on&&window.MLScene&&!EMB&&S.pkgs.length){el.style.display='block';el.innerHTML=MLScene.html(S.pkgs,pkg?pkg.id:null,S.open,{bg:SC.bg,noPkg:X('noPkg')});
+    if(SC&&SC.on&&window.MLScene&&!EMB&&S.pkgs.length){el.style.display='block';el.innerHTML=MLScene.html(S.pkgs,pkg?pkg.id:null,S.open,{bg:SC.bg,slots:SC.slots,ar:SC.ar,noPkg:X('noPkg')});
       MLScene.wire(el,function(id){pkg=id?S.pkgs.filter(function(k){return String(k.id)===String(id)})[0]:null;drawPkgs();drawGrid();drawSum();
         if(id){var t=document.querySelector('.cols');if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}});return}
     el.style.display='';
@@ -406,6 +410,7 @@ function buyView(){
     return '<fieldset class="bn"><legend>בחרו בונוס מתנה <small>(חובה)</small></legend>'+B.items.map(function(n,i){return '<label class="bnr"><input type="radio" name="bonus" value="'+esc(n)+'"'+(bonusV()===n?' checked':'')+'><span>'+esc(n)+'</span></label>'}).join('')+'</fieldset>'}
   function items(){return Object.keys(qty).filter(function(k){return qty[k]>0}).map(function(k){return {p:+k,n:qty[k]}})}
   function drawSum(){
+    catSync();
     if(window.MLJourney)MLJourney.prog($('jprog'),jv(),S.products,qty,S.open);
     var el=$('sum'),r=AuctionPrice.price(S.products,pkg,items()),note='',c=S.cfg;
     if(pkg&&!r.error){if(pkg.kind==='free')note=r.left.tickets?'נותרו '+r.left.tickets+' כרטיסים לחלוקה מתוך '+pkg.qty:'ניצלתם את כל הכרטיסים בחבילה';

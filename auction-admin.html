@@ -73,7 +73,7 @@ tr.click{cursor:pointer}tr.click:hover{background:#FAFAF6}
 .shuf{font-size:clamp(40px,8vw,110px);font-weight:700;direction:ltr;color:#D5DAE6;letter-spacing:4px}
 :focus-visible{outline:3px solid #2A5BD7;outline-offset:2px}
 @media print{nav.side,.noprint,.flash{display:none!important}main{padding:0}body{background:#fff}}
-</style>
+.sed-r{position:absolute;box-sizing:border-box;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);cursor:move;touch-action:none}.sed-r.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--c);z-index:2}.sed-r span{position:absolute;top:0;inset-inline-start:0;background:var(--c);color:#fff;font-size:11px;line-height:1;padding:2px 5px;white-space:nowrap;pointer-events:none}.sed-r b{position:absolute;width:12px;height:12px;background:#fff;border:2px solid var(--c);border-radius:50%;cursor:nwse-resize}.sed-r b[data-h=nw]{left:-7px;top:-7px}.sed-r b[data-h=ne]{right:-7px;top:-7px;cursor:nesw-resize}.sed-r b[data-h=sw]{left:-7px;bottom:-7px;cursor:nesw-resize}.sed-r b[data-h=se]{right:-7px;bottom:-7px}.sed-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 10px;background:#F7F8FB;border-radius:8px}.sed-row select{height:34px;max-width:260px}.sed-panel{margin-top:10px;display:flex;flex-direction:column;gap:10px}.sed-dlg{border:0;border-radius:14px;padding:18px;max-width:440px;width:92vw;box-shadow:0 20px 60px rgba(0,0,0,.35)}.sed-dlg::backdrop{background:rgba(20,20,30,.5)}.sed-dlg select{width:100%;height:42px}.sed-panel[hidden],[id$=_off][hidden],[id$=_box][hidden]{display:none!important}</style>
 <script src="/assets/config.js"></script>
 <script src="/assets/auction-price.js?v=1"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
@@ -417,7 +417,7 @@ function pvWire(){
   var f=$('pvf'),w=$('pvw'),mode='d',t=0,ready=false;if(!f||!w)return;
   function cfg(){var tx={};[].forEach.call(document.querySelectorAll('[data-tx]'),function(x){tx[x.dataset.tx]=x.value.trim()});tx.intro=$('tx_intro').value.trim();tx.foot=$('tx_foot').value.trim();
     return {style:rv('dst'),look:rv('dlk'),color:$('t8').value,prodSize:$('t16').value,detail:!!$('t20').checked,logoSz:parseInt($('t21').value,10)||100,...hdrV(),logo:$('t9').value.trim(),banner:$('t11').value.trim(),video:$('t12').value.trim(),bannerMode:$('bm').value,vidMode:$('vm').value,wantMode:$('t18').value,
-      wantList:$('t19').value.split('\n').map(function(x){return x.trim()}).filter(Boolean).slice(0,12),txt:tx,intro:introVals(),journey:journeyVals(),scene:sceneVals()}}
+      wantList:$('t19').value.split('\n').map(function(x){return x.trim()}).filter(Boolean).slice(0,12),txt:tx,intro:introVals(),journey:journeyVals(),scene:sceneVals(),catalog:catalogVals()}}
   function send(){if(!ready||!f.contentWindow)return;f.contentWindow.postMessage({t:'mlpv',cfg:cfg()},location.origin)}
   function later(){clearTimeout(t);t=setTimeout(send,160)}
   function fit(){if(!f.isConnected)return;var W=mode==='d'?1280:390,aw=w.clientWidth,ah=w.clientHeight,sc=mode==='d'?Math.min(1,aw/W):Math.min(1,ah/820,aw/W);
@@ -458,18 +458,91 @@ var HX=0;
 function posTxt(v){v=+v||0;return v===0?'0 (אמצע)':(v>0?v+' ימינה':(-v)+' שמאלה')}
 function swTxt(v){v=+v||0;return v?v+'':'כבוי'}
 function hdrV(){var g=function(i){return $(i)};return {logoX:HX,logoPos:(g('t23')&&g('t23').checked)?(parseInt(g('t22').value,10)||0):null,logoSway:parseInt(g('t24').value,10)||0,logoSwayT:parseInt(g('t25').value,10)||6,noHead:!!g('t26').checked,noStrip:!!g('t27').checked}}
-function sceneVals(){var g=function(i){var e=$(i);return e?e.value.trim():''};return {on:!!($('sc_on')&&$('sc_on').checked),bg:g('sc_bg')}}
-function sceneCard(Sc){Sc=Sc||{};
-  return '<div class="card"><h2>החבילות כקטלוג (ויטרינות לחיצות)</h2><p class="hint" style="margin:0 0 8px">במקום רשימת הכפתורים של החבילות, מוצגת תמונת האולם עם חמש הוויטרינות, וכל ויטרינה היא חבילה שאפשר ללחוץ עליה. המחיר, התיאור והכותרת על התמונה נלקחים מהחבילות שהגדרתם (בלשונית "חבילות"), לפי סדר המחירים מהזול ליקר מימין לשמאל. התיאור: השורה הראשונה גדולה והשורות הבאות קטנות. חבילה שישית ומעלה, וגם "ללא חבילה", מופיעות ככפתורים מתחת לתמונה.</p>'
+/* עורך אזורים משותף לתמונת החבילות ולקטלוג המוצרים: מעלים תמונה, גוררים על התמונה כדי לסמן אזור, ונפתח חלון שבו בוחרים לאן האזור מוביל */
+var SK={hot:'אזור לחיצה',price:'מחיר',desc:'תיאור'};
+var AE_S={p:'sed',bg:'sc_bg',pr:true,req:false,n:8,st:{slots:[],ar:0,sel:null,draw:null},
+  tg:function(){return (S.pkgs||[]).slice().sort(function(a,b){return a.price-b.price}).map(function(k){return {v:String(k.id),l:k.name+' ('+k.price+' ₪)'}})},
+  blank:'החבילה לפי סדר המחירים',ask:'החבילה של האזור',get:function(t){return t.pid==null?'':String(t.pid)},set:function(t,v){t.pid=v?+v:null},mk:function(){return {pid:null,hot:null,price:null,desc:null}},ok:function(t){return !!t.hot}};
+var AE_C={p:'cte',bg:'ct_bg',pr:false,req:true,n:60,st:{slots:[],ar:0,sel:null,draw:null},
+  tg:function(){return (S.products||[]).map(function(p){return {v:'p:'+p.id,l:'מוצר '+p.num+': '+p.name}}).concat((S.pkgs||[]).map(function(k){return {v:'k:'+k.id,l:'חבילה: '+k.name}}))},
+  blank:'בחרו לאן האזור מוביל',ask:'האזור מוביל אל',get:function(t){return t.t?t.t+':'+t.id:''},set:function(t,v){if(v){var q=v.split(':');t.t=q[0];t.id=+q[1]}else{t.t=null;t.id=null}},mk:function(){return {t:null,id:null,hot:null}},ok:function(t){return !!(t.hot&&t.t&&t.id!=null)}};
+function aeVals(o,on){var g=$(o.bg)?$(o.bg).value.trim():'',v={on:!!($(on)&&$(on).checked),bg:g},L=o.st.slots.filter(o.ok);if(g&&L.length){v[o.pr?'slots':'areas']=L;v.ar=o.st.ar||2.5}return v}
+function sceneVals(){return aeVals(AE_S,'sc_on')}
+function catalogVals(){return aeVals(AE_C,'ct_on')}
+function sedColor(i){return 'hsl('+((i*67+10)%360)+',75%,42%)'}
+function aeRender(o){var ov=$(o.p+'_ov');if(!ov)return;var st=o.st,h='';
+  st.slots.forEach(function(t,i){['hot','price','desc'].forEach(function(k){var r=t[k];if(!r)return;var on=st.sel&&st.sel.i===i&&st.sel.k===k;
+    h+='<div class="sed-r'+(on?' on':'')+'" data-i="'+i+'" data-k="'+k+'" style="left:'+r[0]+'%;top:'+r[1]+'%;width:'+r[2]+'%;height:'+r[3]+'%;--c:'+sedColor(i)+';border-style:'+(k==='hot'?'solid':k==='price'?'dashed':'dotted')+'"><span>'+(i+1)+' '+(k==='hot'&&!o.pr?'':SK[k])+'</span>'+(on?'<b data-h="nw"></b><b data-h="ne"></b><b data-h="sw"></b><b data-h="se"></b>':'')+'</div>'})});
+  ov.innerHTML=h;
+  var L=$(o.p+'_list'),T=o.tg();
+  if(L)L.innerHTML=st.slots.map(function(t,i){var cur=o.get(t);return '<div class="sed-row" style="border-inline-start:6px solid '+sedColor(i)+'"><b>אזור '+(i+1)+'</b>'
+    +'<select data-sp="'+i+'" aria-label="לאן אזור '+(i+1)+' מוביל"><option value="">'+esc(o.blank)+'</option>'+T.map(function(x){return '<option value="'+esc(x.v)+'"'+(cur===x.v?' selected':'')+'>'+esc(x.l)+'</option>'}).join('')+'</select>'
+    +'<button type="button" class="btn" data-sd="'+i+':hot" style="height:34px;padding:0 10px">'+(t.hot?'סימון מחדש':'סימון')+'</button>'
+    +(o.pr?['price','desc'].map(function(k){var on=st.draw&&st.draw.i===i&&st.draw.k===k;return '<button type="button" class="btn" data-sd="'+i+':'+k+'" aria-pressed="'+on+'" style="height:34px;padding:0 10px'+(on?';background:#FFF3CF;border-color:var(--gold)':'')+'">'+(t[k]?'סימון מחדש: ':'סימון: ')+SK[k]+(t[k]?' ✓':'')+'</button>'+(t[k]?'<button type="button" class="btn" data-sc="'+i+':'+k+'" style="height:34px;padding:0 8px" aria-label="הסרת '+SK[k]+'">✕</button>':'')}).join(''):'')
+    +'<button type="button" class="btn" data-sx="'+i+'" style="height:34px;padding:0 10px">מחיקת האזור</button></div>'}).join('');
+  var N=$(o.p+'_num'),r=st.sel&&st.slots[st.sel.i]&&st.slots[st.sel.i][st.sel.k];
+  if(N)N.innerHTML=r?'<span class="hint">אזור '+(st.sel.i+1)+', באחוזים מהתמונה:</span>'+['שמאל','למעלה','רוחב','גובה'].map(function(n,q){return '<label class="f" style="width:84px">'+n+'<input type="number" step="0.5" min="0" max="100" data-sn="'+q+'" value="'+r[q]+'"></label>'}).join(''):'<span class="hint">לחיצה על מלבן בתמונה בוחרת אותו. גוררים כדי להזיז, ובפינות כדי לשנות גודל. אפשר גם להקליד מספרים.</span>';
+  var m=$(o.p+'_msg');if(m)m.textContent=st.draw?'גוררים על התמונה כדי לסמן '+(st.draw.k==='hot'?'את האזור':SK[st.draw.k])+' של אזור '+(st.draw.i+1):''}
+function aeChange(o){aeRender(o);if(window.__pvSend)window.__pvSend()}
+function aeClamp(r){var x=Math.max(0,Math.min(99,r[0])),y=Math.max(0,Math.min(99,r[1])),w=Math.max(1,Math.min(100-x,r[2])),h=Math.max(1,Math.min(100-y,r[3]));return [Math.round(x*100)/100,Math.round(y*100)/100,Math.round(w*100)/100,Math.round(h*100)/100]}
+function aeImg(o){var im=$(o.p+'_im'),v=$(o.bg)?$(o.bg).value.trim():'',box=$(o.p+'_box'),msg=$(o.p+'_off');if(!im||!box)return;
+  if(!v){box.hidden=true;if(msg)msg.hidden=false;return}box.hidden=false;if(msg)msg.hidden=true;if(im.getAttribute('src')!==v){im.onload=function(){if(im.naturalHeight)o.st.ar=Math.round(im.naturalWidth/im.naturalHeight*1000)/1000;if(window.__pvSend)window.__pvSend()};im.src=v}}
+/* חלון: לאן האזור מוביל */
+function aeAsk(o,t,fresh){var T=o.tg(),d=document.createElement('dialog');d.className='sed-dlg';
+  d.innerHTML='<form method="dialog"><h3 style="margin:0 0 10px">לאן האזור הזה מוביל?</h3><label class="f">'+esc(o.ask)+'<select id="aeq"><option value="">'+esc(o.blank)+'</option>'+T.map(function(x){return '<option value="'+esc(x.v)+'"'+(o.get(t)===x.v?' selected':'')+'>'+esc(x.l)+'</option>'}).join('')+'</select></label><div class="acts" style="margin-top:12px"><button class="btn pri" value="ok" id="aeok">אישור</button><button class="btn" value="cancel">'+(fresh?'ביטול (מחיקת האזור)':'ביטול')+'</button></div></form>';
+  document.body.appendChild(d);var sel=d.querySelector('select'),ok=d.querySelector('#aeok'),chk=function(){ok.disabled=!!o.req&&!sel.value};chk();sel.onchange=chk;
+  d.onclose=function(){if(d.returnValue==='ok')o.set(t,sel.value);else if(fresh){var k=o.st.slots.indexOf(t);if(k>=0)o.st.slots.splice(k,1);o.st.sel=null}d.remove();aeChange(o)};
+  try{d.showModal()}catch(e){d.setAttribute('open','')}sel.focus()}
+function aeWire(o){var ed=$(o.p+'_ed');if(!ed)return;var st=o.st;
+  $(o.p+'_btn').onclick=function(){var pn=$(o.p+'_panel');pn.hidden=!pn.hidden;$(o.p+'_btn').setAttribute('aria-expanded',String(!pn.hidden));if(!pn.hidden){aeImg(o);aeRender(o)}};
+  var bp=$(o.bg+'pv');if(bp&&window.MutationObserver)new MutationObserver(function(){aeImg(o);if(!($(o.bg)&&$(o.bg).value.trim())){st.slots=[];st.ar=0;aeRender(o)}}).observe(bp,{childList:true,subtree:true});
+  $(o.p+'_add').onclick=function(){if(st.slots.length>=o.n)return;var t=o.mk();st.slots.push(t);st.draw={i:st.slots.length-1,k:'hot',fresh:true};st.sel=null;aeRender(o);$(o.p+'_ov').scrollIntoView({block:'nearest'})};
+  var ov=$(o.p+'_ov'),drag=null;
+  function pt(e){var b=ov.getBoundingClientRect();return [(e.clientX-b.left)/b.width*100,(e.clientY-b.top)/b.height*100]}
+  ov.onpointerdown=function(e){var p=pt(e),h=e.target.closest('[data-h]'),r=e.target.closest('.sed-r');
+    if(st.draw){drag={mode:'draw',i:st.draw.i,k:st.draw.k,x:p[0],y:p[1],fresh:!!st.draw.fresh};st.slots[drag.i][drag.k]=aeClamp([p[0],p[1],1,1]);st.sel={i:drag.i,k:drag.k}}
+    else if(r){var i=+r.dataset.i,k=r.dataset.k;st.sel={i:i,k:k};drag={mode:h?'size':'move',h:h?h.dataset.h:'',i:i,k:k,x:p[0],y:p[1],r:st.slots[i][k].slice()}}
+    else{st.sel=null;aeRender(o);return}
+    try{ov.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault();aeRender(o)};
+  ov.onpointermove=function(e){if(!drag)return;var p=pt(e),t=st.slots[drag.i];if(!t)return;var q=drag.r;
+    if(drag.mode==='draw')t[drag.k]=aeClamp([Math.min(drag.x,p[0]),Math.min(drag.y,p[1]),Math.abs(p[0]-drag.x),Math.abs(p[1]-drag.y)]);
+    else if(drag.mode==='move'){var dx=p[0]-drag.x,dy=p[1]-drag.y;t[drag.k]=aeClamp([Math.max(0,Math.min(100-q[2],q[0]+dx)),Math.max(0,Math.min(100-q[3],q[1]+dy)),q[2],q[3]])}
+    else{var l=q[0],tp=q[1],rr=q[0]+q[2],bt=q[1]+q[3],h=drag.h;if(h.indexOf('w')>=0)l=Math.min(p[0],rr-1);if(h.indexOf('e')>=0)rr=Math.max(p[0],l+1);if(h.indexOf('n')>=0)tp=Math.min(p[1],bt-1);if(h.indexOf('s')>=0)bt=Math.max(p[1],tp+1);t[drag.k]=aeClamp([l,tp,rr-l,bt-tp])}
+    aeRender(o)};
+  var end=function(){if(!drag)return;var d=drag;drag=null;
+    if(d.mode==='draw'){var t=st.slots[d.i],r=t[d.k];if(r[2]<2&&r[3]<2)t[d.k]=d.k==='hot'?[Math.min(80,d.x),Math.min(70,d.y),18,30]:[Math.min(80,d.x),Math.min(90,d.y),12,6];st.draw=null;aeChange(o);if(d.k==='hot'&&(d.fresh||!o.ok(t)))aeAsk(o,t,d.fresh);return}
+    aeChange(o)};
+  ov.onpointerup=end;ov.onpointercancel=end;
+  ed.onclick=function(e){var a=e.target.closest('[data-sd]');if(a){var q=a.dataset.sd.split(':');st.draw=(st.draw&&st.draw.i===+q[0]&&st.draw.k===q[1])?null:{i:+q[0],k:q[1]};aeRender(o);return}
+    a=e.target.closest('[data-sc]');if(a){var z=a.dataset.sc.split(':');st.slots[+z[0]][z[1]]=null;if(st.sel&&st.sel.i===+z[0]&&st.sel.k===z[1])st.sel=null;aeChange(o);return}
+    a=e.target.closest('[data-sx]');if(a){st.slots.splice(+a.dataset.sx,1);st.sel=null;st.draw=null;aeChange(o)}};
+  ed.onchange=function(e){var t=e.target;if(t.dataset.sp!=null){o.set(st.slots[+t.dataset.sp],t.value);aeChange(o)}};
+  ed.oninput=function(e){var t=e.target;if(t.dataset.sn!=null&&st.sel){var r=st.slots[st.sel.i][st.sel.k].slice();r[+t.dataset.sn]=+t.value||0;var q=aeClamp(r);st.slots[st.sel.i][st.sel.k]=q;var el=ov.querySelector('.sed-r.on');if(el){el.style.left=q[0]+'%';el.style.top=q[1]+'%';el.style.width=q[2]+'%';el.style.height=q[3]+'%'}if(window.__pvSend)window.__pvSend()}};
+  aeImg(o);aeRender(o)}
+function aeHtml(o,hint){var p=o.p;
+  return '<div id="'+p+'_ed" style="margin-top:12px"><button type="button" class="btn" id="'+p+'_btn" aria-expanded="false" aria-controls="'+p+'_panel">סימון אזורים על התמונה</button>'
+   +'<div id="'+p+'_panel" hidden class="sed-panel"><p id="'+p+'_off" class="hint" hidden style="margin:0">קודם מעלים תמונה (למעלה).</p>'
+   +'<div id="'+p+'_box"><p class="hint" style="margin:0 0 6px">'+hint+'</p>'
+   +'<div style="position:relative;max-width:100%;border-radius:10px;overflow:hidden;background:#eee"><img id="'+p+'_im" alt="התמונה שאליה מסמנים את האזורים" style="width:100%;display:block;pointer-events:none"><div id="'+p+'_ov" style="position:absolute;inset:0;touch-action:none;cursor:crosshair"></div></div>'
+   +'<div id="'+p+'_msg" class="hint" role="status" style="min-height:18px;margin-top:6px"></div><div id="'+p+'_num" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:6px 0"></div>'
+   +'<div id="'+p+'_list" style="display:flex;flex-direction:column;gap:6px;margin:6px 0"></div><button type="button" class="btn" id="'+p+'_add">+ הוספת אזור (גוררים על התמונה ובוחרים לאן הוא מוביל)</button></div></div></div>'}
+function sceneCard(Sc){Sc=Sc||{};AE_S.st={slots:JSON.parse(JSON.stringify(Sc.slots||[])),ar:Sc.ar||0,sel:null,draw:null};
+  return '<div class="card"><h2>החבילות כקטלוג (אזורים לחיצים בתמונה)</h2><p class="hint" style="margin:0 0 8px">במקום רשימת הכפתורים של החבילות, מוצגת תמונה שבה כל אזור הוא חבילה שאפשר ללחוץ עליה. המחיר והתיאור על התמונה נלקחים מהחבילות שהגדרתם (בלשונית "חבילות"). בלי תמונה משלכם משתמשים בתמונת "אוצרותינו" (חמש ויטרינות לפי סדר המחירים). עם תמונה משלכם מסמנים בעצמכם את האזורים, בעורך שמתחת.</p>'
    +'<label class="ck"><input type="checkbox" id="sc_on"'+(Sc.on?' checked':'')+'> הצגת החבילות כסצנת קטלוג</label>'
-   +media('sc_bg','banner','תמונת רקע אחרת (לא חובה)',Sc.bg,'image/png,image/jpeg,image/webp','אם לא תועלה, משתמשים בתמונת "אוצרותינו" שמצורפת לאתר. מיקום הוויטרינות קבוע, ולכן תמונה אחרת צריכה להיות באותה פריסה')+'</div>'}
+   +media('sc_bg','banner','תמונה משלכם (לא חובה)',Sc.bg,'image/png,image/jpeg,image/webp','אם לא תועלה, משתמשים בתמונת "אוצרותינו" שמצורפת לאתר, עם חמש הוויטרינות שלה')
+   +aeHtml(AE_S,'לכל חבילה: מוסיפים אזור, גוררים על התמונה כדי לסמן את האזור שלחיצה עליו בוחרת את החבילה, ונפתח חלון לבחירת החבילה. אפשר לסמן גם מקום למחיר ולתיאור. בלי מקום למחיר, תופיע בתחתית האזור תווית עם שם החבילה ומחירה. חבילה שאין לה אזור מופיעה ככפתור מתחת לתמונה.')+'</div>'}
+function catalogCard(Ct){Ct=Ct||{};AE_C.st={slots:JSON.parse(JSON.stringify(Ct.areas||[])),ar:Ct.ar||0,sel:null,draw:null};
+  return '<div class="card"><h2>קטלוג מוצרים מתמונה</h2><p class="hint" style="margin:0 0 8px">מעלים את הקטלוג עצמו כתמונה (עמוד או פריסה), מסמנים עליו אזורים, ולכל אזור בוחרים לאיזה מוצר או חבילה הוא מוביל. לחיצה על אזור של מוצר פותחת אותו בגדול עם בחירת כמות, ולחיצה על אזור של חבילה בוחרת את החבילה. התמונה מוצגת מעל רשימת המוצרים, ורשימת המוצרים נשארת מתחתיה.</p>'
+   +'<label class="ck"><input type="checkbox" id="ct_on"'+(Ct.on?' checked':'')+'> הצגת הקטלוג מתמונה בדף המכירה</label>'
+   +media('ct_bg','banner','תמונת הקטלוג',Ct.bg,'image/png,image/jpeg,image/webp','אפשר להעלות כמה שיותר חדה. מומלץ רוחב של 1600 פיקסלים ומעלה')
+   +aeHtml(AE_C,'מוסיפים אזור, גוררים על התמונה כדי לסמן את המוצר או החבילה, ובחלון שנפתח בוחרים לאן האזור מוביל. אפשר להזיז ולשנות גודל אחר כך, ולשנות את היעד ברשימה שמתחת לתמונה.')+'</div>'}
 function design(){var c=S.eff;
   box.innerHTML='<h1>עיצוב</h1><p class="hint" style="margin:0">כל מה שקשור למראה דף המכירה. ברירת המחדל בכל בחירה היא "כמו עד עכשיו". השינויים מוצגים בדף המכירה אחרי השמירה.</p>'
    +'<div class="dsl"><div class="dsc">'
    +'<div class="card"><h2>חוויית "אוצרותינו" בלחיצה אחת</h2><p class="hint" style="margin:0">מסמן בשבילך את הסגנון "אוצרות", את הכניסה המונפשת (אוצר שיורד מהעננים ונפתח לתמונה) ואת מסע האוצרות (שביל זהב, פס אספת אוצרות ויהלום שעף). כל אפשרות אפשר לשנות אחר כך בכרטיסים למטה. הלחיצה לא שומרת: אחריה רואים את התוצאה בתצוגה המקדימה, ושומרים בכפתור "שמירת העיצוב".</p><div class="acts"><button class="btn pri" id="otzgo" type="button">הפעלת החוויה המלאה</button><button class="btn" id="otzoff" type="button">כיבוי הכול</button></div><p class="msg" id="otzmsg" role="status"></p></div>'
    +'<div class="card"><h2>מראה כללי</h2><p class="hint" style="margin:0">הסגנון קובע גם את סדר הדף ואת הצורה של הכרטיסים והכפתורים, ובנפרד מהצבע הראשי. התמונות הקטנות הן סכמה בלבד.</p>'+pick('dst',ST_L,c.style||'',thSt)+'</div>'
    +'<div class="card"><h2>אתר "חי" (תנועה ואווירה)</h2><p class="hint" style="margin:0">לכל סוג יש תנועה משלו בכותרת, בכניסת המוצרים ובפס השמות. התנועה מתבטלת אוטומטית למי שהגדיר במכשיר "הפחת תנועה".</p>'+pick('dlk',LK_L,c.look||'',thLk)+'</div>'
-   +introCard(c.intro)+journeyCard(c.journey)+sceneCard(c.scene)
+   +introCard(c.intro)+journeyCard(c.journey)+sceneCard(c.scene)+catalogCard(c.catalog)
    +'<div class="card"><h2>צבע וגודל</h2><div class="two"><label class="f" for="t8">צבע ראשי<input id="t8" type="color" value="'+(c.color||'#15203B')+'" style="height:42px"></label>'
    +'<label class="f" for="t16">גודל כרטיסי המוצרים בדף המכירה<select id="t16"><option value=""'+(!c.prodSize?' selected':'')+'>רגיל</option><option value="sm"'+(c.prodSize==='sm'?' selected':'')+'>קטן (יותר מוצרים בשורה)</option><option value="lg"'+(c.prodSize==='lg'?' selected':'')+'>גדול</option><option value="xl"'+(c.prodSize==='xl'?' selected':'')+'>גדול מאוד (תמונה גדולה)</option></select></label></div>'
    +'<label class="ck"><input type="checkbox" id="t20"'+(c.detail?' checked':'')+'> לחיצה על מוצר פותחת אותו בגדול, עם תמונה גדולה, כל הפרטים ובחירת כמות</label></div>'
@@ -497,7 +570,7 @@ function design(){var c=S.eff;
    +'<label class="f" for="t19" style="margin-top:10px">רשימת המשפטים (משפט בכל שורה, עד 12)<textarea id="t19" style="min-height:130px" maxlength="600" placeholder="'+esc((window.AUC_WANT||[]).join('\n'))+'">'+esc((c.wantList||[]).join('\n'))+'</textarea><small>המשפטים מתחלפים בין המוצרים לפי הסדר. ריק = הרשימה הרגילה (מוצגת באפור).</small></label></div>'
    +'</div><div class="dsp"><div class="card" style="gap:8px"><div class="hd"><h2>תצוגה מקדימה</h2><div class="acts"><button class="btn" type="button" data-pvd="d" aria-pressed="true">מחשב</button><button class="btn" type="button" data-pvd="m" aria-pressed="false">נייד</button></div></div><p class="hint" style="margin:0">מתעדכנת מיד בכל שינוי, בלי לשמור. אפשר לגלול ולנסות אותה.</p><div class="pvw" id="pvw"><iframe id="pvf" title="תצוגה מקדימה של דף המכירה" src="'+PUB+S.slug+'&preview=1&pv=1"></iframe></div></div></div></div>'
    +'<div class="acts"><button class="btn pri" id="dsv" type="button">שמירת העיצוב</button><a class="btn" href="'+PUB+S.slug+(S.status==='draft'?'&preview=1':'')+'" target="_blank" rel="noopener">צפייה בדף המכירה ↗</a></div>';
-  $('dsv').onclick=function(){saveCfg({color:$('t8').value,look:rv('dlk'),prodSize:$('t16').value,detail:!!$('t20').checked,logoSz:parseInt($('t21').value,10)||100,...hdrV(),style:rv('dst'),wantMode:$('t18').value,wantList:$('t19').value.split('\n').map(function(x){return x.trim()}).filter(Boolean).slice(0,12),txt:(function(){var o={};[].forEach.call(document.querySelectorAll('[data-tx]'),function(x){o[x.dataset.tx]=x.value.trim()});o.intro=$('tx_intro').value.trim();o.foot=$('tx_foot').value.trim();return o})(),logo:$('t9').value,banner:$('t11').value,video:$('t12').value,bannerMode:$('bm').value,vidMode:$('vm').value,intro:introVals(),journey:journeyVals(),scene:sceneVals()})};
+  $('dsv').onclick=function(){saveCfg({color:$('t8').value,look:rv('dlk'),prodSize:$('t16').value,detail:!!$('t20').checked,logoSz:parseInt($('t21').value,10)||100,...hdrV(),style:rv('dst'),wantMode:$('t18').value,wantList:$('t19').value.split('\n').map(function(x){return x.trim()}).filter(Boolean).slice(0,12),txt:(function(){var o={};[].forEach.call(document.querySelectorAll('[data-tx]'),function(x){o[x.dataset.tx]=x.value.trim()});o.intro=$('tx_intro').value.trim();o.foot=$('tx_foot').value.trim();return o})(),logo:$('t9').value,banner:$('t11').value,video:$('t12').value,bannerMode:$('bm').value,vidMode:$('vm').value,intro:introVals(),journey:journeyVals(),scene:sceneVals(),catalog:catalogVals()})};
   (function(){var f=function(){if(window.__pvSend)window.__pvSend()},setck=function(i,v){var e=$(i);if(e){e.checked=v;e.dispatchEvent(new Event('change',{bubbles:true}))}},setv=function(i,v,onlyEmpty){var e=$(i);if(e&&!(onlyEmpty&&e.value.trim())){e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}},msg=function(t){$('otzmsg').textContent=t};
     $('otzgo').onclick=function(){var r=document.querySelector('input[name="dst"][value="otzrot"]');if(r){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}))}
       setck('in_on',true);setv('in_kind','both');setv('in_cut','/assets/otzrot-treasure.png',1);setv('in_logo','/assets/otzroteinu-logo.png',1);setck('in_nohead',true);setv('in_org','אמא במשמרת',1);setv('in_title','אוצרותינו',1);
@@ -506,6 +579,7 @@ function design(){var c=S.eff;
     $('otzoff').onclick=function(){setck('in_on',false);setck('jr_on',false);setck('jr_fly',false);f();msg('הכניסה והמסע כובו בתצוגה המקדימה. הסגנון לא שונה. לוחצים "שמירת העיצוב" כדי לשמור.')}})();
   wireMedia();
   pvWire();
+  aeWire(AE_S);aeWire(AE_C);
   box.addEventListener('input',function(e){var t=e.target,o=t&&t.id&&box.querySelector('[data-rv="'+t.id+'"]');if(o){var f=o.dataset.fmt;o.textContent=f==='pos'?posTxt(t.value):f==='sw'?swTxt(t.value):t.value+(o.dataset.sfx||'')}if(t&&t.id==='t22'&&$('t23'))$('t23').checked=true});
 }
 

@@ -26,10 +26,38 @@
     if (!L.length) return '';
     return '<b>' + esc(L[0]) + '</b>' + L.slice(1).map(function (x) { return '<i>' + esc(x) + '</i>' }).join('');
   }
+  /* תמונה משלכם: האזורים (cfg.scene.slots) באחוזים מהתמונה, [x, y, רוחב, גובה]. כל אזור משויך לחבילה (pid), ובלי שיוך לפי סדר המחירים */
+  var num = function (v, a, b) { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : a };
+  var prc = function (r) { return Array.isArray(r) && r.length === 4 ? [num(r[0], 0, 99), num(r[1], 0, 99), num(r[2], 1, 100), num(r[3], 1, 100)] : null };
+  var prect = function (r) { return 'left:' + r[0] + '%;top:' + r[1] + '%;width:' + r[2] + '%;height:' + r[3] + '%' };
+  function htmlCustom(P, slots, selId, open, o, bg) {
+    var used = {}, by = {}; P.forEach(function (k) { by[String(k.id)] = k });
+    slots.forEach(function (t) { if (t && t.pid != null && by[String(t.pid)]) used[String(t.pid)] = 1 });
+    var rest = P.filter(function (k) { return !used[String(k.id)] }), shown = {};
+    var h = '<div class="pks-wrap" dir="rtl"><div class="pks pks-c" style="aspect-ratio:' + num(o.ar || 2.5, .3, 6) + '"><img class="pks-bg" src="' + esc(bg) + '" alt="" decoding="async">';
+    slots.forEach(function (t, i) {
+      var hot = prc(t && t.hot); if (!hot) return;
+      var k = t.pid != null && by[String(t.pid)] ? by[String(t.pid)] : rest.shift(); if (!k) return; shown[String(k.id)] = 1;
+      var pr = prc(t.price), ds = prc(t.desc), on = selId != null && String(selId) === String(k.id), d = k.descr || auto(k);
+      h += '<div class="pks-s' + (on ? ' on' : '') + '" data-i="' + i + '" data-k="' + k.id + '">'
+        + '<button type="button" class="pks-h" style="' + prect(hot) + '" aria-pressed="' + on + '" aria-label="' + esc(k.name + ', ' + nis(k.price) + (d ? ', ' + d.replace(/\n|\|/g, ' ') : '')) + '"' + (open ? '' : ' disabled') + '></button>'
+        + '<span class="pks-ok" style="left:' + (hot[0] + hot[2] / 2) + '%;top:' + hot[1] + '%" aria-hidden="true">✓ נבחרה</span>'
+        + (ds ? '<span class="pks-d" style="' + prect(ds) + '" aria-hidden="true">' + descHtml(d) + '</span>' : '')
+        + (pr ? '<span class="pks-p" style="' + prect(pr) + '" aria-hidden="true">' + nis(k.price) + '</span>'
+          : '<span class="pks-cap" style="' + prect(hot) + '" aria-hidden="true"><b>' + esc(k.name) + '</b><i>' + nis(k.price) + '</i></span>') + '</div>';
+    });
+    h += '</div></div><p class="pks-hint">החליקו הצידה כדי לראות את כל החבילות</p>';
+    h += '<div class="pks-more">' + [{ id: null, name: o.noPkg || 'ללא חבילה', descr: 'תשלום לפי מחיר הכרטיס של כל מוצר', price: 0 }].concat(P.filter(function (k) { return !shown[String(k.id)] })).map(function (k) {
+      var on = (selId == null ? null : selId) === k.id;
+      return '<button type="button" class="pkg pks-x" aria-pressed="' + on + '" data-k="' + (k.id == null ? '' : k.id) + '"' + (open ? '' : ' disabled') + '><b>' + esc(k.name) + '</b><span>' + esc(k.descr || auto(k)) + '</span>' + (k.price ? '<span class="pr">' + nis(k.price) + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+    return h;
+  }
   function html(pkgs, selId, open, o) {
     o = o || {};
     var P = (pkgs || []).slice().sort(function (a, b) { return a.price - b.price || a.id - b.id }), main = P.slice(0, SLOTS.length), extra = P.slice(SLOTS.length);
     var bg = /^(https:\/\/|\/assets\/[\w.-]+$)/.test(o.bg || '') ? o.bg : '/assets/otz-packages.jpg';
+    if (o.slots && o.slots.length && /^(https:\/\/|\/assets\/[\w.-]+$)/.test(o.bg || '')) return htmlCustom(P, o.slots, selId, open, o, bg);
     var h = '<div class="pks-wrap" dir="rtl"><div class="pks" style="aspect-ratio:' + W + '/' + H + '"><img class="pks-bg" src="' + esc(bg) + '" alt="" decoding="async">'
       + '<div class="pks-ttl" aria-hidden="true"><span class="pks-t1">העמיסו את התיבה באוצרות!</span><span class="pks-t2"><em>' + (main.length || '') + ' חבילות</em><em>האוצרות</em><em>לבחירה</em></span></div>';
     SLOTS.forEach(function (s, i) {
@@ -58,5 +86,29 @@
     var sel = el.querySelector('.pks-s.on .pks-h'), w = el.querySelector('.pks-wrap');
     if (sel && w && w.scrollWidth > w.clientWidth + 4) { try { sel.scrollIntoView({ inline: 'center', block: 'nearest' }) } catch (e) { } }
   }
-  window.MLScene = { html: html, wire: wire };
+  /* קטלוג מוצרים מתמונה (cfg.catalog): אזורים שכל אחד מהם מוביל למוצר (חלון פרטים עם בחירת כמות) או לחבילה (בחירת החבילה) */
+  function catalog(C, products, pkgs, qty, selPkg, open) {
+    if (!C || !C.areas || !C.areas.length || !/^(https:\/\/|\/assets\/[\w.-]+$)/.test(C.bg || '')) return '';
+    var h = '<div class="pks-wrap" dir="rtl"><div class="pks pks-c cat" style="aspect-ratio:' + num(C.ar || 1.4, .3, 6) + '"><img class="pks-bg" src="' + esc(C.bg) + '" alt="" decoding="async">';
+    C.areas.forEach(function (t) {
+      var hot = prc(t && t.hot), it; if (!hot) return;
+      it = (t.t === 'p' ? products : pkgs || []).filter(function (x) { return String(x.id) === String(t.id) })[0]; if (!it) return;
+      var q = t.t === 'p' ? (qty && qty[it.id]) || 0 : 0, on = t.t === 'k' && selPkg != null && String(selPkg) === String(it.id);
+      h += '<div class="pks-s cat-s' + (on ? ' on' : '') + '" data-t="' + t.t + '" data-id="' + it.id + '">'
+        + '<button type="button" class="pks-h" style="' + prect(hot) + '" aria-pressed="' + (t.t === 'k' ? on : 'false') + '" aria-label="' + esc((t.t === 'p' ? (it.num != null ? 'מוצר ' + it.num + ': ' : '') : '') + it.name + ', ' + nis(it.price) + (t.t === 'p' ? ', לפרטים ובחירת כמות' : '')) + '"' + (t.t === 'k' && !open ? ' disabled' : '') + '></button>'
+        + '<span class="pks-ok" style="left:' + (hot[0] + hot[2] / 2) + '%;top:' + hot[1] + '%" aria-hidden="true">✓ נבחרה</span>'
+        + (t.t === 'p' ? '<span class="cat-q" style="left:' + (hot[0] + hot[2]) + '%;top:' + hot[1] + '%"' + (q ? '' : ' hidden') + ' aria-hidden="true">' + q + '</span>' : '') + '</div>';
+    });
+    return h + '</div></div><p class="pks-hint">החליקו הצידה כדי לראות את כל הקטלוג. לחיצה על מוצר פותחת אותו, ואפשר לבחור כמות.</p>';
+  }
+  function catSync(el, qty, selPkg) {
+    [].forEach.call(el.querySelectorAll('.cat-s'), function (s) {
+      if (s.dataset.t === 'p') { var q = (qty && qty[s.dataset.id]) || 0, b = s.querySelector('.cat-q'); if (b) { b.textContent = q; b.hidden = !q } }
+      else { var on = selPkg != null && String(selPkg) === s.dataset.id; s.classList.toggle('on', on); var h = s.querySelector('.pks-h'); if (h) h.setAttribute('aria-pressed', String(on)) }
+    });
+  }
+  function catWire(el, onPick) {
+    el.onclick = function (e) { var b = e.target.closest('.pks-h'), s = b && b.closest('.cat-s'); if (!s || b.disabled) return; onPick(s.dataset.t, s.dataset.id, b) };
+  }
+  window.MLScene = { html: html, wire: wire, catalog: catalog, catSync: catSync, catWire: catWire };
 })();
