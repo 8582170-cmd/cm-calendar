@@ -459,6 +459,7 @@ function journeyCard(J){J=J||{};var d=function(v){return v===false?'':' checked'
 function design(){var c=S.eff;
   box.innerHTML='<h1>עיצוב</h1><p class="hint" style="margin:0">כל מה שקשור למראה דף המכירה. ברירת המחדל בכל בחירה היא "כמו עד עכשיו". השינויים מוצגים בדף המכירה אחרי השמירה.</p>'
    +'<div class="dsl"><div class="dsc">'
+   +'<div class="card"><h2>חוויית "אוצרותינו" בלחיצה אחת</h2><p class="hint" style="margin:0">מסמן בשבילך את הסגנון "אוצרות", את הכניסה המונפשת (אוצר שיורד מהעננים ונפתח לתמונה) ואת כל אפשרויות מסע האוצרות. כל אפשרות אפשר לשנות אחר כך בכרטיסים למטה. הלחיצה לא שומרת: אחריה רואים את התוצאה בתצוגה המקדימה, ושומרים בכפתור "שמירת העיצוב".</p><div class="acts"><button class="btn pri" id="otzgo" type="button">הפעלת החוויה המלאה</button><button class="btn" id="otzoff" type="button">כיבוי הכול</button></div><p class="msg" id="otzmsg" role="status"></p></div>'
    +'<div class="card"><h2>מראה כללי</h2><p class="hint" style="margin:0">הסגנון קובע גם את סדר הדף ואת הצורה של הכרטיסים והכפתורים, ובנפרד מהצבע הראשי. התמונות הקטנות הן סכמה בלבד.</p>'+pick('dst',ST_L,c.style||'',thSt)+'</div>'
    +'<div class="card"><h2>אתר "חי" (תנועה ואווירה)</h2><p class="hint" style="margin:0">לכל סוג יש תנועה משלו בכותרת, בכניסת המוצרים ובפס השמות. התנועה מתבטלת אוטומטית למי שהגדיר במכשיר "הפחת תנועה".</p>'+pick('dlk',LK_L,c.look||'',thLk)+'</div>'
    +introCard(c.intro)+journeyCard(c.journey)
@@ -482,6 +483,12 @@ function design(){var c=S.eff;
    +'</div><div class="dsp"><div class="card" style="gap:8px"><div class="hd"><h2>תצוגה מקדימה</h2><div class="acts"><button class="btn" type="button" data-pvd="d" aria-pressed="true">מחשב</button><button class="btn" type="button" data-pvd="m" aria-pressed="false">נייד</button></div></div><p class="hint" style="margin:0">מתעדכנת מיד בכל שינוי, בלי לשמור. אפשר לגלול ולנסות אותה.</p><div class="pvw" id="pvw"><iframe id="pvf" title="תצוגה מקדימה של דף המכירה" src="'+PUB+S.slug+'&preview=1&pv=1"></iframe></div></div></div></div>'
    +'<div class="acts"><button class="btn pri" id="dsv" type="button">שמירת העיצוב</button><a class="btn" href="'+PUB+S.slug+(S.status==='draft'?'&preview=1':'')+'" target="_blank" rel="noopener">צפייה בדף המכירה ↗</a></div>';
   $('dsv').onclick=function(){saveCfg({color:$('t8').value,look:rv('dlk'),prodSize:$('t16').value,style:rv('dst'),wantMode:$('t18').value,wantList:$('t19').value.split('\n').map(function(x){return x.trim()}).filter(Boolean).slice(0,12),txt:(function(){var o={};[].forEach.call(document.querySelectorAll('[data-tx]'),function(x){o[x.dataset.tx]=x.value.trim()});o.intro=$('tx_intro').value.trim();o.foot=$('tx_foot').value.trim();return o})(),logo:$('t9').value,banner:$('t11').value,video:$('t12').value,bannerMode:$('bm').value,vidMode:$('vm').value,intro:introVals(),journey:journeyVals()})};
+  (function(){var f=function(){if(window.__pvSend)window.__pvSend()},setck=function(i,v){var e=$(i);if(e){e.checked=v;e.dispatchEvent(new Event('change',{bubbles:true}))}},setv=function(i,v,onlyEmpty){var e=$(i);if(e&&!(onlyEmpty&&e.value.trim())){e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}},msg=function(t){$('otzmsg').textContent=t};
+    $('otzgo').onclick=function(){var r=document.querySelector('input[name="dst"][value="otzrot"]');if(r){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}))}
+      setck('in_on',true);setv('in_kind','both');setv('in_org','אמא במשמרת',1);setv('in_title','אוצרותינו',1);
+      setck('jr_on',true);setck('jr_path',true);setck('jr_doors',true);setck('jr_prog',true);setck('jr_fly',true);if(!($('jr_ch').value.trim())&&!(parseInt($('jr_auto').value,10)>0))setv('jr_auto','4');
+      f();msg('הופעל בתצוגה המקדימה. כדי שהאוצר היורד ייראה כמו בתמונה, מעלים את הקובץ בשדה "האוצר היורד" בכרטיס "כניסה מונפשת". כשמרוצים, לוחצים "שמירת העיצוב".')};
+    $('otzoff').onclick=function(){setck('in_on',false);setck('jr_on',false);setck('jr_fly',false);f();msg('הכניסה והמסע כובו בתצוגה המקדימה. הסגנון לא שונה. לוחצים "שמירת העיצוב" כדי לשמור.')}})();
   wireMedia();
   pvWire();
 }
