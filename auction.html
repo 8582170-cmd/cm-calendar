@@ -162,7 +162,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/orgpages.js?v=3"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
-<script src="/assets/live.js?v=19"></script><script src="/assets/cine.js?v=5"></script>
+<script src="/assets/live.js?v=19"></script><script src="/assets/cine.js?v=6"></script>
 <script src="/assets/live3.js?v=1"></script>
 <script src="/assets/pkgscene.js?v=12"></script>
 <script src="/assets/intro-treasure.js?v=21"></script>
@@ -420,8 +420,8 @@ function buyView(){
     var m=$('cnmenu');}
   function cineInit(c){var k=cnK();if(!k||!(k.on||k.prods)||!window.MLCine)return;
     if(cnI()&&$('cnintro'))MLCine.intro($('cnintro'),k,{title:c.title,logo:c.logo});
-    var menu=[];if((S.pkgs||[]).length&&$('cnpk'))menu.push({id:'cnpk',t:X('pkgs')});if($('cnprods'))menu.push({id:'cnprods',t:X('prods')});
-    cnExtra(c,k);MLCine.top(k,{title:c.title,logo:c.logo,menu:menu,box:!!$('cartfab'),onBox:function(){cartOpen(true)}});
+    cnExtra(c,k);var menu=[];if((S.pkgs||[]).length&&$('cnpk'))menu.push({id:'cnpk',t:X('pkgs')});if($('cnprods'))menu.push({id:'cnprods',t:X('prods')});if($('cnpot'))menu.push({id:'cnpot',t:'חצי קופה'});if($('cndon'))menu.push({id:'cndon',t:'תרומה'});if($('cncen'))menu.push({id:'cncen',t:'מוקדי המכירה'});if(c.terms)menu.push({href:'?s='+SLUG+'&view=terms',t:'תקנון'});
+    MLCine.top(k,{title:c.title,logo:c.logo,menu:menu,box:!!$('cartfab'),onBox:function(){cartOpen(true)}});
     var r=S.open?AuctionPrice.price(S.products,pkg,items()):null;MLCine.count(r&&!r.error?r.count:0)}
   /* כניסה עם מנעול (cfg.lockIn): מסך מלא, לחיצה על המנעול פותחת אותו ומגלה ספירה לאחור וסכום שנצבר. פעם אחת למבקר, עם דילוג */
   function lockIntro(c){var L=c.lockIn;if(!L||!L.on||EMB||(c.intro&&c.intro.on)||(c.cine&&c.cine.on))return;var forced=Q.get('lock')==='1';if(!forced&&(Q.get('preview')||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)))return;
