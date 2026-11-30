@@ -615,6 +615,7 @@ function bnV(){return $('bf_on')?$('bf_on').checked:null}
 function fwV(){return $('fw_on')?$('fw_on').checked:null}
 function cartCard(c){return '<div class="card"><h2>סל צף ומסך מלא</h2>'
    +'<label class="ck"><input type="checkbox" id="cb_on"'+(c.cartBtn?' checked':'')+'> כפתור צף "התיבה שלי" עם מספר הכרטיסים. לחיצה פותחת מגירה עם המוצרים שנבחרו, הכמויות והסכום, ואפשר להוסיף ולהוריד משם ולעבור לתשלום. כשהסל פעיל, חלון הסיכום והתשלום מוסתר ונפתח רק אחרי לחיצה על "לתשלום" במגירה</label>'
+   +'<label class="ck"><input type="checkbox" id="t26"'+(c.noHead?' checked':'')+'> להסתיר לגמרי את שורת הכותרת בראש הדף (הלוגו ושם המכירה). עובד גם בלי כניסה מונפשת. אם הוגדר מספר טלפון לרכישה, כרטיס הטלפון נשאר. שם המכירה נשאר לקוראי מסך</label>'
    +'<label class="ck"><input type="checkbox" id="fw_on"'+(c.fullW?' checked':'')+'> דף המוצרים ברוחב מלא: כל רוחב המסך, מוצרים גדולים יותר, והסיכום לא יושב בצד אלא מתחת</label>'
    +'<label class="ck"><input type="checkbox" id="bf_on"'+(c.bnFull?' checked':'')+'> תמונת הבאנר בראש הדף ממלאת את כל המסך</label>'
    +'<p class="hint" style="margin:6px 0 0">מוצר במסך מלא: בלשונית "מוצרים", בעמודה "תצוגה בדף", בוחרים "מסך מלא". עמוד קטלוג במסך מלא: בכרטיס "קטלוג", ליד העמוד, מסמנים "מסך מלא".</p></div>'}
@@ -634,7 +635,6 @@ function design(){var c=S.eff;
    +'<label class="ck"><input type="checkbox" id="t23"'+(c.logoPos!=null?' checked':'')+'> להשתמש במיקום לפי אמצע העמוד (כבוי: הלוגו נשאר במקומו הרגיל בקצה השורה). הזזת המחוון מפעילה את זה אוטומטית</label>'
    +'<div class="two" style="margin-top:8px"><label class="f" for="t24">תנועה ימינה ושמאלה כל הזמן, עד כמה <b data-rv="t24" data-fmt="sw">'+swTxt(c.logoSway||0)+'</b><input id="t24" type="range" min="0" max="40" step="1" dir="ltr" value="'+(c.logoSway||0)+'"></label>'
    +'<label class="f" for="t25">מהירות התנועה, שניות לכל מחזור <b data-rv="t25" data-sfx=" שנ׳">'+(c.logoSwayT||6)+' שנ׳</b><input id="t25" type="range" min="2" max="20" step="1" dir="ltr" value="'+(c.logoSwayT||6)+'"></label></div>'
-   +'<label class="ck"><input type="checkbox" id="t26"'+(c.noHead?' checked':'')+'> להסתיר לגמרי את שורת הכותרת בראש הדף (הלוגו ושם המכירה). אם הוגדר מספר טלפון לרכישה, כרטיס הטלפון נשאר. שם המכירה נשאר לקוראי מסך</label>'
    +'<label class="ck"><input type="checkbox" id="t28"'+(c.imgFit==='fill'?' checked':'')+'> תמונות המוצרים ממלאות את כל חלון המוצר בכל המוצרים (התמונה מוגדלת וחלקים מהקצוות עלולים להיחתך). אפשר גם לבחור לכל מוצר בנפרד בלשונית "מוצרים"</label>'
    +'<label class="ck"><input type="checkbox" id="t29"'+(c.descHide?' checked':'')+'> לא להציג את התיאור ואת "בחסות" בכרטיסי המוצרים. הם יוצגו רק בעמידה עם העכבר על המוצר ובפתיחת המוצר (חלון הפרטים)</label>'
    +'<label class="ck"><input type="checkbox" id="t30"'+(c.noShelf?' checked':'')+'> להסתיר את "המדף" שמתחת לתמונת כל מוצר ואת קו הברק שעובר על התמונה בעמידה עם העכבר (בסגנון "אוצרות")</label>'
