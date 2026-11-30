@@ -314,3 +314,17 @@ html.cnp .cn-grid .prod .im:hover img{transform:scale(1.04)}
 /* כל הטקסט באתר בגופני הקטלוג: אינשטיין לטקסט, שחרית לכותרות הגדולות. בלי מודגש מלאכותי (לגופנים אין משקל מודגש) */
 html.cn,html.cn *,html.cn *::before,html.cn *::after,html.cn button,html.cn input,html.cn select,html.cn textarea{font-family:"ML Einstein","FbEinstein","Rubik","Arial Hebrew",sans-serif!important;font-weight:400!important}
 html.cn .cn-reveal-t,html.cn .cnx h2,html.cn .cn-hh h3,html.cn .cn-top .cn-brand,html.cn .cn-band .h,html.cn .cn-band .s,html.cn .cn-title h1.tx,html.cn .pkc-c h3{font-family:"ML Shaharit","ML Einstein","Lia Shaharit",serif!important}
+
+/* חצי הקופה והגרלת המאה: טקסט גדול פי שניים ויותר, והתמונה מצטמצמת כדי לפנות מקום */
+html.cnp .cnx.pot:has(.cxp)>.cxp,html.cnp .cnx.hundred:has(.cxp)>.cxp{flex:0 0 50%;width:50%}
+html.cnp .cnx.pot:has(.cxp)>.cxt,html.cnp .cnx.hundred:has(.cxp)>.cxt{padding:clamp(20px,3vw,56px) clamp(20px,3vw,52px)}
+html.cnp .cnx.pot:has(.cxp)>.cxt h2,html.cnp .cnx.hundred:has(.cxp)>.cxt h2{font-size:clamp(46px,6.6vw,112px);line-height:1;margin:0 0 .3em}
+html.cnp .cnx.pot:has(.cxp)>.cxt p,html.cnp .cnx.hundred:has(.cxp)>.cxt p{font-size:clamp(24px,2.5vw,42px);line-height:1.5}
+html.cnp .cnx.pot:has(.cxp)>.cxt .lead,html.cnp .cnx.hundred:has(.cxp)>.cxt .lead{font-size:clamp(28px,2.9vw,48px)}
+html.cnp .cnx.pot:has(.cxp)>.cxt .cxamt b{font-size:clamp(64px,7vw,120px)}
+html.cnp .cnx.pot:has(.cxp)>.cxt .cxamt small{font-size:clamp(22px,2.2vw,36px)}
+html.cnp .cnx.pot:has(.cxp)>.cxt .cxcd span{min-width:clamp(78px,7vw,120px);padding:10px 12px;font-size:clamp(18px,1.7vw,28px)}
+html.cnp .cnx.pot:has(.cxp)>.cxt .cxcd b{font-size:clamp(44px,4.6vw,76px)}
+html.cnp .cnx.pot:has(.cxp)>.cxt .cxn,html.cnp .cnx.hundred:has(.cxp)>.cxt .cxn{font-size:clamp(20px,1.8vw,30px)!important}
+@media(max-width:860px){html.cnp .cnx.pot:has(.cxp)>.cxp,html.cnp .cnx.hundred:has(.cxp)>.cxp{flex:none;width:100%}html.cnp .cnx.pot:has(.cxp)>.cxt h2,html.cnp .cnx.hundred:has(.cxp)>.cxt h2{font-size:clamp(40px,11vw,64px)}html.cnp .cnx.pot:has(.cxp)>.cxt p,html.cnp .cnx.hundred:has(.cxp)>.cxt p{font-size:clamp(20px,5vw,28px)}}
+html.cnp .cnx.pot:has(.cxp)>.cxp{flex:0 0 56%;width:56%}
