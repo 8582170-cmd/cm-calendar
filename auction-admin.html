@@ -639,7 +639,7 @@ function cineCard(K){K=K||{};var A='image/png,image/jpeg,image/webp';
    +'<div class="two"><label class="f" for="cx_dt">כותרת תרומה<input id="cx_dt" maxlength="40" value="'+esc(K.donT||'')+'" placeholder="תרומה ישירה"></label><label class="f" for="cx_du">קישור לתרומה (https)<input id="cx_du" dir="ltr" value="'+esc(K.donUrl||'')+'"></label></div>'
    +'<label class="f" for="cx_dx">טקסט התרומה<input id="cx_dx" maxlength="220" value="'+esc(K.donTxt||'')+'"></label>'
    +'<label class="f" for="cx_nt">כותרת המוקדים<input id="cx_nt" maxlength="40" value="'+esc(K.centersT||'')+'" placeholder="מוקדי המכירה"></label>'
-   +'<label class="f" for="cx_n">מוקדי מכירה, שורה לכל מוקד בצורה: שם | כתובת | טלפון<textarea id="cx_n" maxlength="1800" style="min-height:90px">'+esc(K.centers||'')+'</textarea></label>'
+   +'<label class="f" for="cx_n">מוקדי מכירה, שורה לכל מוקד בצורה: שם | כתובת | טלפון<textarea id="cx_n" maxlength="4500" style="min-height:90px">'+esc(K.centers||'')+'</textarea></label>'
    +'</div>'}
 function tbV(){if(!$('tb_on'))return null;return {on:$('tb_on').checked,per:parseInt($('tb_per').value,10)||5,add:parseInt($('tb_add').value,10)||1,max:parseInt($('tb_max').value,10)||0,tiers:$('tb_tiers').value}}
 function tbCard(c){var t=c.tb||{};return '<div class="card"><h2>כרטיסי בונוס</h2>'
