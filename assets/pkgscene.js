@@ -96,7 +96,7 @@
     PG.forEach(function (g, pi) {
       if (!okU(g.bg)) return;
       if (!spOpen && g.join && PG[pi + 1] && okU(PG[pi + 1].bg)) { h += '<div class="cat-sp' + (C.side ? ' sd' : '') + '">'; spOpen = 1 } else if (spOpen === 1) spOpen = 2;
-      h += '<div class="pks-wrap cat-pg" data-n="' + (pi + 1) + '" dir="rtl" role="group" aria-label="עמוד ' + (pi + 1) + ' מתוך ' + N + '"><div class="pks pks-c cat" style="aspect-ratio:' + num(g.ar || 1.4, .3, 6) + '"><img class="pks-bg" src="' + esc(g.bg) + '" alt="עמוד ' + (pi + 1) + ' בקטלוג"' + (pi ? ' loading="lazy"' : '') + ' decoding="async">';
+      h += '<div class="pks-wrap cat-pg' + (g.full ? ' scr' : '') + '" data-n="' + (pi + 1) + '" dir="rtl" role="group" aria-label="עמוד ' + (pi + 1) + ' מתוך ' + N + '"><div class="pks pks-c cat" style="aspect-ratio:' + num(g.ar || 1.4, .3, 6) + ';--ar:' + num(g.ar || 1.4, .3, 6) + '"><img class="pks-bg" src="' + esc(g.bg) + '" alt="עמוד ' + (pi + 1) + ' בקטלוג"' + (pi ? ' loading="lazy"' : '') + ' decoding="async">';
       (inert ? [] : (g.areas || [])).forEach(function (t) {
         var hot = prc(t && t.hot), it; if (!hot) return;
         if (t.t === 'b') { var bi = (products || []).filter(function (x) { return String(x.id) === String(t.id) })[0]; if (bi) h += '<div class="cat-bn" role="img" aria-label="' + esc('בונוס מתנה: ' + bi.name + ' (לא לרכישה)') + '" style="' + prect(hot) + '"><span>מתנה</span></div>'; return; }

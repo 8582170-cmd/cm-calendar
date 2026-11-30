@@ -343,3 +343,43 @@ section.prods.pbh::before{background:linear-gradient(rgba(255,252,246,.42),rgba(
 .qtoast.rm{background:#5a4a4a}
 .tkph{display:none}
 @media print{html.prt body *{visibility:hidden!important}html.prt .done,html.prt .done *{visibility:visible!important}html.prt .done .np{display:none!important}html.prt .done{position:absolute!important;inset:0 0 auto 0;width:auto!important;max-width:none!important;margin:0!important;padding:24px!important;background:#fff!important;box-shadow:none!important;border:0!important;color:#000!important}html.prt .tkph{display:flex!important;justify-content:space-between;align-items:baseline;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:14px;font-size:18px}html.prt .done table{width:100%;border-collapse:collapse}html.prt .done td{border-bottom:1px solid #999;padding:6px 8px}html.prt .done td.s{direction:ltr;text-align:left}}
+
+/* מסך מלא: מוצר, עמוד קטלוג ותמונת באנר */
+.prod.screen{grid-column:1/-1;min-height:calc(100svh - 24px);flex-direction:column}.prod.screen .im{flex:1 1 auto;height:auto;min-height:58svh}.prod.screen .im img{object-fit:cover}.prod.screen .bd{padding:22px 26px}.prod.screen .nm{font-size:28px}
+@container (max-width:520px){.prod.screen{grid-column:auto}}
+.herow.hfs{margin:0;padding:0;max-width:none}.herow.hfs img.hero{display:block;width:100%;height:calc(100svh - 8px);max-height:none;object-fit:cover;border-radius:0}
+html:has(.cat-pg.scr){overflow-x:clip}
+.cat-pg.scr{min-height:100svh;width:100vw;max-width:100vw;margin-inline:calc(50% - 50vw);box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#1b1713;border-radius:0;box-shadow:none;overflow:hidden;scroll-snap-align:start}
+.cat-pg.scr .pks{width:min(100%,calc(100svh*var(--ar,1.4)))!important}
+/* סל צף */
+.cfab{position:fixed;inset-inline-end:80px;bottom:16px;z-index:1200;display:flex;align-items:center;gap:8px;height:50px;padding:0 18px;border:0;border-radius:999px;background:var(--navy,#15203B);color:#fff;font:700 15px/1 Heebo,Arial,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.cfab b{min-width:24px;height:24px;border-radius:12px;background:#fff;color:#15203B;display:inline-flex;align-items:center;justify-content:center;font-size:13px;padding:0 6px}
+.cfab.has b{background:var(--gold2,#EBD59F)}.cfab:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px var(--navy,#15203B)}
+.cov{position:fixed;inset:0;z-index:1290;background:rgba(10,12,20,.5);opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}.cov.on{opacity:1;visibility:visible;transition:opacity .25s}
+.cdr{position:fixed;top:0;bottom:0;inset-inline-start:0;z-index:1300;width:min(420px,92vw);background:#fff;display:flex;flex-direction:column;transform:translateX(-102%);visibility:hidden;transition:transform .3s,visibility 0s .3s;box-shadow:0 0 40px rgba(0,0,0,.3);direction:rtl}
+.cdr.on{transform:none;visibility:visible;transition:transform .3s}
+.cdh{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid #E4E7EF}.cdh h2{margin:0;font-size:22px}.cdx{width:40px;height:40px;border:1px solid #CBD1DE;border-radius:10px;background:#fff;font-size:18px;cursor:pointer}
+.cdb2{flex:1;overflow:auto;padding:8px 18px}.cdl{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #EEF0F4}.cdl small{display:block;color:#667}
+.cdq{display:flex;align-items:center;gap:8px}.cdq button{width:34px;height:34px;border:1px solid #CBD1DE;border-radius:8px;background:#fff;font-size:18px;cursor:pointer}.cdq span{min-width:22px;text-align:center;font-weight:700}.cde{color:#667}
+.cdf{padding:14px 18px;border-top:1px solid #E4E7EF;display:flex;flex-direction:column;gap:10px}.cdt2{display:flex;justify-content:space-between;align-items:baseline;font-size:17px}.cdt2 b{font-size:24px}.cdgo{width:100%}
+html.cdlock{overflow:hidden}
+@media(prefers-reduced-motion:reduce){.cov,.cdr{transition:none}}
+@media print{.cfab,.cov,.cdr,.lkin{display:none!important}}
+/* כניסה עם מנעול */
+html.lklock{overflow:hidden}
+.lkin{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;background:linear-gradient(rgba(20,16,10,.55),rgba(20,16,10,.7)),var(--lkbg,radial-gradient(circle at 50% 35%,#4a3a22,#14100a)) center/cover no-repeat;transition:opacity .5s}
+.lkin.out{opacity:0;pointer-events:none}
+.lk-in{display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px;max-width:640px}
+.lk-t{margin:0;font:700 clamp(24px,5vw,40px)/1.2 "Frank Ruhl Libre",Heebo,serif;text-shadow:0 2px 16px rgba(0,0,0,.5)}.lk-s{margin:0;font-size:18px;opacity:.9}
+.lk-btn{border:0;background:none;cursor:pointer;width:clamp(150px,34vw,230px);padding:0;filter:drop-shadow(0 14px 28px rgba(0,0,0,.5));animation:lkfl 3s ease-in-out infinite}
+.lk-btn:focus-visible{outline:4px solid #fff;outline-offset:8px;border-radius:24px}.lk-btn svg{width:100%;height:auto;display:block}
+.lk-sh{transform-origin:118px 84px;transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+.lkin.open .lk-sh{transform:translateY(-22px) rotate(-26deg)}.lkin.open .lk-btn{animation:none;transition:transform .5s,opacity .5s}
+.lkin.rv .lk-btn,.lkin.rv .lk-t,.lkin.rv .lk-s{display:none}
+@keyframes lkfl{50%{transform:translateY(-8px)}}
+.lk-rv{display:flex;flex-direction:column;align-items:center;gap:14px}.lk-ok{font:700 clamp(26px,6vw,44px)/1.1 "Frank Ruhl Libre",serif;color:var(--gold2,#EBD59F)}
+.lk-cdt,.lk-pt{opacity:.9;font-size:16px}.lk-cd{display:flex;gap:10px;direction:rtl}.lk-cd span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:10px 14px;min-width:68px;display:flex;flex-direction:column;font-size:13px}.lk-cd b{font-size:30px;line-height:1.1}
+.lk-pn{font:700 clamp(36px,9vw,64px)/1 Heebo,sans-serif}
+.lk-go{margin-top:6px;padding:0 28px;width:auto}
+.lkin:focus{outline:none}.lk-skip{position:absolute;top:22px;inset-inline-end:22px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:10px 18px;font:600 15px Heebo,Arial,sans-serif;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.lk-btn{animation:none}.lk-sh,.lkin{transition:none}}
