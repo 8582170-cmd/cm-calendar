@@ -353,7 +353,7 @@ const mkProduct = (x, i) => {
   if (!clean(x.name, 120)) return { error: 'חסר שם מוצר' };
   const cf = x.cfg || {};
   return { num, name: clean(x.name, 120), descr: clean(x.descr, 600) || null, price: Math.max(0, r2(+x.price || 0)), draws: Math.max(1, Math.min(100, Math.floor(+x.draws || 1))), img: /^https:\/\//.test(x.img || '') ? String(x.img).slice(0, 400) : null,
-    cfg: { maxPer: Math.max(0, Math.floor(+cf.maxPer || 0)), repeatWin: !!cf.repeatWin, reserves: Math.max(0, Math.min(20, Math.floor(+cf.reserves || 0))), sponsor: clean(cf.sponsor, 120), size: ['wide', 'full'].includes(cf.size) ? cf.size : '', hl: !!cf.hl, fit: cf.fit === 'fill' || cf.fit === true ? 'fill' : '', tag: clean(cf.tag, 30), want: clean(cf.want, 40), y: cf.y || '' }, sort: i, active: x.active !== false };
+    cfg: { maxPer: Math.max(0, Math.floor(+cf.maxPer || 0)), repeatWin: !!cf.repeatWin, reserves: Math.max(0, Math.min(20, Math.floor(+cf.reserves || 0))), sponsor: clean(cf.sponsor, 600), size: ['wide', 'full'].includes(cf.size) ? cf.size : '', hl: !!cf.hl, fit: cf.fit === 'fill' || cf.fit === true ? 'fill' : '', tag: clean(cf.tag, 30), want: clean(cf.want, 40), y: cf.y || '' }, sort: i, active: x.active !== false };
 };
 /* בונוס מתנה לחבילה: auto = כל הרשימה ניתנת אוטומטית, choose = הרוכש בוחר אחד מהרשימה */
 const mkBonus = (mode, items) => { const L = (Array.isArray(items) ? items : String(items || '').split('\n')).map(v => clean(v, 60)).filter(Boolean).slice(0, 12); return L.length && ['auto', 'choose'].includes(mode) ? { mode, items: L } : null; };
