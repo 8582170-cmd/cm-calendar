@@ -472,13 +472,13 @@ var CT={pages:[],cur:0};
 AE_C.bgv=function(){var g=CT.pages[CT.cur];return g?g.bg:''};
 function ctSync(){var g=CT.pages[CT.cur];if(g){g.areas=AE_C.st.slots;if(AE_C.st.ar)g.ar=AE_C.st.ar}}
 function ctPick(n,nosync){if(!nosync)ctSync();CT.cur=Math.max(0,Math.min(CT.pages.length-1,n));var g=CT.pages[CT.cur],st=AE_C.st;st.slots=g?g.areas:[];st.ar=g?g.ar:0;st.sel=null;st.draw=null;aeImg(AE_C);aeRender(AE_C);ctRender()}
-function catalogVals(){ctSync();return {on:!!($('ct_on')&&$('ct_on').checked),pages:CT.pages.map(function(g){return {bg:g.bg,ar:g.ar||1.4,areas:(g.areas||[]).filter(AE_C.ok)}})}}
+function catalogVals(){ctSync();return {on:!!($('ct_on')&&$('ct_on').checked),pages:CT.pages.map(function(g){return {bg:g.bg,ar:g.ar||1.4,join:!!g.join,areas:(g.areas||[]).filter(AE_C.ok)}})}}
 function ctRender(){var L=$('ct_pages');if(!L)return;var n=CT.pages.length;
   var linked={};CT.pages.forEach(function(g){(g.areas||[]).forEach(function(t){if(t.t==='p'&&t.id!=null)linked[t.id]=1})});
   var P=S.products||[],free=P.filter(function(p){return !linked[p.id]});
   L.innerHTML=(n?'<div class="hint" style="margin:0 0 6px">'+n+' עמודים. '+(P.length?(P.length-free.length)+' מתוך '+P.length+' מוצרים קושרו לאזור.':'')+'</div>'
     +'<div class="ct-list" style="max-height:340px;overflow:auto;display:flex;flex-direction:column;gap:4px;border:1px solid #EEF0F4;border-radius:10px;padding:6px">'+CT.pages.map(function(g,i){return '<div class="sed-row" style="'+(i===CT.cur?'outline:2px solid var(--gold)':'')+'"><img src="'+esc(g.bg)+'" alt="" loading="lazy" style="width:38px;height:50px;object-fit:cover;border-radius:4px;background:#eee"><b>עמוד '+(i+1)+'</b><span class="hint">'+(g.areas||[]).length+' אזורים</span>'
-      +'<button type="button" class="btn" data-pe="'+i+'" style="height:34px;padding:0 10px">עריכת אזורים</button><button type="button" class="btn" data-pu="'+i+'" aria-label="הזזה למעלה" style="height:34px;padding:0 10px"'+(i?'':' disabled')+'>↑</button><button type="button" class="btn" data-pd="'+i+'" aria-label="הזזה למטה" style="height:34px;padding:0 10px"'+(i<n-1?'':' disabled')+'>↓</button><button type="button" class="btn" data-px="'+i+'" style="height:34px;padding:0 10px">מחיקת העמוד</button></div>'}).join('')+'</div>'
+      +'<button type="button" class="btn" data-pe="'+i+'" style="height:34px;padding:0 10px">עריכת אזורים</button><button type="button" class="btn" data-pu="'+i+'" aria-label="הזזה למעלה" style="height:34px;padding:0 10px"'+(i?'':' disabled')+'>↑</button><button type="button" class="btn" data-pd="'+i+'" aria-label="הזזה למטה" style="height:34px;padding:0 10px"'+(i<n-1?'':' disabled')+'>↓</button><button type="button" class="btn" data-px="'+i+'" style="height:34px;padding:0 10px">מחיקת העמוד</button><label class="ck" style="font-size:13px;white-space:nowrap"><input type="checkbox" data-pj="'+i+'"'+(g.join&&i<n-1?' checked':'')+(i<n-1?'':' disabled')+'> חיבור לעמוד '+(i+2)+' (זה ליד זה)</label></div>'}).join('')+'</div>'
     +(P.length&&free.length&&free.length<P.length?'<details style="margin-top:6px"><summary>'+free.length+' מוצרים בלי אזור (מספרים)</summary><p class="mono" style="direction:rtl;margin:6px 0 0">'+free.map(function(p){return p.num}).join(', ')+'</p></details>':''):'<p class="hint" style="margin:0">עדיין לא הועלו עמודים.</p>');
   var t=$('cte_title');if(t)t.textContent=n?'עורכים עכשיו: עמוד '+(CT.cur+1)+' מתוך '+n:'';
   var pn=$('cte_pager');if(pn){pn.hidden=n<2;}}
@@ -517,6 +517,7 @@ function ctWire(){var L=$('ct_pages');if(!L)return;var up=$('ct_files');
     ctSync();
     if(d.pu!=null||d.pd!=null){var i=+(d.pu!=null?d.pu:d.pd),j=d.pu!=null?i-1:i+1;if(j<0||j>=CT.pages.length)return;var t=CT.pages[i];CT.pages[i]=CT.pages[j];CT.pages[j]=t;ctPick(CT.cur===i?j:CT.cur===j?i:CT.cur,true);if(window.__pvSend)window.__pvSend();return}
     if(d.px!=null){var k=+d.px;if(!confirm('למחוק את עמוד '+(k+1)+' ואת האזורים שסומנו בו?'))return;CT.pages.splice(k,1);ctPick(Math.max(0,Math.min(CT.cur>k?CT.cur-1:CT.cur,CT.pages.length-1)),true);if(window.__pvSend)window.__pvSend()}};
+  L.onchange=function(e){var c=e.target;if(c.dataset&&c.dataset.pj!=null){ctSync();var g=CT.pages[+c.dataset.pj];if(g){g.join=c.checked;ctRender();if(window.__pvSend)window.__pvSend()}}};
   var pv=$('cte_prev'),nx=$('cte_next');pv.onclick=function(){ctPick(CT.cur-1)};nx.onclick=function(){ctPick(CT.cur+1)};
   ctRender()}
 
@@ -583,7 +584,7 @@ function sceneCard(Sc){Sc=Sc||{};AE_S.st={slots:JSON.parse(JSON.stringify(Sc.slo
    +media('sc_bg','banner','תמונה משלכם (לא חובה)',Sc.bg,'image/png,image/jpeg,image/webp','אם לא תועלה, משתמשים בתמונת "אוצרותינו" שמצורפת לאתר, עם חמש הוויטרינות שלה')
    +aeHtml(AE_S,'לכל חבילה: מוסיפים אזור, גוררים על התמונה כדי לסמן את האזור שלחיצה עליו בוחרת את החבילה, ונפתח חלון לבחירת החבילה. אפשר לסמן גם מקום למחיר ולתיאור. בלי מקום למחיר, תופיע בתחתית האזור תווית עם שם החבילה ומחירה. חבילה שאין לה אזור מופיעה ככפתור מתחת לתמונה.')+'</div>'}
 function catalogCard(Ct){Ct=Ct||{};
-  var pg=(Ct.pages||(Ct.bg?[{bg:Ct.bg,ar:Ct.ar,areas:Ct.areas}]:[])).map(function(g){return {bg:g.bg,ar:g.ar||0,areas:JSON.parse(JSON.stringify(g.areas||[]))}});
+  var pg=(Ct.pages||(Ct.bg?[{bg:Ct.bg,ar:Ct.ar,areas:Ct.areas}]:[])).map(function(g){return {bg:g.bg,ar:g.ar||0,join:!!g.join,areas:JSON.parse(JSON.stringify(g.areas||[]))}});
   CT={pages:pg,cur:0};AE_C.st={slots:pg[0]?pg[0].areas:[],ar:pg[0]?pg[0].ar:0,sel:null,draw:null};
   return '<div class="card"><h2>קטלוג מוצרים מתמונות (כמה עמודים)</h2><p class="hint" style="margin:0 0 8px">מעלים את הקטלוג כקובץ PDF או כתמונות של העמודים, אפשר הרבה בבת אחת. העמודים מוצמדים זה מתחת לזה כמו דף אחד ארוך, עם סרגל מעבר לעמוד מסוים. בכל עמוד מסמנים אזורים, ולכל אזור בוחרים לאיזה מוצר או חבילה הוא מוביל. לחיצה על מוצר פותחת אותו בגדול עם בחירת כמות, ולחיצה על חבילה בוחרת אותה. הקטלוג מוצג מעל רשימת המוצרים, והרשימה נשארת מתחתיו.</p>'
    +'<label class="ck"><input type="checkbox" id="ct_on"'+(Ct.on?' checked':'')+'> הצגת הקטלוג מתמונות בדף המכירה</label>'

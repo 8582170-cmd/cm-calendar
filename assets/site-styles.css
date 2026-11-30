@@ -301,3 +301,4 @@ html[data-st=gala] aside.sum,html[data-st=fresh] aside.sum,html.emb aside.sum{ma
 .catsec .pks-hint{display:none!important}
 
 .cat-bn{position:absolute;box-sizing:border-box;border:2px dashed #C9A227;border-radius:8px;background:rgba(201,162,39,.08);pointer-events:none;z-index:2}.cat-bn span{position:absolute;top:-1px;inset-inline-start:-1px;background:#C9A227;color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:7px 0 7px 0;line-height:1.5}
+.cat-sp{display:flex;direction:rtl;align-items:flex-start;overflow:hidden}.cat-sp>.cat-pg{flex:1 1 0;min-width:0;border-radius:0!important}@media(max-width:600px){.cat-sp{flex-direction:column;align-items:stretch}}

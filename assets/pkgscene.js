@@ -91,8 +91,10 @@
     var PG = C && (C.pages || (C.bg ? [{ bg: C.bg, ar: C.ar, areas: C.areas }] : [])); if (!PG || !PG.length) return '';
     var okU = function (u) { return /^(https:\/\/|\/assets\/[\w.-]+$)/.test(u || '') }, N = PG.length, h = '';
     if (N > 1) h += '<div class="cat-nav" role="group" aria-label="ניווט בין עמודי הקטלוג"><button type="button" class="cat-b" data-go="prev" aria-label="העמוד הקודם">›</button><label>עמוד <input type="number" class="cat-n" min="1" max="' + N + '" value="1" inputmode="numeric" aria-label="מעבר לעמוד מספר"></label><span>מתוך ' + N + '</span><button type="button" class="cat-b" data-go="next" aria-label="העמוד הבא">‹</button></div>';
+    var spOpen = false;
     PG.forEach(function (g, pi) {
       if (!okU(g.bg)) return;
+      if (!spOpen && g.join && PG[pi + 1] && okU(PG[pi + 1].bg)) { h += '<div class="cat-sp">'; spOpen = 1 } else if (spOpen === 1) spOpen = 2;
       h += '<div class="pks-wrap cat-pg" data-n="' + (pi + 1) + '" dir="rtl" role="group" aria-label="עמוד ' + (pi + 1) + ' מתוך ' + N + '"><div class="pks pks-c cat" style="aspect-ratio:' + num(g.ar || 1.4, .3, 6) + '"><img class="pks-bg" src="' + esc(g.bg) + '" alt="עמוד ' + (pi + 1) + ' בקטלוג"' + (pi ? ' loading="lazy"' : '') + ' decoding="async">';
       (g.areas || []).forEach(function (t) {
         var hot = prc(t && t.hot), it; if (!hot) return;
@@ -105,7 +107,9 @@
           + (t.t === 'p' ? '<span class="cat-q" style="left:' + (hot[0] + hot[2]) + '%;top:' + hot[1] + '%"' + (q ? '' : ' hidden') + ' aria-hidden="true">' + q + '</span>' : '') + '</div>';
       });
       h += '</div></div>';
+      if (spOpen === 2) { h += '</div>'; spOpen = false }
     });
+    if (spOpen) h += '</div>';
     return h;
   }
   function catSync(el, qty, selPkg) {
