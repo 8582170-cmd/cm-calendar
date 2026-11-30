@@ -296,3 +296,7 @@ html.cnp .pkc-bn{margin:0;font-size:13px;line-height:1.4;color:var(--cn-rose,#b0
 
 /* ספרות בכותרות: ב־Lia Shaharit שחולץ יש רק חלק מהספרות, לכן הספרות באות מ־FbEinstein בגודל וגובה אחיד */
 html.cnp .pkc-c h3,html.cnp .cnx h2{font-variant-numeric:lining-nums}
+/* לוגו הכניסה גבוה יותר, בראש המסך מעל האוצר */
+.cn-title{top:0}
+.cn-title h1{width:min(400px,54vw)}.cn-title h1 img{max-width:min(400px,54vw)}
+@media (max-width:760px){.cn-title{top:0}.cn-title h1{width:min(300px,64vw)}}
