@@ -1,3 +1,6 @@
+/* גופני הקטלוג (חולצו מקטלוג אוצרותינו, ברישיון של הארגון): FbEinstein לטקסט, Lia Shaharit לכותרות */
+@font-face{font-family:"ML Einstein";src:url(/assets/fonts/ml-einstein.woff) format("woff");font-display:swap}
+@font-face{font-family:"ML Shaharit";src:url(/assets/fonts/ml-shaharit.woff) format("woff");font-display:swap}
 /* סגנון קולנועי למכירה (cfg.cine): כניסה שבה המצלמה נכנסת אל המנעול בגלילה, ותצוגת מוצרים באולמות עם גריד "מייסונרי".
    כל הכללים תחת html.cn (כניסה/סרגל) או html.cnp (תצוגת מוצרים), כדי שלא ישפיעו על שאר המראות. */
 html.cn,html.cnp{--cn-rose:#b06b71;--cn-band:#be7b84;--cn-blush:#f2dad0;--cn-dusty:#d4a9a3;--cn-ink:#311f09;--cn-black:#231f20;--cn-cream:#fffef5;--cn-gut:clamp(18px,4vw,56px);--cn-ease:cubic-bezier(.22,.7,.18,1)}
@@ -193,9 +196,9 @@ html.cnp .cnx.cause:has(.cxp)>.cxp,html.cnp .cnx.hundred:has(.cxp)>.cxp{grid-row
 html.cnp .prod.screen{min-height:0}html.cnp .prod.screen .im{flex:none;height:auto;min-height:0}html.cnp .prod.screen .im img{width:100%;height:auto;object-fit:contain}
 
 /* גופנים לפי הקטלוג: הטקסט הרגיל ב־FbEinstein (גופן מסחרי, אין לנו קובץ ולכן Rubik כמו בקובץ ה־HTML), הכותרות הורודות ב־Lia Shaharit (בנפילה לסריפי) */
-html.cnp .cn-grid .prod .nm,html.cnp .cn-grid .prod .pp b,html.cnp .cn-grid .prod .cn-add,html.cn .cn-box,html.cn .cn-hint,html.cnp .cnx p,html.cnp .cnx .cxam button,html.cnp .cxo,html.cnp .cxc,html.cnp .cxcd,html.cnp .cxdisc,html.cnp .bnote,html.cnp .cn-search input,html.cnp .cn-nav a,html.cnp .cn-hh p{font-family:"FbEinstein","Rubik","Arial Hebrew",sans-serif}
-html.cnp .cnx{font-family:"FbEinstein","Rubik","Arial Hebrew",sans-serif}
-html.cnp .cnx h2,html.cnp .cn-hh h3,html.cn .cn-top .cn-brand,html.cn .cn-band .h,html.cn .cn-band .s,html.cn .cn-title h1.tx{font-family:"Lia Shaharit","Frank Ruhl Libre",Georgia,serif}
+html.cnp .cn-grid .prod .nm,html.cnp .cn-grid .prod .pp b,html.cnp .cn-grid .prod .cn-add,html.cn .cn-box,html.cn .cn-hint,html.cnp .cnx p,html.cnp .cnx .cxam button,html.cnp .cxo,html.cnp .cxc,html.cnp .cxcd,html.cnp .cxdisc,html.cnp .bnote,html.cnp .cn-search input,html.cnp .cn-nav a,html.cnp .cn-hh p{font-family:"ML Einstein","FbEinstein","Rubik","Arial Hebrew",sans-serif}
+html.cnp .cnx{font-family:"ML Einstein","FbEinstein","Rubik","Arial Hebrew",sans-serif}
+html.cnp .cnx h2,html.cnp .cn-hh h3,html.cn .cn-top .cn-brand,html.cn .cn-band .h,html.cn .cn-band .s,html.cn .cn-title h1.tx{font-family:"ML Shaharit","Lia Shaharit","Frank Ruhl Libre",Georgia,serif}
 
 /* תיקון: התמונה היא רוב המסך ושלמה (בלי חיתוך), הטקסט בעמודה צרה לידה */
 html.cnp .cnx:has(.cxp){grid-template-columns:minmax(0,3.2fr) minmax(210px,1fr);min-height:0;align-items:stretch;background:var(--cn-blush)}
@@ -262,3 +265,6 @@ html.cnp .cnx.cause:has(.cxp){align-items:stretch}
 html.cnp .cnx.cause:has(.cxp)>.cxp{flex:0 0 58%;width:58%;aspect-ratio:auto;max-height:none;align-self:stretch;min-height:min(80vh,600px)}
 html.cnp .cnx.cause:has(.cxp)>.cxp img{object-position:center top}
 @media(max-width:860px){html.cnp .cnx.cause:has(.cxp)>.cxp{width:100%;aspect-ratio:1376/768;min-height:0}}
+
+/* הכותרות: גופן Lia Shaharit בעובי רגיל, כמו בקטלוג */
+html.cnp .cnx h2,html.cnp .cn-hh h3,html.cn .cn-band .h,html.cn .cn-band .s,html.cn .cn-title h1.tx{font-weight:400}
