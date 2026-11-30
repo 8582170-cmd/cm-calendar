@@ -136,7 +136,7 @@
   }
 
   /* ===== אולמות וגריד ===== */
-  function spanBase(r, n) { if (n === 1) return 4; if (n === 2) return r ? 3 : 6; return [6, 4, 3, 3, 2][Math.min(r, 4)] }
+  function spanBase(r, n) { if (n === 1) return 4; if (n === 2) return r ? 3 : 6; return [6, 6, 4, 3, 2][Math.min(r, 4)] }
   /* שורת אולם: "60=היכל המלכות" (מחיר אחד) או "50-60=היכל המלכות" (טווח מחירים באותו אולם) */
   function parseHalls(s) { var m = []; String(s || '').split('\n').forEach(function (l) { var i = l.indexOf('='); if (i < 1) return; var key = l.slice(0, i).trim(), nm = l.slice(i + 1).trim().slice(0, 40), q = key.split('-'), lo = parseFloat(q[0]), hi = q.length > 1 ? parseFloat(q[1]) : lo; if (nm && isFinite(lo) && isFinite(hi)) m.push({ lo: Math.min(lo, hi), hi: Math.max(lo, hi), nm: nm }) }); return m }
   function halls(P, arts, k, o) {
