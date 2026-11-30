@@ -43,9 +43,9 @@ html.cni header.top,html.cni .herow{position:absolute;width:1px;height:1px;overf
 .cn-band p{margin:0}
 .cn-band .h{font-size:28px;line-height:.92;font-weight:700}
 .cn-band .s{font-size:19px;line-height:1.05}
-.cn-title{position:absolute;z-index:4;left:0;right:0;top:15vh;display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff;opacity:0;transition:opacity 1.6s .9s}
+.cn-title{position:absolute;z-index:4;left:0;right:0;top:4vh;display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff;opacity:0;transition:opacity 1.6s .9s}
 .cn-loaded .cn-title{opacity:1}
-.cn-title h1{margin:0;width:min(560px,70vw);font-weight:700}
+.cn-title h1{margin:0;width:min(480px,62vw);font-weight:700}
 .cn-title h1 img{width:100%;height:auto;display:block}
 .cn-title h1.tx{font-size:clamp(44px,7vw,92px);line-height:1}
 .cn-title p{margin:14px 0 0;font-size:clamp(16px,1.5vw,20px);font-weight:500;line-height:1.45;background:rgba(49,31,9,.38);padding:6px 16px}
@@ -63,7 +63,7 @@ html.cni header.top,html.cni .herow{position:absolute;width:1px;height:1px;overf
 .cn-skip{position:absolute;z-index:9;top:calc(5.5vh - 17px);inset-inline-start:14px;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}
 .cn-skip:hover{background:rgba(0,0,0,.7)}
 @media (max-width:1000px){.cn-menu{display:none}.cn-box{margin-inline-start:auto}}
-@media (max-width:760px){.cn-box .lb{display:none}.cn-band{width:118px;height:38%;padding:0 14px 12vh;border-radius:59px 59px 0 0}.cn-band .h{font-size:22px}.cn-band .s{font-size:15px}.cn-title{top:14vh}.cn-logo{display:none}.cn-hint{font-size:13px}}
+@media (max-width:760px){.cn-box .lb{display:none}.cn-band{width:118px;height:38%;padding:0 14px 12vh;border-radius:59px 59px 0 0}.cn-band .h{font-size:22px}.cn-band .s{font-size:15px}.cn-title{top:3vh}.cn-logo{display:none}.cn-hint{font-size:13px}}
 @media (prefers-reduced-motion:reduce){.cn-intro{height:100vh}.cn-reveal,.cn-key,.cn-hint{display:none}}
 
 /* ===== תצוגת מוצרים: אולמות וגריד מייסונרי ===== */
@@ -138,6 +138,6 @@ html.cnp .cn-hh h3{font-weight:700}
 html.cnp .cn-grid .prod .nm{font-size:21px}
 
 .cn-top .cn-brand .cn-blogo{display:block;height:40px;width:auto;max-width:34vw;object-fit:contain}
-.cn-title h1 img{max-width:min(560px,70vw)}
+.cn-title h1 img{max-width:min(480px,62vw)}
 
 html.cnp .bnote{margin:0 auto 22px;font-family:"Frank Ruhl Libre",Georgia,serif;font-size:18px;background:var(--cn-blush);color:var(--cn-ink);box-shadow:none}
