@@ -392,3 +392,11 @@ html.fw aside.sum{position:static;max-width:none;width:100%;flex:none}
 /* כשהסל הצף פעיל: הסיכום והתשלום נפתחים רק אחרי "לתשלום" */
 html.cartx:not(.cpay) aside.sum{display:none}
 html.fw.fw main,html.fw .wrap{max-width:none}html.fw[data-st=gala] .prods{max-width:none}
+
+/* תמונות בגודל טבעי (cfg.imgNat): בלי חיתוך, כל כרטיס לפי יחס התמונה */
+html.nat .grid{align-items:start;grid-auto-rows:8px;row-gap:0;grid-auto-flow:row dense}html.nat .prod{align-self:start}
+html.nat .prod .im{height:auto!important;min-height:0!important;aspect-ratio:var(--ar,4/3);flex:none}
+html.nat .prod .im img{position:static!important;width:100%!important;height:100%!important;object-fit:contain!important;padding:0!important;max-width:none!important;max-height:none!important}
+html.nat .prod.full{flex-direction:column}html.nat .prod.full .im{flex:none;width:100%}
+html.nat .prod.screen{min-height:0}html.nat .prod.screen .im{min-height:0}
+html.fw body{overflow-x:clip}
