@@ -57,7 +57,7 @@ function price(products, pkg, items) {
      הבונוס נכנס למוצר שנרכשו ממנו הכי הרבה כרטיסים באותו מחיר, ואינו משנה את הסכום */
   let bonus = 0;
   const tb = products && products.tb;
-  if (tb && +tb.per > 0 && +tb.add > 0) {
+  if (tb && ((Array.isArray(tb.tiers) && tb.tiers.length) || (+tb.per > 0 && +tb.add > 0))) {
     const G = new Map();
     for (const L of out) {
       const pr = +P.get(String(L.p)).price, paid = L.n - L.pkg;
@@ -66,7 +66,7 @@ function price(products, pkg, items) {
     }
     let left = +tb.max > 0 ? Math.floor(+tb.max) : Infinity;
     for (const g of [...G.entries()].sort((a, b) => b[0] - a[0]).map(e => e[1])) {
-      let b = Math.floor(g.sum / Math.floor(+tb.per)) * Math.floor(+tb.add); b = Math.min(b, left);
+      let b = 0; if (Array.isArray(tb.tiers) && tb.tiers.length) { for (const t of tb.tiers) if (g.sum >= t[0]) b = t[1]; } else b = Math.floor(g.sum / Math.floor(+tb.per)) * Math.floor(+tb.add); b = Math.min(b, left);
       if (b > 0) { g.best.L.n += b; g.best.L.bonus = (g.best.L.bonus || 0) + b; bonus += b; left -= b; }
     }
   }

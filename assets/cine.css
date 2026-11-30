@@ -141,3 +141,19 @@ html.cnp .cn-grid .prod .nm{font-size:21px}
 .cn-title h1 img{max-width:min(480px,62vw)}
 
 html.cnp .bnote{margin:0 auto 22px;font-family:"Frank Ruhl Libre",Georgia,serif;font-size:18px;background:var(--cn-blush);color:var(--cn-ink);box-shadow:none}
+
+/* אזורי מידע */
+html.cnp .cnx{max-width:1100px;margin:0 auto 46px;padding:0 4vw;display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;font-family:"Frank Ruhl Libre",Georgia,serif;color:var(--cn-ink)}
+html.cnp .cnx .cxp{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 12px 34px rgba(60,40,20,.2)}
+html.cnp .cnx .cxp img{display:block;width:100%;height:100%;object-fit:cover;max-height:460px}
+html.cnp .cnx .cxp h2{position:absolute;right:6%;top:8%;margin:0;color:#fff;font-size:clamp(34px,5vw,56px);line-height:1.05;text-shadow:0 2px 14px rgba(0,0,0,.4)}
+html.cnp .cnx h2{margin:0 0 12px;font-size:clamp(30px,4vw,46px);color:var(--cn-rose,#b06b71)}
+html.cnp .cnx p{margin:0 0 12px;font-size:19px;line-height:1.65}
+html.cnp .cnx .lead{font-weight:700;font-size:22px}
+html.cnp .cnx:not(:has(.cxp)){grid-template-columns:1fr;text-align:center}
+html.cnp .cxamt{margin:6px 0 10px}html.cnp .cxamt b{display:block;font-size:clamp(40px,6vw,64px);color:var(--cn-rose,#b06b71);line-height:1.1}html.cnp .cxamt small{display:block;font-size:15px;opacity:.75}
+html.cnp .cxcd{display:flex;gap:10px;flex-wrap:wrap}html.cnp .cxcd span{background:var(--cn-rose,#b06b71);color:#fff;border-radius:12px;padding:8px 12px;text-align:center;font-size:13px;min-width:62px}html.cnp .cxcd b{display:block;font-size:26px;line-height:1.1}
+html.cnp .cxl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;text-align:right}
+html.cnp .cxc{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 4px 14px rgba(60,40,20,.12)}html.cnp .cxc b{display:block;font-size:19px}html.cnp .cxc span{display:block;font-size:15px;opacity:.8}html.cnp .cxc a{font-size:16px;font-weight:700;color:var(--cn-rose,#b06b71)}
+html.cnp .cnx .cxgo{display:inline-block;text-decoration:none}
+@media(max-width:760px){html.cnp .cnx{grid-template-columns:1fr}}
