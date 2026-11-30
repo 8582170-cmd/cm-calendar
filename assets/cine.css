@@ -1,6 +1,6 @@
 /* גופני הקטלוג (חולצו מקטלוג אוצרותינו, ברישיון של הארגון): FbEinstein לטקסט, Lia Shaharit לכותרות */
 @font-face{font-family:"ML Einstein";src:url(/assets/fonts/ml-einstein.woff) format("woff");font-display:swap}
-@font-face{font-family:"ML Shaharit";src:url(/assets/fonts/ml-shaharit.woff) format("woff");font-display:swap}
+@font-face{font-family:"ML Shaharit";src:url(/assets/fonts/ml-shaharit.woff) format("woff");font-display:swap;unicode-range:U+0020-002F,U+003A-0040,U+0590-05FF}
 /* סגנון קולנועי למכירה (cfg.cine): כניסה שבה המצלמה נכנסת אל המנעול בגלילה, ותצוגת מוצרים באולמות עם גריד "מייסונרי".
    כל הכללים תחת html.cn (כניסה/סרגל) או html.cnp (תצוגת מוצרים), כדי שלא ישפיעו על שאר המראות. */
 html.cn,html.cnp{--cn-rose:#b06b71;--cn-band:#be7b84;--cn-blush:#f2dad0;--cn-dusty:#d4a9a3;--cn-ink:#311f09;--cn-black:#231f20;--cn-cream:#fffef5;--cn-gut:clamp(18px,4vw,56px);--cn-ease:cubic-bezier(.22,.7,.18,1)}
@@ -198,7 +198,7 @@ html.cnp .prod.screen{min-height:0}html.cnp .prod.screen .im{flex:none;height:au
 /* גופנים לפי הקטלוג: הטקסט הרגיל ב־FbEinstein (גופן מסחרי, אין לנו קובץ ולכן Rubik כמו בקובץ ה־HTML), הכותרות הורודות ב־Lia Shaharit (בנפילה לסריפי) */
 html.cnp .cn-grid .prod .nm,html.cnp .cn-grid .prod .pp b,html.cnp .cn-grid .prod .cn-add,html.cn .cn-box,html.cn .cn-hint,html.cnp .cnx p,html.cnp .cnx .cxam button,html.cnp .cxo,html.cnp .cxc,html.cnp .cxcd,html.cnp .cxdisc,html.cnp .bnote,html.cnp .cn-search input,html.cnp .cn-nav a,html.cnp .cn-hh p{font-family:"ML Einstein","FbEinstein","Rubik","Arial Hebrew",sans-serif}
 html.cnp .cnx{font-family:"ML Einstein","FbEinstein","Rubik","Arial Hebrew",sans-serif}
-html.cnp .cnx h2,html.cnp .cn-hh h3,html.cn .cn-top .cn-brand,html.cn .cn-band .h,html.cn .cn-band .s,html.cn .cn-title h1.tx{font-family:"ML Shaharit","Lia Shaharit","Frank Ruhl Libre",Georgia,serif}
+html.cnp .cnx h2,html.cnp .cn-hh h3,html.cn .cn-top .cn-brand,html.cn .cn-band .h,html.cn .cn-band .s,html.cn .cn-title h1.tx{font-family:"ML Shaharit","ML Einstein","Lia Shaharit","Frank Ruhl Libre",Georgia,serif}
 
 /* תיקון: התמונה היא רוב המסך ושלמה (בלי חיתוך), הטקסט בעמודה צרה לידה */
 html.cnp .cnx:has(.cxp){grid-template-columns:minmax(0,3.2fr) minmax(210px,1fr);min-height:0;align-items:stretch;background:var(--cn-blush)}
@@ -282,7 +282,7 @@ html.cnp .pkc{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1f
 html.cnp .pkc-c{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;background:#fff;border-radius:22px;padding:20px 16px 18px;box-shadow:0 10px 28px rgba(120,70,60,.13),0 2px 6px rgba(120,70,60,.08);border:1px solid rgba(176,107,113,.14);transition:transform .25s,box-shadow .25s}
 html.cnp .pkc-c:hover{transform:translateY(-4px);box-shadow:0 16px 36px rgba(120,70,60,.2)}
 html.cnp .pkc-c.on{border-color:var(--cn-rose,#b06b71);box-shadow:0 0 0 3px rgba(176,107,113,.25),0 14px 34px rgba(120,70,60,.2)}
-html.cnp .pkc-c h3{margin:0;color:var(--cn-rose,#b06b71);font-family:"ML Shaharit","Lia Shaharit","Frank Ruhl Libre",serif;font-weight:400;font-size:clamp(24px,2vw,30px);line-height:1.05}
+html.cnp .pkc-c h3{margin:0;color:var(--cn-rose,#b06b71);font-family:"ML Shaharit","ML Einstein","Lia Shaharit","Frank Ruhl Libre",serif;font-weight:400;font-size:clamp(24px,2vw,30px);line-height:1.05}
 html.cnp .pkc-c h3 span{display:block}
 html.cnp .pkc-s{margin:0;font-size:14px;line-height:1.4;color:var(--cn-ink);opacity:.85;min-height:2.8em}
 html.cnp .pkc-p{font-size:26px;font-weight:700;color:var(--cn-ink);letter-spacing:.5px}
@@ -293,3 +293,6 @@ html.cnp .pkc-c.on .pkc-b{background:linear-gradient(180deg,#5c4a3a,#3a2c20);box
 html.cnp .pkc-b:disabled{opacity:.5;cursor:default}
 html.cnp .pkc-bn{margin:0;font-size:13px;line-height:1.4;color:var(--cn-rose,#b06b71);background:var(--cn-blush);border-radius:12px;padding:6px 10px}
 @media(max-width:760px){html.cnp .pkc{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}html.cnp .pkc-c{padding:16px 10px}html.cnp .pkc-b{font-size:14px;padding:10px}}
+
+/* ספרות בכותרות: ב־Lia Shaharit שחולץ יש רק חלק מהספרות, לכן הספרות באות מ־FbEinstein בגודל וגובה אחיד */
+html.cnp .pkc-c h3,html.cnp .cnx h2{font-variant-numeric:lining-nums}
