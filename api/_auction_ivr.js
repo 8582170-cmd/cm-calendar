@@ -9,7 +9,8 @@ const { db } = require('./_lib');
 const A = () => require('./_auction'), C = require('./_auction_core');
 
 const tts = s => String(s || '').replace(/[.=&"<>,]/g, ' ').replace(/[״׳'`]/g, '').replace(/\s+/g, ' ').trim();
-const T = s => 't-' + tts(s);
+/* פסיק מפריד בין שני קטעי הקראה (ימות משתמשים בפסיק כמפריד, ולכן אי אפשר להעביר אותו בתוך הטקסט): כל קטע מושמע בנפרד עם הפסקה קצרה ביניהם */
+const T = s => { const ps = String(s || '').split(/[,،]/).map(x => tts(x)).filter(Boolean); return (ps.length ? ps : ['']).map(x => 't-' + x).join('.'); };
 const nis = n => { n = Math.round(+n * 100) / 100; return (Number.isInteger(n) ? n : n.toFixed(2)) + ' שקלים'; };
 
 /* מטמון קצר של המגייסים, לבדיקת קוד נציג בלי לחכות */
