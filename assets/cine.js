@@ -118,7 +118,7 @@
     o = o || {};
     var t = document.createElement('header'); t.id = 'cntop'; t.className = 'cn-top' + (ST.introEl ? '' : ' nointro solid');
     t.innerHTML = '<a class="cn-brand" href="#">' + esc(o.title || '') + '</a><nav class="cn-menu" aria-label="ניווט ראשי">' + (o.menu || []).map(function (m) { return '<a href="#' + esc(m.id) + '">' + esc(m.t) + '</a>' }).join('') + '</nav>'
-      + (o.box ? '<button type="button" class="cn-box" aria-label="פתיחת הסל שלי"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 14v-2a6 6 0 0 1 6-6h10a6 6 0 0 1 6 6v2"/><rect x="4" y="14" width="24" height="13"/><path d="M4 18h24"/><rect x="14" y="16" width="4" height="5"/></svg><span class="lb">' + esc(o.boxT || 'הסל שלי') + '</span><span class="cnt">0</span></button>' : '');
+      + (o.box ? '<button type="button" class="cn-box" aria-label="פתיחת האוצר שלי, הסל שלי"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 14v-2a6 6 0 0 1 6-6h10a6 6 0 0 1 6 6v2"/><rect x="4" y="14" width="24" height="13"/><path d="M4 18h24"/><rect x="14" y="16" width="4" height="5"/></svg><span class="lb">' + esc(o.boxT || 'האוצר שלי') + '</span><span class="cnt">0</span></button>' : '');
     document.body.appendChild(t); ST.topEl = t; root.classList.add('cn');
     t.addEventListener('click', function (e) {
       var a = e.target.closest('a[href^="#"]'); if (a) {

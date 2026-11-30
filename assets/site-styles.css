@@ -400,3 +400,8 @@ html.nat .prod .im img{position:static!important;width:100%!important;height:100
 html.nat .prod.full{flex-direction:column}html.nat .prod.full .im{flex:none;width:100%}
 html.nat .prod.screen{min-height:0}html.nat .prod.screen .im{min-height:0}
 html.fw body{overflow-x:clip}
+
+.cfab .cl{display:flex;flex-direction:column;align-items:flex-start;gap:3px;line-height:1}
+.cfab .cl em{font-style:normal;font-size:15px;font-weight:800}
+.cfab .cl i{font-style:normal;font-size:10.5px;font-weight:500;opacity:.78;letter-spacing:.2px}
+.cdh h2 small{display:block;font-size:12px;font-weight:500;opacity:.65;margin-top:2px}
