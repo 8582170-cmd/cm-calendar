@@ -168,7 +168,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/intro-treasure.js?v=21"></script>
 <script src="/assets/journey.js?v=2"></script>
 <script src="/assets/live2.js?v=4"></script>
-<link rel="stylesheet" href="/assets/site-styles.css?v=26">
+<link rel="stylesheet" href="/assets/site-styles.css?v=27">
 </head>
 <body>
 <div id="app"><p class="cen">טוען…</p></div>
@@ -268,7 +268,7 @@ function buyView(){
     render();
     /* תצוגה מקדימה בתוך דף הניהול (iframe באותו דומיין): מקבלים שינויי עיצוב בלי שמירה ומציירים מחדש */
     if(Q.get('pv')&&window.parent!==window)(function(){
-      var K=['style','look','color','prodSize','detail','scene','catalog','logoSz','logoX','logoPos','logoSway','logoSwayT','noHead','noStrip','imgFit','descHide','logo','banner','video','bannerMode','vidMode','wantMode','wantList','txt','intro','journey'],U=['logo','banner','video'];
+      var K=['style','look','color','prodSize','detail','scene','catalog','logoSz','logoX','logoPos','logoSway','logoSwayT','noHead','noStrip','imgFit','descHide','noShelf','logo','banner','video','bannerMode','vidMode','wantMode','wantList','txt','intro','journey'],U=['logo','banner','video'];
       window.addEventListener('message',function(e){var d=e.data;if(e.origin!==location.origin||!d||d.t!=='mlpv'||!S||!d.cfg||typeof d.cfg!=='object')return;
         K.forEach(function(k){if(!(k in d.cfg))return;var v=d.cfg[k];if(U.indexOf(k)>=0)v=/^https:\/\//.test(v||'')?v:'';if(k==='txt'&&(!v||typeof v!=='object'))v={};if(k==='intro'){v=v&&typeof v==='object'&&v.on?Object.assign({},v,{pic:/^https:\/\//.test(v.pic||'')?v.pic:'',pic2:/^https:\/\//.test(v.pic2||'')?v.pic2:'',cut:/^(https:\/\/|\/assets\/[\w.-]+$)/.test(v.cut||'')?v.cut:'',logo:/^(https:\/\/|\/assets\/[\w.-]+$)/.test(v.logo||'')?v.logo:''}):null}S.cfg[k]=v});
         var y=window.pageYOffset||0;if(window.MLLive&&MLLive.stop)MLLive.stop();if(window.MLIntro)MLIntro.stop();
@@ -322,7 +322,7 @@ function buyView(){
     h+='</main>';
     app.innerHTML=h;cdRun();
     /* חוברת בנפרד: ?booklet=view לצפייה בלבד, ?booklet=1 או cfg.catalog.only: רק החוברת עם הפנייה למוצרים (בלי רשימת המוצרים הרגילה) */
-    (function(){var C=S.cfg&&S.cfg.catalog,H=document.documentElement,bq=Q.get('booklet');H.classList.toggle('bkv',!!(C&&!EMB&&bq==='view'));H.classList.toggle('bkw',!!(C&&!EMB&&(C.mode==='book'||(C.pages||[]).some(function(g){return g.join}))));H.classList.toggle('bkon',!!(C&&!EMB&&bq!=='view'&&(bq==='1'||C.only)))})();
+    (function(){var C=S.cfg&&S.cfg.catalog,H=document.documentElement,bq=Q.get('booklet');H.classList.toggle('bkv',!!(C&&!EMB&&bq==='view'));H.classList.toggle('nosh',!!c.noShelf);H.classList.toggle('bkw',!!(C&&!EMB&&(C.mode==='book'||(C.pages||[]).some(function(g){return g.join}))));H.classList.toggle('bkon',!!(C&&!EMB&&bq!=='view'&&(bq==='1'||C.only)))})();
     /* הסתרה מלאה של שורת הכותרת (cfg.noHead): נשאר רק כרטיס הטלפון אם הוגדר מספר. שם המכירה נשאר לקוראי מסך */
     (function(){var hd=document.querySelector('header.top');if(hd&&c.noHead)hd.classList.add(hd.querySelector('.phonecard')?'hhp':'hh0')})();
     /* לוגו בשורת הכותרת: גודל (logoSz), מיקום לפי אמצע העמוד (logoPos, 0 הוא האמצע, חיובי ימינה), הזזה ישנה מהמקום הרגיל (logoX) ותנועה מתמשכת ימינה ושמאלה (logoSway, logoSwayT) */

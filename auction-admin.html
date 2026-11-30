@@ -457,7 +457,7 @@ function journeyCard(J){J=J||{};var d=function(v){return v===false?'':' checked'
 var HX=0;
 function posTxt(v){v=+v||0;return v===0?'0 (אמצע)':(v>0?v+' ימינה':(-v)+' שמאלה')}
 function swTxt(v){v=+v||0;return v?v+'':'כבוי'}
-function hdrV(){var g=function(i){return $(i)};return {logoX:HX,logoPos:(g('t23')&&g('t23').checked)?(parseInt(g('t22').value,10)||0):null,logoSway:parseInt(g('t24').value,10)||0,logoSwayT:parseInt(g('t25').value,10)||6,noHead:!!g('t26').checked,imgFit:(g('t28')&&g('t28').checked)?'fill':'',descHide:!!(g('t29')&&g('t29').checked),noStrip:!!g('t27').checked}}
+function hdrV(){var g=function(i){return $(i)};return {logoX:HX,logoPos:(g('t23')&&g('t23').checked)?(parseInt(g('t22').value,10)||0):null,logoSway:parseInt(g('t24').value,10)||0,logoSwayT:parseInt(g('t25').value,10)||6,noHead:!!g('t26').checked,imgFit:(g('t28')&&g('t28').checked)?'fill':'',descHide:!!(g('t29')&&g('t29').checked),noShelf:!!(g('t30')&&g('t30').checked),noStrip:!!g('t27').checked}}
 /* עורך אזורים משותף לתמונת החבילות ולקטלוג המוצרים: מעלים תמונה, גוררים על התמונה כדי לסמן אזור, ונפתח חלון שבו בוחרים לאן האזור מוביל */
 var SK={hot:'אזור לחיצה',price:'מחיר',desc:'תיאור'};
 var AE_S={p:'sed',bg:'sc_bg',pr:true,req:false,n:8,st:{slots:[],ar:0,sel:null,draw:null},
@@ -615,6 +615,7 @@ function design(){var c=S.eff;
    +'<label class="ck"><input type="checkbox" id="t26"'+(c.noHead?' checked':'')+'> להסתיר לגמרי את שורת הכותרת בראש הדף (הלוגו ושם המכירה). אם הוגדר מספר טלפון לרכישה, כרטיס הטלפון נשאר. שם המכירה נשאר לקוראי מסך</label>'
    +'<label class="ck"><input type="checkbox" id="t28"'+(c.imgFit==='fill'?' checked':'')+'> תמונות המוצרים ממלאות את כל חלון המוצר בכל המוצרים (התמונה מוגדלת וחלקים מהקצוות עלולים להיחתך). אפשר גם לבחור לכל מוצר בנפרד בלשונית "מוצרים"</label>'
    +'<label class="ck"><input type="checkbox" id="t29"'+(c.descHide?' checked':'')+'> לא להציג את התיאור ואת "בחסות" בכרטיסי המוצרים. הם יוצגו רק בעמידה עם העכבר על המוצר ובפתיחת המוצר (חלון הפרטים)</label>'
+   +'<label class="ck"><input type="checkbox" id="t30"'+(c.noShelf?' checked':'')+'> להסתיר את "המדף" שמתחת לתמונת כל מוצר ואת קו הברק שעובר על התמונה בעמידה עם העכבר (בסגנון "אוצרות")</label>'
    +'<label class="ck"><input type="checkbox" id="t27"'+(c.noStrip?' checked':'')+'> להסתיר את השורה הנעה של שמות המוצרים שמתחת לכותרת (באתר חי)</label>'
    +'<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">'
    +media('t11','banner','תמונה ראשית',c.banner,'image/png,image/jpeg,image/webp','תמונה רחבה מתחת לכותרת. מומלץ 1600×600')
