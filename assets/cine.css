@@ -243,3 +243,22 @@ html.cnp .cnx.pot{--ih:min(78vh,44vw)}
 html.cnp .cnx.hundred{--ih:min(86vh,62vw)}
 @media(max-width:760px){html.cnp .cnx.cause{--ih:62vw}html.cnp .cnx.pot{--ih:62vw}html.cnp .cnx.hundred{--ih:80vw}}
 html.cnp .cnx,html.cnp .cnx *{box-sizing:border-box}
+/* טקסט בצד התמונה: התמונה כ־68% מהרוחב ושלמה (בלי חיתוך מלמעלה ומלמטה), הטקסט בעמודה לידה */
+html.cnp .cnx:has(.cxp),html.cnp .cnx.cause:has(.cxp),html.cnp .cnx.hundred:has(.cxp){flex-direction:row;align-items:center;background:var(--cn-blush)}
+html.cnp .cnx.cause:has(.cxp){background:var(--cn-rose,#b06b71)}
+html.cnp .cnx:has(.cxp)>.cxp,html.cnp .cnx.cause:has(.cxp)>.cxp,html.cnp .cnx.hundred:has(.cxp)>.cxp{flex:0 0 66%;width:66%;height:auto;aspect-ratio:var(--ar,16/9);max-height:92vh;order:2}
+html.cnp .cnx.cause{--ar:1376/768}html.cnp .cnx.hundred{--ar:1600/1191}html.cnp .cnx.pot{--ar:2/1}
+html.cnp .cnx:has(.cxp)>.cxt,html.cnp .cnx.cause:has(.cxp)>.cxt,html.cnp .cnx.hundred:has(.cxp)>.cxt{flex:1 1 0;width:auto;order:1;padding:clamp(20px,2.6vw,48px) clamp(18px,2.6vw,46px);background:transparent}
+html.cnp .cnx.pot:has(.cxp)>.cxt{order:3}
+html.cnp .cnx:has(.cxp)>.cxt h2{font-size:clamp(32px,3.4vw,58px)}
+html.cnp .cnx:has(.cxp)>.cxt p{font-size:clamp(16px,1.3vw,22px);line-height:1.65}
+html.cnp .cnx.cause:has(.cxp)>.cxt p:first-of-type{font-size:clamp(18px,1.5vw,25px)}
+html.cnp .cnx.pot:has(.cxp)>.cxt .cxamt b{font-size:clamp(40px,4.4vw,72px)}
+html.cnp .cnx.pot:has(.cxp)>.cxt .cxcd span{min-width:58px;padding:6px 8px;font-size:12px}html.cnp .cnx.pot:has(.cxp)>.cxt .cxcd b{font-size:24px}
+@media(max-width:860px){html.cnp .cnx:has(.cxp),html.cnp .cnx.cause:has(.cxp),html.cnp .cnx.hundred:has(.cxp){flex-direction:column}html.cnp .cnx:has(.cxp)>.cxp,html.cnp .cnx.cause:has(.cxp)>.cxp,html.cnp .cnx.hundred:has(.cxp)>.cxp{flex:none;width:100%;order:1}html.cnp .cnx:has(.cxp)>.cxt,html.cnp .cnx.pot:has(.cxp)>.cxt{order:2;width:100%}}
+html.cnp .cnx:has(.cxp)>.cxt,html.cnp .cnx.cause:has(.cxp)>.cxt,html.cnp .cnx.hundred:has(.cxp)>.cxt{align-self:center}
+/* יש רגעים: הטקסט ארוך, לכן התמונה נמתחת לגובה הטקסט (חיתוך מהצדדים בלבד) */
+html.cnp .cnx.cause:has(.cxp){align-items:stretch}
+html.cnp .cnx.cause:has(.cxp)>.cxp{flex:0 0 58%;width:58%;aspect-ratio:auto;max-height:none;align-self:stretch;min-height:min(80vh,600px)}
+html.cnp .cnx.cause:has(.cxp)>.cxp img{object-position:center top}
+@media(max-width:860px){html.cnp .cnx.cause:has(.cxp)>.cxp{width:100%;aspect-ratio:1376/768;min-height:0}}
