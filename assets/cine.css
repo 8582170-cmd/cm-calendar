@@ -167,3 +167,14 @@ html.cnp .cxdisc{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;mar
 html.cnp .cxdisc .disc{width:150px;height:150px;border-radius:50%;background:var(--cn-blush);border:2px solid var(--cn-rose,#b06b71);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(60,40,20,.15)}
 html.cnp .cxdisc .disc b{font-size:44px;line-height:1;color:var(--cn-rose,#b06b71)}html.cnp .cxdisc .disc span{font-size:14px;max-width:100px}html.cnp .cxdisc .disc em{font-style:normal;font-weight:700;font-size:20px;margin-top:4px}
 html.cnp .cxn{font-size:16px!important;opacity:.8}
+
+/* תמונות ענק: ממלאות את רוב המסך מקצה לקצה, והטקסט מונח עליהן */
+html.cnp .cnx:has(.cxp){max-width:none;width:100%;margin:0 0 46px;padding:0;display:grid;grid-template-columns:1fr;min-height:88vh;align-items:center}
+html.cnp .cnx:has(.cxp)>.cxp,html.cnp .cnx:has(.cxp)>.cxt{grid-area:1/1}
+html.cnp .cnx:has(.cxp)>.cxp{border-radius:0;box-shadow:none;height:100%;width:100%}
+html.cnp .cnx:has(.cxp)>.cxp img{width:100%;height:100%;min-height:88vh;max-height:none;object-fit:cover}
+html.cnp .cnx:has(.cxp)>.cxt{position:relative;z-index:2;justify-self:end;margin:0 6vw;max-width:min(560px,88vw);background:rgba(253,248,243,.9);padding:28px 32px;border-radius:18px;box-shadow:0 12px 34px rgba(60,40,20,.25)}
+html.cnp .cnx.cause:has(.cxp)>.cxt{justify-self:start}
+html.cnp .cnx.hundred:has(.cxp)>.cxt{justify-self:start}
+html.cnp .cnx .cxp h2{font-size:clamp(44px,8vw,110px);right:6vw;top:10%}
+@media(max-width:760px){html.cnp .cnx:has(.cxp){min-height:72vh}html.cnp .cnx:has(.cxp)>.cxp img{min-height:72vh}html.cnp .cnx:has(.cxp)>.cxt{margin:0 4vw;padding:18px 20px;align-self:end;margin-bottom:5vh}}
