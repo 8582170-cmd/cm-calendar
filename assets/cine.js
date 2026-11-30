@@ -51,6 +51,20 @@
     root.classList.add('cn', 'cni');
     var $ = function (s) { return el.querySelector(s) };
     var stage = $('.cn-stage'), camEl = $('.cn-cam'), img = $('.cn-cam-img'), key = $('.cn-key'), burst = $('.cn-burst'), reveal = $('.cn-reveal'), revealIn = $('.cn-reveal-in');
+    /* גוזר שוליים שקופים מהלוגו (אם השרת מאפשר קריאת התמונה), כדי שהלוגו יישב מיד מתחת לתפריט. אחרת: הזזה ידנית cfg.cine.lt */
+    (function () {
+      var im = $('.cn-title h1 img'), tt = $('.cn-title'); if (!im || !tt) return;
+      if (num(k.lt, 0)) tt.style.marginTop = num(k.lt, 0) + 'px';
+      var t = new Image(); t.crossOrigin = 'anonymous';
+      t.onload = function () { try {
+        var W = 300, H = Math.max(1, Math.round(W * t.naturalHeight / t.naturalWidth)), c = document.createElement('canvas'); c.width = W; c.height = H;
+        var g = c.getContext('2d'); g.drawImage(t, 0, 0, W, H); var d = g.getImageData(0, 0, W, H).data, top = H, bot = -1, lf = W, rt = -1;
+        for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 24) { if (y < top) top = y; if (y > bot) bot = y; if (x < lf) lf = x; if (x > rt) rt = x }
+        if (bot < 0 || top > H * .9) return; var st = im.style;
+        st.marginTop = (-top / W * 100) + '%'; st.marginBottom = (-(H - 1 - bot) / W * 100) + '%'; tt.style.marginTop = '0px'; tt.dataset.trim = '1';
+      } catch (e) {} };
+      t.src = im.src;
+    })();
     var bT = $('.cn-bar.t'), bB = $('.cn-bar.b'), title = $('.cn-title'), band = $('.cn-band'), hint = $('.cn-hint'), sparks = $('.cn-sparks'), sealEl = $('.cn-seal');
     var AR = 2000 / 1396, geo = {}, introP = -1;
     $('.cn-skip').onclick = function () { window.scrollTo(0, el.offsetHeight) };
