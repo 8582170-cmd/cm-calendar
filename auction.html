@@ -162,7 +162,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/orgpages.js?v=3"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
-<script src="/assets/live.js?v=18"></script><script src="/assets/cine.js?v=1"></script>
+<script src="/assets/live.js?v=19"></script><script src="/assets/cine.js?v=1"></script>
 <script src="/assets/live3.js?v=1"></script>
 <script src="/assets/pkgscene.js?v=12"></script>
 <script src="/assets/intro-treasure.js?v=21"></script>
@@ -376,7 +376,7 @@ function buyView(){
   /* סל צף "התיבה שלי" (cfg.cartBtn): כפתור עם מספר הכרטיסים ומגירה עם המוצרים שנבחרו, הכמויות והסכום */
   function cartSync(r){var f=$('cartfab');if(!f)return;var n=r&&!r.error?r.count:0;f.querySelector('b').textContent=n;f.classList.toggle('has',n>0);f._n=n;cartVis();f.setAttribute('aria-label','התיבה שלי, '+n+' כרטיסים');if($('cartdr')&&$('cartdr').classList.contains('on'))cartDraw(r)}
   /* הכפתור הצף לא מופיע מיד בכניסה: רק אחרי גלילה מעבר למסך הראשון, או כשכבר יש כרטיסים בתיבה */
-  function cartVis(){var f=$('cartfab');if(!f)return;var m=$('main'),past=m?m.getBoundingClientRect().top<window.innerHeight*.7:(window.scrollY||document.documentElement.scrollTop||0)>160;f.classList.toggle('show',(f._n||0)>0||past||$('cartdr').classList.contains('on'))}
+  function cartVis(){var f=$('cartfab');if(!f)return;var m=document.querySelector('section.prods'),past=m?m.getBoundingClientRect().top<window.innerHeight*.6:(window.scrollY||document.documentElement.scrollTop||0)>160;f.classList.toggle('show',(f._n||0)>0||past||$('cartdr').classList.contains('on'))}
   function cartDraw(r){var d=$('cartdr');if(!d)return;r=r||AuctionPrice.price(S.products,pkg,items());var it=items(),P=S.products||[],h='';
     it.forEach(function(x){var p=P.filter(function(q){return q.id===x.p})[0];if(!p)return;h+='<div class="cdl"><div><b>'+esc(X('prodNo')+' '+p.num)+'</b> · '+esc(p.name)+'<small>'+x.n+' כרטיסים × '+nis(p.price)+'</small></div><div class="cdq"><button type="button" data-cp="'+p.id+'" data-d="-1" aria-label="הפחתת כרטיס">−</button><span>'+x.n+'</span><button type="button" data-cp="'+p.id+'" data-d="1" aria-label="הוספת כרטיס">+</button></div></div>'});
     d.querySelector('.cdb2').innerHTML=(pkg?'<div class="cdl"><div><b>חבילה</b> · '+esc(pkg.name)+'</div></div>':'')+(h||(pkg?'':'<p class="cde">התיבה ריקה. בחרו אוצרות והם יופיעו כאן.</p>'));

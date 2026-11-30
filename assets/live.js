@@ -157,7 +157,7 @@
         } catch (e) { }
       })();
       /* התג לא מופיע מיד בכניסה: רק אחרי שגוללים מעבר למסך הראשון, ונעלם שוב בראש הדף */
-      (function () { var b = document.querySelector('.lv-badge'), f = function () { var m = document.getElementById('main'); b.classList.toggle('on', m ? m.getBoundingClientRect().top < window.innerHeight * .7 : (window.scrollY || document.documentElement.scrollTop || 0) > Math.max(360, window.innerHeight * .6)) }; window.addEventListener('scroll', f, { passive: true }); f() })();
+      (function () { var b = document.querySelector('.lv-badge'), f = function () { var m = document.querySelector('section.prods'); b.classList.toggle('on', m ? m.getBoundingClientRect().top < window.innerHeight * .6 : (window.scrollY || document.documentElement.scrollTop || 0) > Math.max(360, window.innerHeight * .6)) }; window.addEventListener('scroll', f, { passive: true }); f() })();
       document.querySelector('.lv-badge').addEventListener('click', function (e) { var t2 = document.querySelector('.cols') || document.getElementById('main'); if (t2) { e.preventDefault(); t2.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); } });
     }
   }
