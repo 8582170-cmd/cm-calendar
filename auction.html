@@ -164,11 +164,11 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/auction-txt.js?v=2"></script>
 <script src="/assets/live.js?v=16"></script>
 <script src="/assets/live3.js?v=1"></script>
-<script src="/assets/pkgscene.js?v=9"></script>
+<script src="/assets/pkgscene.js?v=10"></script>
 <script src="/assets/intro-treasure.js?v=21"></script>
 <script src="/assets/journey.js?v=2"></script>
 <script src="/assets/live2.js?v=4"></script>
-<link rel="stylesheet" href="/assets/site-styles.css?v=20">
+<link rel="stylesheet" href="/assets/site-styles.css?v=22">
 </head>
 <body>
 <div id="app"><p class="cen">טוען…</p></div>
@@ -321,6 +321,8 @@ function buyView(){
     if(!EMB)h+='<p class="msg" style="text-align:center;font-size:13px;margin-top:28px"><a href="?s='+SLUG+'&view=reps" style="color:inherit">כניסת נציגים</a> · <a href="/auction-manage?s='+SLUG+'" style="color:inherit">ניהול המכירה</a></p>';
     h+='</main>';
     app.innerHTML=h;cdRun();
+    /* חוברת בנפרד: ?booklet=view לצפייה בלבד, ?booklet=1 או cfg.catalog.only: רק החוברת עם הפנייה למוצרים (בלי רשימת המוצרים הרגילה) */
+    (function(){var C=S.cfg&&S.cfg.catalog,H=document.documentElement,bq=Q.get('booklet');H.classList.toggle('bkv',!!(C&&!EMB&&bq==='view'));H.classList.toggle('bkon',!!(C&&!EMB&&bq!=='view'&&(bq==='1'||C.only)))})();
     /* הסתרה מלאה של שורת הכותרת (cfg.noHead): נשאר רק כרטיס הטלפון אם הוגדר מספר. שם המכירה נשאר לקוראי מסך */
     (function(){var hd=document.querySelector('header.top');if(hd&&c.noHead)hd.classList.add(hd.querySelector('.phonecard')?'hhp':'hh0')})();
     /* לוגו בשורת הכותרת: גודל (logoSz), מיקום לפי אמצע העמוד (logoPos, 0 הוא האמצע, חיובי ימינה), הזזה ישנה מהמקום הרגיל (logoX) ותנועה מתמשכת ימינה ושמאלה (logoSway, logoSwayT) */
@@ -347,7 +349,7 @@ function buyView(){
     app.addEventListener('input',function(e){if(e.target.classList.contains('repin')){typed=e.target.value.replace(/\D/g,'');[].forEach.call(document.querySelectorAll('.repin'),function(x){if(x!==e.target)x.value=typed})}
       if(e.target.dataset.q){var v=Math.max(0,Math.min(999,parseInt(e.target.value,10)||0));qty[e.target.dataset.q]=v;drawSum(true)}});
   }
-  function drawCat(){var el=$('catmap'),C=S.cfg&&S.cfg.catalog;if(!el||!C||!window.MLScene)return;el.innerHTML=MLScene.catalog(C,S.products,S.pkgs,qty,pkg?pkg.id:null,S.open);
+  function drawCat(){var el=$('catmap'),C=S.cfg&&S.cfg.catalog;if(!el||!C||!window.MLScene)return;el.innerHTML=MLScene.catalog(C,S.products,S.pkgs,qty,pkg?pkg.id:null,S.open,Q.get('booklet')==='view');
     MLScene.catWire(el,function(t,id,from){if(t==='p'){openDet(id,from);return}pkg=S.pkgs.filter(function(k){return String(k.id)===String(id)})[0]||null;drawPkgs();drawGrid();drawSum();var c=document.querySelector('.cols');if(c)c.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})})}
   function catSync(){var el=$('catmap');if(el&&window.MLScene&&MLScene.catSync)MLScene.catSync(el,qty,pkg?pkg.id:null)}
   function drawPkgs(){var el=$('pkgs');if(!el)return;
