@@ -336,4 +336,4 @@ section.prods.pbg .grid{margin-top:46px}section.prods.pbg::after{top:-10px;width
 @media(max-width:700px){section.prods.pbg::after{width:190px;height:70px;max-width:60%}section.prods.pbg .grid{margin-top:30px}}
 
 .pks-more:empty{display:none}
-section.prods.pbh::before{background:linear-gradient(rgba(255,252,246,.55),rgba(255,252,246,.55)),var(--pbg) center/cover no-repeat;opacity:var(--pbo,.35)}
+section.prods.pbh::before{background:linear-gradient(rgba(255,252,246,.42),rgba(255,252,246,.42)),var(--pbg) center/cover no-repeat;opacity:var(--pbo,.6)}
