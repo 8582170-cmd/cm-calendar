@@ -300,3 +300,6 @@ html.cnp .pkc-c h3,html.cnp .cnx h2{font-variant-numeric:lining-nums}
 .cn-title{top:0}
 .cn-title h1{width:min(400px,54vw)}.cn-title h1 img{max-width:min(400px,54vw)}
 @media (max-width:760px){.cn-title{top:0}.cn-title h1{width:min(300px,64vw)}}
+/* הלוגו מיד מתחת לשורת התפריט (גובהה 72px), מעל הפס השחור */
+.cn-title{top:72px;z-index:7}
+@media (max-width:760px){.cn-title{top:64px}}
