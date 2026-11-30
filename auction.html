@@ -168,7 +168,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/intro-treasure.js?v=21"></script>
 <script src="/assets/journey.js?v=2"></script>
 <script src="/assets/live2.js?v=4"></script>
-<link rel="stylesheet" href="/assets/site-styles.css?v=24">
+<link rel="stylesheet" href="/assets/site-styles.css?v=25">
 </head>
 <body>
 <div id="app"><p class="cen">טוען…</p></div>
@@ -268,7 +268,7 @@ function buyView(){
     render();
     /* תצוגה מקדימה בתוך דף הניהול (iframe באותו דומיין): מקבלים שינויי עיצוב בלי שמירה ומציירים מחדש */
     if(Q.get('pv')&&window.parent!==window)(function(){
-      var K=['style','look','color','prodSize','detail','scene','catalog','logoSz','logoX','logoPos','logoSway','logoSwayT','noHead','noStrip','logo','banner','video','bannerMode','vidMode','wantMode','wantList','txt','intro','journey'],U=['logo','banner','video'];
+      var K=['style','look','color','prodSize','detail','scene','catalog','logoSz','logoX','logoPos','logoSway','logoSwayT','noHead','noStrip','imgFit','logo','banner','video','bannerMode','vidMode','wantMode','wantList','txt','intro','journey'],U=['logo','banner','video'];
       window.addEventListener('message',function(e){var d=e.data;if(e.origin!==location.origin||!d||d.t!=='mlpv'||!S||!d.cfg||typeof d.cfg!=='object')return;
         K.forEach(function(k){if(!(k in d.cfg))return;var v=d.cfg[k];if(U.indexOf(k)>=0)v=/^https:\/\//.test(v||'')?v:'';if(k==='txt'&&(!v||typeof v!=='object'))v={};if(k==='intro'){v=v&&typeof v==='object'&&v.on?Object.assign({},v,{pic:/^https:\/\//.test(v.pic||'')?v.pic:'',pic2:/^https:\/\//.test(v.pic2||'')?v.pic2:'',cut:/^(https:\/\/|\/assets\/[\w.-]+$)/.test(v.cut||'')?v.cut:'',logo:/^(https:\/\/|\/assets\/[\w.-]+$)/.test(v.logo||'')?v.logo:''}):null}S.cfg[k]=v});
         var y=window.pageYOffset||0;if(window.MLLive&&MLLive.stop)MLLive.stop();if(window.MLIntro)MLIntro.stop();
@@ -367,7 +367,7 @@ function buyView(){
   function drawGrid(){
     var J=jv(),JP=J?MLJourney.plan(J,S.products):{},DT=!!(S.cfg&&S.cfg.detail);
     $('grid').innerHTML=S.products.map(function(p,ix){var f=inFixed(p);
-      return (J?MLJourney.chapHtml(JP[ix],J):'')+'<article class="prod'+(p.size?' '+p.size:'')+(p.hl?' hl':'')+(DT?' mdet':'')+'" data-pid="'+p.id+'"><div class="im">'+(p.hl&&p.tag?'<span class="rib">'+esc(p.tag)+'</span>':'')+(p.img?'<img src="'+esc(p.img)+'" alt="'+esc(p.name)+'" loading="lazy">':'')+'<span class="tag num">'+esc(X('prodNo'))+' '+p.num+'</span>'+(p.draws>1?'<span class="tag dr">'+p.draws+' הגרלות</span>':'')+'</div>'
+      return (J?MLJourney.chapHtml(JP[ix],J):'')+'<article class="prod'+(p.size?' '+p.size:'')+(p.hl?' hl':'')+(p.fit==='fill'||(S.cfg&&S.cfg.imgFit==='fill')?' fit':'')+(DT?' mdet':'')+'" data-pid="'+p.id+'"><div class="im">'+(p.hl&&p.tag?'<span class="rib">'+esc(p.tag)+'</span>':'')+(p.img?'<img src="'+esc(p.img)+'" alt="'+esc(p.name)+'" loading="lazy">':'')+'<span class="tag num">'+esc(X('prodNo'))+' '+p.num+'</span>'+(p.draws>1?'<span class="tag dr">'+p.draws+' הגרלות</span>':'')+'</div>'
        +'<div class="bd"><div class="nm">'+esc(p.name)+'</div>'+(p.descr?'<div class="ds">'+esc(p.descr)+'</div>':'')+(p.sponsor?'<div class="ds">בחסות: '+esc(p.sponsor)+'</div>':'')
        +'<div class="pp">'+esc(X('price'))+': <b>'+nis(p.price)+'</b></div>'+(DT?'<button type="button" class="more" data-more="'+p.id+'" aria-haspopup="dialog">לפרטים נוספים</button>':'')+(f?'<div class="inpkg">'+(f>1?f+' כרטיסים כלולים':'כרטיס אחד כלול')+' בחבילה</div>':'')
        +(p.audio?'<button type="button" class="listen" data-au="'+esc(p.audio)+'">'+esc(X('listen'))+'</button>':'')
@@ -384,7 +384,7 @@ function buyView(){
     var p=S.products.filter(function(x){return String(x.id)===String(id)})[0];if(!p)return;closeDet(true);
     var f=inFixed(p),o=document.createElement('div');o.className='pdm';o.id='pdm';
     o.innerHTML='<div class="pdb" role="dialog" aria-modal="true" aria-labelledby="pdt"><button type="button" class="pdx" aria-label="סגירה">×</button>'
-      +'<div class="pdi">'+(p.img?'<img src="'+esc(p.img)+'" alt="'+esc(p.name)+'">':'<span class="pdn">'+p.num+'</span>')+'<span class="tag num">'+esc(X('prodNo'))+' '+p.num+'</span>'+(p.draws>1?'<span class="tag dr">'+p.draws+' הגרלות</span>':'')+'</div>'
+      +'<div class="pdi'+(p.fit==='fill'||(S.cfg&&S.cfg.imgFit==='fill')?' fit':'')+'">'+(p.img?'<img src="'+esc(p.img)+'" alt="'+esc(p.name)+'">':'<span class="pdn">'+p.num+'</span>')+'<span class="tag num">'+esc(X('prodNo'))+' '+p.num+'</span>'+(p.draws>1?'<span class="tag dr">'+p.draws+' הגרלות</span>':'')+'</div>'
       +'<div class="pdc"><h2 id="pdt">'+esc(p.name)+'</h2>'+(p.descr?'<p class="pdd">'+esc(p.descr)+'</p>':'')+(p.sponsor?'<p class="pdd">בחסות: '+esc(p.sponsor)+'</p>':'')
       +'<div class="pp">'+esc(X('price'))+': <b>'+nis(p.price)+'</b></div>'+(f?'<div class="inpkg">'+(f>1?f+' כרטיסים כלולים':'כרטיס אחד כלול')+' בחבילה</div>':'')
       +(p.audio?'<button type="button" class="listen" data-au="'+esc(p.audio)+'">'+esc(X('listen'))+'</button>':'')
