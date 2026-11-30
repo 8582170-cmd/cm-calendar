@@ -17,7 +17,7 @@
   var CSS = '' +
     '.trs{position:relative;display:block;direction:rtl}' +
     '.trs-wrap{position:relative;height:var(--trh,360vh)}' +
-    '.trs-st{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;isolation:isolate;--U:6px;--c1:#B4636F;--c2:#E8D3B6;--ink:#4C5A63;background:linear-gradient(180deg,#BFDDF3 0%,#D9ECF8 20%,#F1F3F0 44%,#F8F3EA 54%,var(--c2) 78%,color-mix(in srgb,var(--c2) 70%,#8a6a45) 100%);font-family:inherit}' +
+    '.trs-st{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;isolation:isolate;--U:6px;--c1:#B4636F;--c2:#E8D3B6;--ink:#4C5A63;background:linear-gradient(180deg,#BFDDF3 0%,#D9ECF8 14%,#F1F3F0 33%,#F8F3EA 43%,var(--c2) 72%,color-mix(in srgb,var(--c2) 70%,#8a6a45) 100%);font-family:inherit}' +
     '.trs-bg{position:absolute;inset:0;z-index:0;overflow:hidden}' +
     '.trs-arch{position:absolute;bottom:0;border-radius:50% 50% 0 0/38% 38% 0 0;background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(120,84,48,.12));box-shadow:inset 0 0 40px rgba(120,84,48,.14)}' +
     '.trs-arch.a1{left:-14%;width:46%;height:84%}.trs-arch.a2{right:-14%;width:46%;height:84%}.trs-arch.a3{left:50%;width:44%;height:100%;transform:translateX(-50%);opacity:.8}' +
@@ -202,7 +202,7 @@
     var main = (window.innerWidth < window.innerHeight * .9 && c.pic2) ? c.pic2 : c.pic;
     var cutOk = /^(https:\/\/|\/assets\/[\w.-]+$)/.test(c.cut || '');
     var cloud = '';
-    var CL = [[-8, 2, 62, 34, 0], [30, -2, 70, 40, 1], [64, 3, 58, 32, 0], [-14, 22, 56, 28, 1], [52, 20, 66, 30, 0], [20, 12, 60, 34, 1], [78, 14, 48, 26, 1]];
+    var CL = [[-3.4, 1.7, 52.7, 28.9, 0], [35.2, -1.7, 59.5, 34.0, 1], [68.3, 2.5, 49.3, 27.2, 0], [-9.8, 18.7, 47.6, 23.8, 1], [57.0, 17.0, 56.1, 25.5, 0], [24.5, 10.2, 51.0, 28.9, 1], [81.6, 11.9, 40.8, 22.1, 1]];
     CL.forEach(function (q, i) { cloud += '<div class="trs-cl" data-i="' + i + '" style="left:' + q[0] + '%;top:' + q[1] + '%;width:' + q[2] + '%;height:' + q[3] + '%"><i style="--dur:' + (11 + i * 1.7) + 's;animation-delay:-' + i * 2 + 's"></i></div>' });
     var gems = '', n = S.lite ? 9 : 16;
     for (var i = 0; i < n; i++) {
