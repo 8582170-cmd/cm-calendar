@@ -168,7 +168,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/intro-treasure.js?v=21"></script>
 <script src="/assets/journey.js?v=2"></script>
 <script src="/assets/live2.js?v=4"></script>
-<link rel="stylesheet" href="/assets/site-styles.css?v=44"><link rel="stylesheet" href="/assets/cine.css?v=3">
+<link rel="stylesheet" href="/assets/site-styles.css?v=44"><link rel="stylesheet" href="/assets/cine.css?v=4">
 </head>
 <body>
 <div id="app"><p class="cen">טוען…</p></div>
@@ -422,7 +422,7 @@ function buyView(){
   function natLay(){var g=$('grid');if(!g||!document.documentElement.classList.contains('nat'))return;cancelAnimationFrame(natLay.t);natLay.t=requestAnimationFrame(function(){[].forEach.call(g.querySelectorAll('.prod'),function(c){c.style.gridRowEnd='span '+Math.ceil((c.offsetHeight+30)/8)})})}
   function drawGrid(){
     var J=jv(),JP=J?MLJourney.plan(J,S.products):{},CP=cnP(),NT=document.documentElement.classList.contains('nat'),DT=!!(S.cfg&&S.cfg.detail)||CP;
-    function CNADD(p,qty){if(!S.open)return '';return '<button type="button" class="cn-add" data-d="1" data-p="'+p.id+'">+ לתיבה</button><div class="qty"><button type="button" data-d="-1" data-p="'+p.id+'" aria-label="הפחתת כרטיס במוצר '+p.num+'">−</button><label class="sr" for="q'+p.id+'">כמות כרטיסים למוצר '+p.num+'</label><input id="q'+p.id+'" data-q="'+p.id+'" inputmode="numeric" value="'+(qty[p.id]||0)+'"><button type="button" class="plus" data-d="1" data-p="'+p.id+'" aria-label="הוספת כרטיס במוצר '+p.num+'">+</button></div>'}
+    function CNADD(p,qty){if(!S.open)return '';return '<button type="button" class="cn-add" data-d="1" data-p="'+p.id+'">+ להוספה</button><div class="qty"><button type="button" data-d="-1" data-p="'+p.id+'" aria-label="הפחתת כרטיס במוצר '+p.num+'">−</button><label class="sr" for="q'+p.id+'">כמות כרטיסים למוצר '+p.num+'</label><input id="q'+p.id+'" data-q="'+p.id+'" inputmode="numeric" value="'+(qty[p.id]||0)+'"><button type="button" class="plus" data-d="1" data-p="'+p.id+'" aria-label="הוספת כרטיס במוצר '+p.num+'">+</button></div>'}
     var A=S.products.map(function(p,ix){var f=inFixed(p);
       return (J?MLJourney.chapHtml(JP[ix],J):'')+'<article class="prod'+(p.size?' '+p.size:'')+(p.hl?' hl':'')+(p.fit==='fill'||(S.cfg&&S.cfg.imgFit==='fill')?' fit':'')+(S.cfg&&S.cfg.descHide&&(p.descr||p.sponsor)?' dh':'')+(DT?' mdet':'')+(CP&&(qty[p.id]||0)>0?' inbox':'')+'" data-pid="'+p.id+'"><div class="im">'+(p.hl&&p.tag?'<span class="rib">'+esc(p.tag)+'</span>':'')+(p.img?'<img src="'+esc(p.img)+'" alt="'+esc(p.name)+'"'+(NT?'':' loading="lazy"')+'>':'')+'<span class="tag num">'+esc(X('prodNo'))+' '+p.num+'</span>'+(p.draws>1?'<span class="tag dr">'+p.draws+' הגרלות</span>':'')+(S.cfg&&S.cfg.descHide&&(p.descr||p.sponsor)?'<div class="dsp">'+(p.descr?'<p>'+esc(p.descr)+'</p>':'')+(p.sponsor?'<p style="white-space:pre-line">בחסות: '+esc(p.sponsor)+'</p>':'')+'</div>':'')+'</div>'
        +'<div class="bd"><div class="nm">'+esc(p.name)+'</div>'+(p.descr&&!(S.cfg&&S.cfg.descHide)?'<div class="ds">'+esc(p.descr)+'</div>':'')+(p.sponsor&&!(S.cfg&&S.cfg.descHide)?'<div class="ds" style="white-space:pre-line">בחסות: '+esc(p.sponsor)+'</div>':'')
