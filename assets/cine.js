@@ -1,0 +1,230 @@
+/* סגנון קולנועי למכירה (cfg.cine).
+   MLCine.intro(el,k,o)   כניסה: המצלמה נכנסת אל המנעול בגלילה, המפתח מסתובב וחור המנעול נפתח אל האתר
+   MLCine.top(k,o)        סרגל עליון קבוע עם תפריט וכפתור "התיבה שלי"
+   MLCine.halls(P,arts,k,o) מחלק את המוצרים לאולמות לפי מחיר כרטיס ומחזיר HTML של גריד מייסונרי
+   MLCine.after(grid,k)   חיפוש, תפריט אולמות דביק, פריסה לפי יחס התמונה וחשיפה בגלילה
+   MLCine.sync(qty) / MLCine.count(n) / MLCine.stop() */
+(function () {
+  'use strict';
+  var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v };
+  var ease = function (t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2 };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) };
+  var root = document.documentElement;
+  var KEYSVG = '<svg class="cn-key" viewBox="0 0 100 100" aria-hidden="true"><rect x="45" y="44" width="10" height="50" fill="#8c652e"/><rect x="55" y="74" width="12" height="7" fill="#8c652e"/><rect x="55" y="85" width="9" height="7" fill="#8c652e"/><circle cx="50" cy="26" r="24" fill="#8c652e"/><circle cx="50" cy="26" r="18" fill="none" stroke="#c9a25e" stroke-width="2.5"/><path d="M50 14a6 6 0 0 1 3.4 10.9L56 36H44l2.6-11.1A6 6 0 0 1 50 14z" fill="#3b2a10"/><circle cx="50" cy="3.5" r="3" fill="#8c652e"/><circle cx="27.5" cy="26" r="3" fill="#8c652e"/><circle cx="72.5" cy="26" r="3" fill="#8c652e"/></svg>';
+  var SPARKS = [[35, 73.5, 16, 0], [38, 74, 11, .8], [42, 73, 14, 1.6], [47, 74.5, 12, .4], [51, 73.2, 18, 2], [55, 74, 10, 1.1], [58, 73.4, 14, .2], [61.5, 74, 12, 1.7], [78, 82, 22, .6], [82.5, 80.6, 16, 1.4], [73.5, 85, 12, 2.3], [44, 72.6, 9, 2.6]];
+  var ST = { introEl: null, topEl: null, onScroll: null, onResize: null, once: false, grids: [], io: null };
+  var ok = function (u) { return /^(https:\/\/|\/assets\/[\w\/.-]+$)/.test(u || '') ? u : '' };
+  var br = function (s) { return esc(s).replace(/\n/g, '<br>') };
+  var num = function (v, d) { v = parseFloat(v); return isFinite(v) ? v : d };
+
+  function frameAll() { if (ST.intro) ST.intro(); if (ST.topUp) ST.topUp(); if (ST.navUp) ST.navUp() }
+  function bind() {
+    if (ST.bound) return; ST.bound = true;
+    var tick = false;
+    ST.onScroll = function () { if (!tick) { tick = true; requestAnimationFrame(function () { tick = false; frameAll() }) } };
+    ST.onResize = function () { if (ST.lay) ST.lay(); if (ST.layout) ST.layout(); frameAll() };
+    window.addEventListener('scroll', ST.onScroll, { passive: true });
+    window.addEventListener('resize', ST.onResize);
+  }
+
+  /* ===== כניסה ===== */
+  function intro(el, k, o) {
+    ST.intro = null; ST.introEl = el; o = o || {};
+    var acc = /^#[0-9a-f]{6}$/i.test(k.color || '') ? k.color : '';
+    if (acc) { root.style.setProperty('--cn-rose', acc); root.style.setProperty('--cn-band', 'color-mix(in srgb,' + acc + ' 82%,#fff)') }
+    var cam = ok(k.cam) || '/assets/cine/cam.jpg', rev = ok(k.rev) || ok(k.cam) || '/assets/cine/reveal.jpg';
+    var KX = clamp(num(k.kx, 46), 5, 95) / 100, KY = clamp(num(k.ky, 67.9), 5, 95) / 100;
+    var logo = ok(k.logo), seal = ok(k.seal);
+    var b1 = k.b1 == null || k.b1 === '' ? 'המכירה\nהסינית\nהגדולה' : k.b1, b2 = k.b2 || '';
+    el.className = 'cn-intro'; el.setAttribute('aria-label', o.title || 'כניסה');
+    el.innerHTML = '<div class="cn-stage">'
+      + '<div class="cn-cam"><img class="cn-cam-img" alt="' + esc(k.alt || '') + '" src="' + esc(cam) + '">'
+      + (seal ? '<img class="cn-seal" alt="" src="' + esc(seal) + '">' : '')
+      + (k.sparks ? '<div class="cn-sparks" aria-hidden="true">' + SPARKS.map(function (a) { return '<i style="left:' + a[0] + '%;top:' + a[1] + '%;--s:' + a[2] + 'px;--d:' + a[3] + 's"></i>' }).join('') + '</div>' : '')
+      + KEYSVG + '<div class="cn-burst" aria-hidden="true"></div></div>'
+      + '<div class="cn-band"><p class="h">' + br(b1) + '</p>' + (b2 ? '<p class="s">' + br(b2) + '</p>' : '') + '</div>'
+      + '<div class="cn-title">' + (logo ? '<h1><img alt="' + esc(o.title || '') + '" src="' + esc(logo) + '"></h1>' : '<h1 class="tx">' + esc(o.title || '') + '</h1>') + (k.sub ? '<p>' + br(k.sub) + '</p>' : '') + '</div>'
+      + '<div class="cn-bar t"></div><div class="cn-bar b"></div>'
+      + '<div class="cn-hint"><svg viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M50 4c9 0 15 6 15 14 0 3-1 6-3 8 8 1 14 7 14 15 0 9-7 15-16 15h-2v40h-16v-40h-2c-9 0-16-6-16-15 0-8 6-14 14-15-2-2-3-5-3-8 0-8 6-14 15-14z"/></svg><span>' + esc(k.hint || 'גללו למטה, והמפתח יפתח את התיבה') + '</span></div>'
+      + '<div class="cn-reveal"><img class="cn-reveal-img" alt="" src="' + esc(rev) + '"><div class="cn-reveal-in"><p class="cn-reveal-t">' + esc(k.rt || 'השערים פתוחים') + '</p>' + ((k.rs == null ? 'האוצרות מחכים רק לכם!' : k.rs) ? '<p class="cn-reveal-s">' + esc(k.rs == null ? 'האוצרות מחכים רק לכם!' : k.rs) + '</p>' : '') + '</div></div>'
+      + '<button type="button" class="cn-skip">דילוג על הפתיחה</button></div>';
+    root.classList.add('cn', 'cni');
+    var $ = function (s) { return el.querySelector(s) };
+    var stage = $('.cn-stage'), camEl = $('.cn-cam'), img = $('.cn-cam-img'), key = $('.cn-key'), burst = $('.cn-burst'), reveal = $('.cn-reveal'), revealIn = $('.cn-reveal-in');
+    var bT = $('.cn-bar.t'), bB = $('.cn-bar.b'), title = $('.cn-title'), band = $('.cn-band'), hint = $('.cn-hint'), sparks = $('.cn-sparks'), sealEl = $('.cn-seal');
+    var AR = 2000 / 1396, geo = {}, introP = -1;
+    $('.cn-skip').onclick = function () { window.scrollTo(0, el.offsetHeight) };
+    function layoutCam() {
+      var vw = stage.clientWidth, vh = stage.clientHeight, w, h;
+      if (vw / vh > AR) { w = vw; h = vw / AR } else { h = vh; w = vh * AR }
+      var left = (vw - w) / 2, lockScreen = left + w * KX;
+      if (vw < 760) left += vw * .5 - lockScreen;
+      left = clamp(left, vw - w, 0);
+      geo = { vw: vw, vh: vh, w: w, h: h, left: left, top: (vh - h) / 2 };
+      camEl.style.width = w + 'px'; camEl.style.height = h + 'px';
+      var ks = w * .036; key.style.left = (w * KX - ks / 2) + 'px'; key.style.top = (h * KY - ks * .26) + 'px'; key.style.height = ks + 'px';
+      burst.style.left = (w * KX - w * .07) + 'px'; burst.style.top = (h * KY - w * .07) + 'px';
+    }
+    function update() {
+      var total = el.offsetHeight - innerHeight; if (total <= 0) return;
+      var p = clamp(-el.getBoundingClientRect().top / total, 0, 1);
+      if (p === introP) return; introP = p; var g = geo, loaded = el.classList.contains('cn-loaded');
+      var bars = 1 - ease(clamp(p / .1, 0, 1));
+      bT.style.transform = 'translateY(' + (-100 * (1 - bars)) + '%)'; bB.style.transform = 'translateY(' + (100 * (1 - bars)) + '%)';
+      var fade = 1 - clamp((p - .02) / .12, 0, 1);
+      title.style.opacity = loaded ? fade : ''; title.style.transform = 'translateY(' + (-60 * (1 - fade)) + 'px)';
+      band.style.transform = loaded ? 'translateY(' + (110 * (1 - fade)) + '%)' : '';
+      hint.style.opacity = 1 - clamp(p / .04, 0, 1);
+      var e = ease(clamp((p - .05) / .5, 0, 1)), S = g.vw < 760 ? 4.2 : 5.2, s = 1 + e * (S - 1);
+      var Lx = g.w * KX, Ly = g.h * KY, sx = g.left + Lx, sy = g.top + Ly, tx = (g.vw / 2 - sx) * e, ty = (g.vh * .47 - sy) * e;
+      camEl.style.transformOrigin = Lx + 'px ' + Ly + 'px';
+      camEl.style.transform = 'translate3d(' + (g.left + tx) + 'px,' + (g.top + ty) + 'px,0) scale(' + s + ')';
+      if (sparks) sparks.style.opacity = 1 - clamp((e - .25) / .3, 0, 1);
+      if (sealEl) sealEl.style.transform = 'rotate(' + (p * 540) + 'deg)';
+      var kin = clamp((p - .30) / .2, 0, 1), kturn = ease(clamp((p - .52) / .1, 0, 1));
+      key.style.opacity = kin > 0 ? Math.min(1, kin * 1.6) : 0;
+      key.style.transform = 'translateY(' + ((1 - ease(kin)) * -40) + '%) scale(' + (1 + (1 - ease(kin)) * 2.4) + ') rotate(' + (kturn * 90) + 'deg)';
+      var bb = clamp((p - .6) / .08, 0, 1);
+      burst.style.opacity = bb > 0 && bb < 1 ? Math.sin(bb * Math.PI) : 0; burst.style.transform = 'scale(' + (.4 + bb * 1.8) + ')';
+      var r = clamp((p - .64) / .26, 0, 1), re = r * r;
+      if (r <= 0) { reveal.style.visibility = 'hidden' }
+      else {
+        reveal.style.visibility = 'visible';
+        if (r >= 1) { reveal.classList.add('full') }
+        else {
+          reveal.classList.remove('full');
+          var base = Math.max(g.vw, g.vh), mw = 8 + re * base * 9, mh = mw * 1.4, cx = g.vw / 2, cy = g.vh * .47;
+          var pos = (cx - mw / 2) + 'px ' + (cy - mh * (55 / 140)) + 'px', size = mw + 'px ' + mh + 'px';
+          reveal.style.webkitMaskSize = size; reveal.style.maskSize = size; reveal.style.webkitMaskPosition = pos; reveal.style.maskPosition = pos;
+        }
+        revealIn.style.opacity = clamp((r - .45) / .35, 0, 1);
+        revealIn.style.transform = 'scale(' + (1.08 - .08 * clamp((r - .3) / .7, 0, 1)) + ')';
+      }
+    }
+    ST.intro = update;
+    ST.lay = function () { layoutCam(); introP = -1; update() };
+    var go = function () {
+      if (img.naturalWidth && img.naturalHeight) AR = img.naturalWidth / img.naturalHeight;
+      el.classList.add('cn-loaded'); layoutCam(); introP = -1; update(); setTimeout(function () { introP = -1; update() }, 60)
+    };
+    layoutCam(); update();
+    if (img.complete && img.naturalWidth) go(); else { img.addEventListener('load', go); img.addEventListener('error', function () { el.classList.add('cn-loaded') }) }
+    bind();
+  }
+
+  /* ===== סרגל עליון ===== */
+  function top(k, o) {
+    var old = document.getElementById('cntop'); if (old) old.remove();
+    o = o || {};
+    var t = document.createElement('header'); t.id = 'cntop'; t.className = 'cn-top' + (ST.introEl ? '' : ' nointro solid');
+    t.innerHTML = '<a class="cn-brand" href="#">' + esc(o.title || '') + '</a><nav class="cn-menu" aria-label="ניווט ראשי">' + (o.menu || []).map(function (m) { return '<a href="#' + esc(m.id) + '">' + esc(m.t) + '</a>' }).join('') + '</nav>'
+      + (o.box ? '<button type="button" class="cn-box" aria-label="פתיחת התיבה שלי"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 14v-2a6 6 0 0 1 6-6h10a6 6 0 0 1 6 6v2"/><rect x="4" y="14" width="24" height="13"/><path d="M4 18h24"/><rect x="14" y="16" width="4" height="5"/></svg><span class="lb">' + esc(o.boxT || 'התיבה שלי') + '</span><span class="cnt">0</span></button>' : '');
+    document.body.appendChild(t); ST.topEl = t; root.classList.add('cn');
+    t.addEventListener('click', function (e) {
+      var a = e.target.closest('a[href^="#"]'); if (a) {
+        e.preventDefault(); var id = a.getAttribute('href').slice(1), x = id && document.getElementById(id);
+        var y = x ? x.getBoundingClientRect().top + window.scrollY - 70 : 0; window.scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); return
+      }
+      if (e.target.closest('.cn-box') && o.onBox) o.onBox()
+    });
+    ST.topUp = function () {
+      var y = window.scrollY, iel = ST.introEl, ih = iel ? iel.offsetHeight : 0;
+      if (!iel) return;
+      t.classList.toggle('solid', y > ih - 90); t.classList.toggle('hide', y > 200 && y < ih - 120);
+    };
+    ST.topUp(); bind();
+  }
+
+  /* ===== אולמות וגריד ===== */
+  function spanBase(r, n) { if (n === 1) return 4; if (n === 2) return r ? 3 : 6; return [6, 4, 3, 3, 2][Math.min(r, 4)] }
+  /* שורת אולם: "60=היכל המלכות" (מחיר אחד) או "50-60=היכל המלכות" (טווח מחירים באותו אולם) */
+  function parseHalls(s) { var m = []; String(s || '').split('\n').forEach(function (l) { var i = l.indexOf('='); if (i < 1) return; var key = l.slice(0, i).trim(), nm = l.slice(i + 1).trim().slice(0, 40), q = key.split('-'), lo = parseFloat(q[0]), hi = q.length > 1 ? parseFloat(q[1]) : lo; if (nm && isFinite(lo) && isFinite(hi)) m.push({ lo: Math.min(lo, hi), hi: Math.max(lo, hi), nm: nm }) }); return m }
+  function halls(P, arts, k, o) {
+    o = o || {}; var defs = parseHalls(k.halls), unit = esc(k.unit || 'מוצרים'), G = {}, order = [], pt = o.priceT || 'כרטיס ב־', nf = function (v) { return o.nis ? o.nis(v) : v };
+    P.forEach(function (p, i) {
+      var pr = +p.price || 0, d = null; defs.forEach(function (x) { if (!d && pr >= x.lo && pr <= x.hi) d = x });
+      var key = d ? 'd' + d.lo + '-' + d.hi : 'p' + pr;
+      if (!G[key]) { G[key] = { nm: d ? d.nm : '', min: pr, max: pr, items: [] }; order.push(key) }
+      var g = G[key]; g.min = Math.min(g.min, pr); g.max = Math.max(g.max, pr); g.items.push({ p: p, h: arts[i] });
+    });
+    order.sort(function (a, b) { return G[b].max - G[a].max });
+    var n = order.length, h = '';
+    order.forEach(function (key, r) {
+      var g = G[key], list = g.items, base = spanBase(r, n), plab = g.min === g.max ? pt + nf(g.min) : pt + nf(g.min) + ' עד ' + nf(g.max), nm = g.nm || plab;
+      h += '<section class="cn-hall" id="cnh-' + r + '" data-nm="' + esc(nm) + '" data-ct="' + list.length + '" aria-label="' + esc(nm) + '"><div class="cn-hh"><h3>' + esc(nm) + '</h3><p>' + esc(plab) + ' <span>' + list.length + ' ' + unit + '</span></p></div><div class="cn-grid">';
+      list.forEach(function (it, i) {
+        var s = base, z = it.p.size;
+        if (z === 'screen' || z === 'full') s = 12; else if (z === 'wide') s = Math.min(12, base * 2); else if (r === 0 && i === 0 && list.length > 1 && n > 1) s = 12;
+        var mb = s >= 8 ? 6 : s >= 3 ? 3 : 2, noimg = !/<img /.test(it.h);
+        var q = (it.p.num + ' ' + it.p.name).toLowerCase().replace(/["'״׳]/g, '');
+        h += it.h.replace(/^<article /, '<article data-span="' + s + ',' + mb + '" data-s="' + esc(q) + '" ').replace('class="prod', 'class="prod' + (noimg ? ' noimg' : '')).replace(/ loading="lazy"/g, ' decoding="async"');
+      });
+      h += '</div></section>';
+    });
+    return h;
+  }
+
+  function after(grid, k, o) {
+    o = o || {}; var sec = grid.parentNode, tools = document.getElementById('cntools');
+    if (!tools) { tools = document.createElement('div'); tools.id = 'cntools'; tools.className = 'cn-tools'; sec.insertBefore(tools, grid) }
+    var hs = [].slice.call(grid.querySelectorAll('.cn-hall'));
+    var old = tools.querySelector('input'), q = old ? old.value : '';
+    tools.innerHTML = '<label class="cn-search"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">חיפוש</span><input type="search" placeholder="' + esc(k.ph || 'חפשו לפי שם או לפי המספר') + '" autocomplete="off" value="' + esc(q) + '"></label>'
+      + '<nav class="cn-nav" aria-label="אולמות">' + hs.map(function (x) { return '<a href="#' + x.id + '">' + esc(x.dataset.nm) + '<small>' + x.dataset.ct + '</small></a>' }).join('') + '</nav>';
+    var emp = document.getElementById('cnempty');
+    if (!emp) { emp = document.createElement('p'); emp.id = 'cnempty'; emp.className = 'cn-empty'; emp.hidden = true; emp.textContent = 'לא מצאנו מוצר כזה. נסו מילה אחרת או את המספר.'; sec.appendChild(emp) }
+    var cards = [].slice.call(grid.querySelectorAll('.prod'));
+    function layout() {
+      var mobile = innerWidth <= 760, cols = mobile ? 6 : 12;
+      [].forEach.call(grid.querySelectorAll('.cn-grid'), function (g) {
+        var gw = g.clientWidth; if (!gw) return; var gap = parseFloat(getComputedStyle(g).columnGap) || 0, colW = (gw - gap * (cols - 1)) / cols;
+        [].forEach.call(g.children, function (c) {
+          if (c.hidden) return; var sp = (c.dataset.span || '3,3').split(','), span = +sp[mobile ? 1 : 0] || 3;
+          c.style.gridColumn = 'span ' + span;
+          var w = colW * span + gap * (span - 1), ar = parseFloat(c.style.getPropertyValue('--ar')) || 4 / 3, bd = c.querySelector('.bd');
+          c.style.gridRowEnd = 'span ' + Math.ceil((w / ar + (bd ? bd.offsetHeight : 90) + (mobile ? 26 : 44)) / 8);
+        });
+      });
+    }
+    var lt = 0, relay = function () { cancelAnimationFrame(lt); lt = requestAnimationFrame(layout) };
+    ST.layout = layout;
+    cards.forEach(function (c) {
+      var im = c.querySelector('.im img'); if (!im) return;
+      var set = function () { if (im.naturalWidth && im.naturalHeight) { c.style.setProperty('--ar', (im.naturalWidth / im.naturalHeight).toFixed(4)); relay() } };
+      if (im.complete) set(); else im.addEventListener('load', set);
+    });
+    if (ST.io) ST.io.disconnect();
+    if ('IntersectionObserver' in window) {
+      ST.io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); ST.io.unobserve(e.target) } }) }, { rootMargin: '0px 0px 160px 0px' });
+      cards.forEach(function (c) { ST.io.observe(c) }); setTimeout(function () { cards.forEach(function (c) { c.classList.add('in') }) }, 2500);
+    } else cards.forEach(function (c) { c.classList.add('in') });
+    var inp = tools.querySelector('input');
+    var filt = function () {
+      var v = inp.value.trim().toLowerCase().replace(/["'״׳]/g, ''), any = false;
+      cards.forEach(function (c) { var hit = !v || (c.dataset.s || '').indexOf(v) >= 0; c.hidden = !hit; if (hit) { any = true; c.classList.add('in') } });
+      hs.forEach(function (h) { h.hidden = !h.querySelector('.prod:not([hidden])') }); emp.hidden = any; layout();
+    };
+    inp.addEventListener('input', filt); if (q) filt();
+    tools.querySelector('.cn-nav').addEventListener('click', function (e) {
+      var a = e.target.closest('a'); if (!a) return; e.preventDefault(); var x = document.getElementById(a.getAttribute('href').slice(1)); if (!x) return;
+      window.scrollTo({ top: x.getBoundingClientRect().top + window.scrollY - 130, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' })
+    });
+    ST.navUp = function () {
+      var cur = null; hs.forEach(function (h) { if (!h.hidden && h.getBoundingClientRect().top < innerHeight * .4) cur = h.id });
+      [].forEach.call(tools.querySelectorAll('.cn-nav a'), function (a) { a.classList.toggle('cur', a.getAttribute('href') === '#' + cur) });
+    };
+    root.classList.add('cnp'); layout(); relay(); bind(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+    setTimeout(layout, 400); ST.navUp();
+  }
+
+  function sync(qty) { [].forEach.call(document.querySelectorAll('.cn-grid .prod'), function (c) { c.classList.toggle('inbox', (qty[c.dataset.pid] || 0) > 0) }) }
+  function count(n) { var b = document.querySelector('.cn-box'); if (!b) return; var c = b.querySelector('.cnt'); if (c.textContent !== String(n)) { c.textContent = n; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump') } }
+  function stop() {
+    if (ST.onScroll) { window.removeEventListener('scroll', ST.onScroll); window.removeEventListener('resize', ST.onResize) }
+    ST.bound = false; ST.intro = ST.topUp = ST.navUp = ST.lay = ST.layout = null; ST.introEl = null;
+    if (ST.io) { ST.io.disconnect(); ST.io = null }
+    ['cntop', 'cntools', 'cnempty'].forEach(function (i) { var e = document.getElementById(i); if (e) e.remove() });
+    root.classList.remove('cn', 'cni', 'cnp'); root.style.removeProperty('--cn-rose'); root.style.removeProperty('--cn-band');
+  }
+  window.MLCine = { intro: intro, top: top, halls: halls, after: after, sync: sync, count: count, stop: stop };
+})();
