@@ -168,7 +168,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/intro-treasure.js?v=21"></script>
 <script src="/assets/journey.js?v=2"></script>
 <script src="/assets/live2.js?v=4"></script>
-<link rel="stylesheet" href="/assets/site-styles.css?v=46"><link rel="stylesheet" href="/assets/cine.css?v=22">
+<link rel="stylesheet" href="/assets/site-styles.css?v=46"><link rel="stylesheet" href="/assets/cine.css?v=23">
 </head>
 <body>
 <div id="app"><p class="cen">טוען…</p></div>
@@ -361,9 +361,18 @@ function buyView(){
   function drawCat(){var el=$('catmap'),C=S.cfg&&S.cfg.catalog;if(!el||!C||!window.MLScene)return;el.innerHTML=MLScene.catalog(C,S.products,S.pkgs,qty,pkg?pkg.id:null,S.open,Q.get('booklet')==='view');
     MLScene.catWire(el,function(t,id,from){if(t==='p'){openDet(id,from);return}pkg=S.pkgs.filter(function(k){return String(k.id)===String(id)})[0]||null;drawPkgs();drawGrid();drawSum();var c=document.querySelector('.cols');if(c)c.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})})}
   function catSync(){var el=$('catmap');if(el&&window.MLScene&&MLScene.catSync)MLScene.catSync(el,qty,pkg?pkg.id:null)}
+  /* כרטיסי חבילות מתחת לתמונת החבילות (תצוגה קולנועית): כותרת, הסבר, מחיר, כפתור בחירה ובונוס */
+  function pkCards(){var sel=pkg?String(pkg.id):'';return '<div class="pkc">'+S.pkgs.map(function(k){var nm=String(k.name||'').replace(/^חבילה\s+/,''),q=+k.qty||0,mp=+(k.maxPer||(k.cfg&&k.cfg.maxPer))||0,t1,t2,sm;
+      if(k.kind==='free'){t1=q+' כרטיסים';t2='מכל המוצרים';sm='לבחירה חופשית'+(mp?', עד '+mp+' כרטיסים לכל מוצר':'')}
+      else if(k.kind==='credit'){t1='כרטיסים בשווי';t2=nis(k.credit);sm='לבחירתכם מכל המוצרים'}
+      else if(k.comp&&k.comp.length){t1='הרכב';t2='כרטיסים קבוע';sm=''}
+      else {t1=q>1?q+' פעמים':'כל';t2=q>1?'כל הקטלוג':'הקטלוג';sm=q>1?q+' כרטיסים לכל מוצר בקטלוג':'כרטיס לכל מוצר בקטלוג'}
+      if(k.descr)sm=k.descr;var B=k.bonus,bn=B&&B.items&&B.items.length?(B.mode==='choose'?'בונוס לבחירה: '+B.items.join(' או '):'בונוס: '+B.items.join(' + ')):'',on=sel===String(k.id);
+      return '<div class="pkc-c'+(on?' on':'')+'"><h3><span>'+esc(t1)+'</span><span>'+esc(t2)+'</span></h3>'+(sm?'<p class="pkc-s">'+esc(sm)+'</p>':'')+'<div class="pkc-p">'+nis(k.price)+'</div><button type="button" class="pkc-b" data-k="'+esc(k.id)+'" aria-pressed="'+on+'"'+(S.open?'':' disabled')+'>'+(on?'✓ נבחרה':'בחרו את '+esc(nm))+'</button>'+(bn?'<p class="pkc-bn">🎁 '+esc(bn)+'</p>':'')+'</div>'}).join('')+'</div>'}
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.pkc-b');if(!b||b.disabled)return;var id=b.dataset.k;var cur=pkg?String(pkg.id):'';pkg=cur===id?null:S.pkgs.filter(function(k){return String(k.id)===id})[0]||null;drawPkgs();drawGrid();drawSum();if(pkg){var t=document.querySelector('.cols');if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}});
   function drawPkgs(){var el=$('pkgs');if(!el)return;
     var SC=S.cfg&&S.cfg.scene;
-    if(SC&&SC.on&&window.MLScene&&!EMB&&S.pkgs.length&&(SC.bg||S.treasure||SLUG==='otzroteinu')){el.style.display='block';el.innerHTML=MLScene.html(S.pkgs,pkg?pkg.id:null,S.open,{bg:SC.bg,slots:SC.slots,ar:SC.ar,noPkg:X('noPkg')});
+    if(SC&&SC.on&&window.MLScene&&!EMB&&S.pkgs.length&&(SC.bg||S.treasure||SLUG==='otzroteinu')){el.style.display='block';el.innerHTML=MLScene.html(S.pkgs,pkg?pkg.id:null,S.open,{bg:SC.bg,slots:SC.slots,ar:SC.ar,noPkg:X('noPkg')});if(cnP())el.insertAdjacentHTML('beforeend',pkCards());
       MLScene.wire(el,function(id){pkg=id?S.pkgs.filter(function(k){return String(k.id)===String(id)})[0]:null;drawPkgs();drawGrid();drawSum();
         if(id){var t=document.querySelector('.cols');if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}});return}
     el.style.display='';

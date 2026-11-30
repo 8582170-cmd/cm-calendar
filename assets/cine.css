@@ -276,3 +276,20 @@ html.cnp .cn-even .cn-grid .prod .im{aspect-ratio:1/1!important}
 html.cnp .cn-even .cn-grid .prod .im img{object-fit:contain!important}
 html.cnp .cn-even .cn-grid .prod .bd{flex:1 1 auto}
 html.cnp .cn-even .cn-grid .prod .cn-row{margin-top:auto}
+
+/* כרטיסי החבילות מתחת לתמונה */
+html.cnp .pkc{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px;max-width:1240px;margin:26px auto 10px;padding:0 3vw;direction:rtl;font-family:"ML Einstein","FbEinstein","Rubik",sans-serif}
+html.cnp .pkc-c{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;background:#fff;border-radius:22px;padding:20px 16px 18px;box-shadow:0 10px 28px rgba(120,70,60,.13),0 2px 6px rgba(120,70,60,.08);border:1px solid rgba(176,107,113,.14);transition:transform .25s,box-shadow .25s}
+html.cnp .pkc-c:hover{transform:translateY(-4px);box-shadow:0 16px 36px rgba(120,70,60,.2)}
+html.cnp .pkc-c.on{border-color:var(--cn-rose,#b06b71);box-shadow:0 0 0 3px rgba(176,107,113,.25),0 14px 34px rgba(120,70,60,.2)}
+html.cnp .pkc-c h3{margin:0;color:var(--cn-rose,#b06b71);font-family:"ML Shaharit","Lia Shaharit","Frank Ruhl Libre",serif;font-weight:400;font-size:clamp(24px,2vw,30px);line-height:1.05}
+html.cnp .pkc-c h3 span{display:block}
+html.cnp .pkc-s{margin:0;font-size:14px;line-height:1.4;color:var(--cn-ink);opacity:.85;min-height:2.8em}
+html.cnp .pkc-p{font-size:26px;font-weight:700;color:var(--cn-ink);letter-spacing:.5px}
+html.cnp .pkc-b{width:100%;border:0;border-radius:999px;padding:12px 16px;font:700 16px/1.2 "ML Einstein","Rubik",sans-serif;color:#fff;cursor:pointer;background:linear-gradient(180deg,#c47f86,#a35d64);box-shadow:0 8px 18px rgba(163,93,100,.38),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .2s,box-shadow .2s,filter .2s}
+html.cnp .pkc-b:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(163,93,100,.45),inset 0 1px 0 rgba(255,255,255,.3);filter:brightness(1.05)}
+html.cnp .pkc-b:active{transform:translateY(0)}
+html.cnp .pkc-c.on .pkc-b{background:linear-gradient(180deg,#5c4a3a,#3a2c20);box-shadow:0 8px 18px rgba(58,44,32,.35)}
+html.cnp .pkc-b:disabled{opacity:.5;cursor:default}
+html.cnp .pkc-bn{margin:0;font-size:13px;line-height:1.4;color:var(--cn-rose,#b06b71);background:var(--cn-blush);border-radius:12px;padding:6px 10px}
+@media(max-width:760px){html.cnp .pkc{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}html.cnp .pkc-c{padding:16px 10px}html.cnp .pkc-b{font-size:14px;padding:10px}}
