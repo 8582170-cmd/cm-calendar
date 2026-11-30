@@ -322,3 +322,4 @@ html.bkon .cols .prods{display:none!important}html.bkon .cols{display:block}
 .bk-tg{height:38px;border-radius:19px;border:1px solid var(--line2,#ccc);background:#fff;padding:0 14px;font:inherit;font-weight:700;cursor:pointer}.bk-tg[hidden]{display:none}
 html.bkon .sumbar{display:flex!important}
 .bk-f .bk-pg{position:absolute;inset:0}.bk-f .pks{position:relative}
+html.bkw .catsec{max-width:none;width:auto;margin-inline:calc(50% - min(49vw,850px));box-sizing:border-box}html.bkw .sumbar{display:flex!important}

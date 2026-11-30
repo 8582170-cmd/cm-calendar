@@ -168,7 +168,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/intro-treasure.js?v=21"></script>
 <script src="/assets/journey.js?v=2"></script>
 <script src="/assets/live2.js?v=4"></script>
-<link rel="stylesheet" href="/assets/site-styles.css?v=22">
+<link rel="stylesheet" href="/assets/site-styles.css?v=24">
 </head>
 <body>
 <div id="app"><p class="cen">טוען…</p></div>
@@ -322,7 +322,7 @@ function buyView(){
     h+='</main>';
     app.innerHTML=h;cdRun();
     /* חוברת בנפרד: ?booklet=view לצפייה בלבד, ?booklet=1 או cfg.catalog.only: רק החוברת עם הפנייה למוצרים (בלי רשימת המוצרים הרגילה) */
-    (function(){var C=S.cfg&&S.cfg.catalog,H=document.documentElement,bq=Q.get('booklet');H.classList.toggle('bkv',!!(C&&!EMB&&bq==='view'));H.classList.toggle('bkon',!!(C&&!EMB&&bq!=='view'&&(bq==='1'||C.only)))})();
+    (function(){var C=S.cfg&&S.cfg.catalog,H=document.documentElement,bq=Q.get('booklet');H.classList.toggle('bkv',!!(C&&!EMB&&bq==='view'));H.classList.toggle('bkw',!!(C&&!EMB&&(C.mode==='book'||(C.pages||[]).some(function(g){return g.join}))));H.classList.toggle('bkon',!!(C&&!EMB&&bq!=='view'&&(bq==='1'||C.only)))})();
     /* הסתרה מלאה של שורת הכותרת (cfg.noHead): נשאר רק כרטיס הטלפון אם הוגדר מספר. שם המכירה נשאר לקוראי מסך */
     (function(){var hd=document.querySelector('header.top');if(hd&&c.noHead)hd.classList.add(hd.querySelector('.phonecard')?'hhp':'hh0')})();
     /* לוגו בשורת הכותרת: גודל (logoSz), מיקום לפי אמצע העמוד (logoPos, 0 הוא האמצע, חיובי ימינה), הזזה ישנה מהמקום הרגיל (logoX) ותנועה מתמשכת ימינה ושמאלה (logoSway, logoSwayT) */
