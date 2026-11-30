@@ -162,13 +162,13 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/orgpages.js?v=3"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
-<script src="/assets/live.js?v=19"></script><script src="/assets/cine.js?v=3"></script>
+<script src="/assets/live.js?v=19"></script><script src="/assets/cine.js?v=4"></script>
 <script src="/assets/live3.js?v=1"></script>
 <script src="/assets/pkgscene.js?v=12"></script>
 <script src="/assets/intro-treasure.js?v=21"></script>
 <script src="/assets/journey.js?v=2"></script>
 <script src="/assets/live2.js?v=4"></script>
-<link rel="stylesheet" href="/assets/site-styles.css?v=45"><link rel="stylesheet" href="/assets/cine.css?v=7">
+<link rel="stylesheet" href="/assets/site-styles.css?v=46"><link rel="stylesheet" href="/assets/cine.css?v=8">
 </head>
 <body>
 <div id="app"><p class="cen">טוען…</p></div>
@@ -259,7 +259,7 @@ function buyView(){
   var S=null,pkg=null,qty={},typed='',busy=false,ready=false,orderId=null,amount=0;
   get({a:'sale',s:SLUG,m:rep,preview:Q.get('preview')||''}).then(function(j){
     if(j._st===404||!j.products){closed('המכירה לא נמצאה');return}
-    S=j;try{if(S.rep)localStorage.setItem(RK,JSON.stringify({code:S.rep.code,at:Date.now()}));else if(rep)localStorage.removeItem(RK)}catch(e){}
+    S=j;if(S.products)S.products.tb=(S.cfg&&S.cfg.tb)||null;try{if(S.rep)localStorage.setItem(RK,JSON.stringify({code:S.rep.code,at:Date.now()}));else if(rep)localStorage.removeItem(RK)}catch(e){}
     document.title=(S.cfg.title||'מכירה סינית')+' · מכירה סינית';
     if(S.cfg.color)document.documentElement.style.setProperty('--navy',S.cfg.color);
     try{var sv=JSON.parse(localStorage.getItem('auction-buyer')||'{}');S._buyer=sv}catch(e){S._buyer={}}
@@ -319,7 +319,7 @@ function buyView(){
     if(S.open&&(rw==='start'||rw==='both')&&!S.rep)h+='<section class="sec" style="max-width:420px">'+repField('rep1')+'</section>';
     if(S.pkgs.length){h+='<section class="sec pkgsec" id="cnpk"><h2>'+esc(X('pkgs'))+'</h2><div class="pkgs" id="pkgs"></div></section>'}
     if(S.cfg.catalog&&!EMB)h+='<section class="sec catsec"><h2>'+esc(X('catalog')||'הקטלוג')+'</h2><div id="catmap"></div></section>';
-    h+='<div class="cols"><section id="cnprods" class="sec prods'+(jv()?' jon':'')+'"'+(jv()&&c.intro&&c.intro.on&&c.intro.c1?' style="--gold:'+esc(c.intro.c1)+'"':'')+'><h2>'+esc(X('prods'))+'</h2>'+(jv()&&jv().prog?'<div id="jprog" class="jprog" style="display:none"></div>':'')+'<div class="grid" id="grid"></div></section>';
+    h+='<div class="cols"><section id="cnprods" class="sec prods'+(jv()?' jon':'')+'"'+(jv()&&c.intro&&c.intro.on&&c.intro.c1?' style="--gold:'+esc(c.intro.c1)+'"':'')+'><h2>'+esc(X('prods'))+'</h2>'+(c.tb?'<p class="bnote"><b>בונוס כרטיסים:</b> קונים '+c.tb.per+' כרטיסים מאותו מחיר ומקבלים '+c.tb.add+(c.tb.add>1?' כרטיסים':' כרטיס')+' במתנה'+(c.tb.max?' (עד '+c.tb.max+' כרטיסי בונוס בהזמנה)':'')+'.</p>':'')+(jv()&&jv().prog?'<div id="jprog" class="jprog" style="display:none"></div>':'')+'<div class="grid" id="grid"></div></section>';
     h+='<aside class="sum" id="sum" aria-live="polite"></aside></div>';
     if(c.faq&&c.faq.length&&!(c.org&&c.org.faq))h+='<section class="sec faq"><h2>'+esc(X('faq'))+'</h2>'+c.faq.map(function(x){return '<details><summary>'+esc(x.q)+'</summary><p>'+esc(x.a)+'</p></details>'}).join('')+'</section>';
     if(c.terms&&!(c.org&&c.org.terms))h+='<p class="msg"><a href="?s='+SLUG+'&view=terms" target="_blank" rel="noopener">'+esc(X('terms'))+'</a></p>';
@@ -377,9 +377,16 @@ function buyView(){
   function cartSync(r){var f=$('cartfab');if(!f)return;var n=r&&!r.error?r.count:0;f.querySelector('b').textContent=n;f.classList.toggle('has',n>0);f._n=n;cartVis();f.setAttribute('aria-label','הסל שלי, '+n+' כרטיסים');if($('cartdr')&&$('cartdr').classList.contains('on'))cartDraw(r)}
   /* הכפתור הצף לא מופיע מיד בכניסה: רק אחרי גלילה מעבר למסך הראשון, או כשכבר יש כרטיסים בתיבה */
   function cartVis(){var f=$('cartfab');if(!f)return;var m=document.querySelector('section.prods'),past=m?m.getBoundingClientRect().top<window.innerHeight*.6:(window.scrollY||document.documentElement.scrollTop||0)>160;f.classList.toggle('show',(f._n||0)>0||past||$('cartdr').classList.contains('on'))}
+  /* בונוס כרטיסים: שורות המתנה וכמה חסר לבונוס הבא, לפי AuctionPrice */
+  function bnInfo(r){var tb=S.products&&S.products.tb;if(!tb||!r||r.error)return {rows:'',hint:''};var P=S.products,rows='',sums={};
+    (r.lines||[]).forEach(function(L){var p=P.filter(function(q){return String(q.id)===String(L.p)})[0];if(!p)return;if(L.bonus)rows+='<div class="cdl bn"><div><b>בונוס במתנה</b> · '+esc(X('prodNo')+' '+p.num)+' '+esc(p.name)+'<small>+'+L.bonus+(L.bonus>1?' כרטיסים':' כרטיס')+' בלי תשלום</small></div></div>';var paid=L.n-(L.bonus||0)-(L.pkg||0);if(paid>0&&+p.price>0)sums[p.price]=(sums[p.price]||0)+paid});
+    var hint='',best=null;Object.keys(sums).forEach(function(pr){var m=tb.per-(sums[pr]%tb.per);if(!best||m<best.m)best={m:m,pr:+pr}});
+    if(best)hint='עוד '+best.m+(best.m>1?' כרטיסים':' כרטיס')+' של '+nis(best.pr)+' ותקבלו '+tb.add+(tb.add>1?' כרטיסי בונוס':' כרטיס בונוס')+' במתנה';
+    else if(!(r.lines||[]).length||!r.bonus)hint='קונים '+tb.per+' כרטיסים מאותו מחיר ומקבלים '+tb.add+(tb.add>1?' כרטיסים':' כרטיס')+' במתנה';
+    return {rows:rows,hint:hint}}
   function cartDraw(r){var d=$('cartdr');if(!d)return;r=r||AuctionPrice.price(S.products,pkg,items());var it=items(),P=S.products||[],h='';
     it.forEach(function(x){var p=P.filter(function(q){return q.id===x.p})[0];if(!p)return;h+='<div class="cdl"><div><b>'+esc(X('prodNo')+' '+p.num)+'</b> · '+esc(p.name)+'<small>'+x.n+' כרטיסים × '+nis(p.price)+'</small></div><div class="cdq"><button type="button" data-cp="'+p.id+'" data-d="-1" aria-label="הפחתת כרטיס">−</button><span>'+x.n+'</span><button type="button" data-cp="'+p.id+'" data-d="1" aria-label="הוספת כרטיס">+</button></div></div>'});
-    d.querySelector('.cdb2').innerHTML=(pkg?'<div class="cdl"><div><b>חבילה</b> · '+esc(pkg.name)+'</div></div>':'')+(h||(pkg?'':'<p class="cde">הסל ריק. בחרו אוצרות והם יופיעו כאן.</p>'));
+    var bi=bnInfo(r);h+=bi.rows+(bi.hint?'<p class="bnh">'+esc(bi.hint)+'</p>':'');d.querySelector('.cdb2').innerHTML=(pkg?'<div class="cdl"><div><b>חבילה</b> · '+esc(pkg.name)+'</div></div>':'')+(h||(pkg?'':'<p class="cde">הסל ריק. בחרו אוצרות והם יופיעו כאן.</p>'));
     d.querySelector('.cdt2').innerHTML='<span>סה"כ '+(r.error?0:r.count)+' כרטיסים</span><b>'+nis(r.error?0:r.amount)+'</b>';d.querySelector('.cdgo').disabled=!(it.length||pkg)||!!r.error}
   function cartOpen(on){var d=$('cartdr'),o=$('cartov');if(!d)return;d.classList.toggle('on',on);o.classList.toggle('on',on);d.setAttribute('aria-hidden',on?'false':'true');document.documentElement.classList.toggle('cdlock',on);if(on){cartDraw();d.querySelector('.cdx').focus()}else{var f=$('cartfab');if(f)f.focus()}}
   function cartInit(c){['cartfab','cartdr','cartov'].forEach(function(i){var e=$(i);if(e)e.remove()});document.documentElement.classList.remove('cartx');if(!c.cartBtn||EMB||!S.open||!(S.products||[]).length)return;document.documentElement.classList.add('cartx');
@@ -394,9 +401,9 @@ function buyView(){
     d.querySelector('.cdgo').onclick=function(){cartOpen(false);document.documentElement.classList.add('cpay');var t=$('sum')||document.querySelector('.cols');if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})};
     window.removeEventListener('scroll',cartVis);window.addEventListener('scroll',cartVis,{passive:true});cartSync(AuctionPrice.price(S.products,pkg,items()))}
   function cineInit(c){var k=cnK();if(!k||!(k.on||k.prods)||!window.MLCine)return;
-    if(cnI()&&$('cnintro'))MLCine.intro($('cnintro'),k,{title:c.title});
+    if(cnI()&&$('cnintro'))MLCine.intro($('cnintro'),k,{title:c.title,logo:c.logo});
     var menu=[];if((S.pkgs||[]).length&&$('cnpk'))menu.push({id:'cnpk',t:X('pkgs')});if($('cnprods'))menu.push({id:'cnprods',t:X('prods')});
-    MLCine.top(k,{title:c.title,menu:menu,box:!!$('cartfab'),onBox:function(){cartOpen(true)}});
+    MLCine.top(k,{title:c.title,logo:c.logo,menu:menu,box:!!$('cartfab'),onBox:function(){cartOpen(true)}});
     var r=S.open?AuctionPrice.price(S.products,pkg,items()):null;MLCine.count(r&&!r.error?r.count:0)}
   /* כניסה עם מנעול (cfg.lockIn): מסך מלא, לחיצה על המנעול פותחת אותו ומגלה ספירה לאחור וסכום שנצבר. פעם אחת למבקר, עם דילוג */
   function lockIntro(c){var L=c.lockIn;if(!L||!L.on||EMB||(c.intro&&c.intro.on)||(c.cine&&c.cine.on))return;var forced=Q.get('lock')==='1';if(!forced&&(Q.get('preview')||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)))return;
@@ -479,6 +486,7 @@ function buyView(){
       else if(pkg.kind==='credit')note=r.left.credit?'נותרו '+nis(r.left.credit)+' לניצול מתוך החבילה':'ניצלתם את כל שווי החבילה';
       else note='החבילה כוללת כרטיסים קבועים. כרטיסים נוספים בתשלום רגיל';
       if(r.extra>0)note+='. '+nis(r.extra)+' מעבר לחבילה, בתשלום רגיל'}
+    if(!r.error&&S.products&&S.products.tb){var bi2=bnInfo(r);note+=(note?'. ':'')+(r.bonus?'כולל '+r.bonus+(r.bonus>1?' כרטיסי בונוס':' כרטיס בונוס')+' במתנה. ':'')+bi2.hint}
     if(r.error&&r.error==='max')note=r.message;
     amount=r.error?0:r.amount;
     var shown=$('payArea');

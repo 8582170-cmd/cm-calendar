@@ -53,10 +53,27 @@ function price(products, pkg, items) {
     left = { credit: cr };
   } else return { error: 'pkg', message: 'החבילה לא תקינה' };
   const out = [...lines].map(([p, L]) => ({ p, n: L.n, pkg: L.pkg }));
+  /* בונוס כרטיסים (products.tb = { per, add, max }): על כל "per" כרטיסים בתשלום מאותו מחיר, "add" כרטיסים במתנה.
+     הבונוס נכנס למוצר שנרכשו ממנו הכי הרבה כרטיסים באותו מחיר, ואינו משנה את הסכום */
+  let bonus = 0;
+  const tb = products && products.tb;
+  if (tb && +tb.per > 0 && +tb.add > 0) {
+    const G = new Map();
+    for (const L of out) {
+      const pr = +P.get(String(L.p)).price, paid = L.n - L.pkg;
+      if (!(pr > 0) || paid <= 0) continue;
+      const g = G.get(pr) || { sum: 0, best: null }; g.sum += paid; if (!g.best || paid > g.best.paid) g.best = { L, paid }; G.set(pr, g);
+    }
+    let left = +tb.max > 0 ? Math.floor(+tb.max) : Infinity;
+    for (const g of [...G.entries()].sort((a, b) => b[0] - a[0]).map(e => e[1])) {
+      let b = Math.floor(g.sum / Math.floor(+tb.per)) * Math.floor(+tb.add); b = Math.min(b, left);
+      if (b > 0) { g.best.L.n += b; g.best.L.bonus = (g.best.L.bonus || 0) + b; bonus += b; left -= b; }
+    }
+  }
   const count = out.reduce((s, L) => s + L.n, 0);
   if (!count) return { error: 'empty', message: 'לא נבחרו כרטיסים' };
   const pkgPrice = pkg ? +pkg.price || 0 : 0;
-  return { amount: r2(pkgPrice + extra), count, lines: out, left, pkgPrice, extra: r2(extra) };
+  return { amount: r2(pkgPrice + extra), count, lines: out, left, pkgPrice, extra: r2(extra), bonus };
 }
 
 var api = { price: price, covers: covers };

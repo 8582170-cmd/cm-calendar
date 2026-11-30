@@ -136,3 +136,8 @@ html.cnp .cn-grid .prod .cn-add:active{transform:translateY(1px);box-shadow:0 2p
 html.cn .cn-top .cn-brand,html.cn .cn-band .h,html.cn .cn-band .s,html.cn .cn-title h1.tx,html.cn .cn-title p,html.cnp .cn-hh h3,html.cnp .cn-grid .prod .nm,html.cnp .cn-grid .prod .pp b,html.cnp .cn-grid .prod .cn-add,html.cn .cn-box,html.cn .cn-hint{font-family:"Frank Ruhl Libre",Georgia,serif}
 html.cnp .cn-hh h3{font-weight:700}
 html.cnp .cn-grid .prod .nm{font-size:21px}
+
+.cn-top .cn-brand .cn-blogo{display:block;height:40px;width:auto;max-width:34vw;object-fit:contain}
+.cn-title h1 img{max-width:min(560px,70vw)}
+
+html.cnp .bnote{margin:0 auto 22px;font-family:"Frank Ruhl Libre",Georgia,serif;font-size:18px;background:var(--cn-blush);color:var(--cn-ink);box-shadow:none}

@@ -405,3 +405,9 @@ html.fw body{overflow-x:clip}
 .cfab .cl em{font-style:normal;font-size:15px;font-weight:800}
 .cfab .cl i{font-style:normal;font-size:10.5px;font-weight:500;opacity:.78;letter-spacing:.2px}
 .cdh h2 small{display:block;font-size:12px;font-weight:500;opacity:.65;margin-top:2px}
+
+.cdl.bn{background:linear-gradient(90deg,rgba(235,213,159,.35),transparent);border-radius:10px;padding-inline:8px}
+.cdl.bn b{color:#8a6a1f}
+.cdb2 .bnh{margin:10px 0 0;font-size:13px;font-weight:700;color:#8a6a1f}
+
+.bnote{margin:6px auto 14px;max-width:760px;padding:10px 16px;border-radius:999px;background:linear-gradient(90deg,#f6e7bd,#fff3d6);color:#6e5314;font-size:15px;text-align:center;box-shadow:0 2px 8px rgba(110,83,20,.15)}

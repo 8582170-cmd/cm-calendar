@@ -154,7 +154,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh) {
       else if (k.kind === 'credit') { const left = ok && q.left && q.left.credit != null ? q.left.credit : +k.credit || 0, tot = +k.credit || 0; out.push(T('חבילה ' + k.name + ' ניצלתם ' + nis(Math.round((tot - left) * 100) / 100) + ' מתוך ' + nis(tot) + (left ? ' נותרו ' + nis(left) + ' לניצול' : ' ניצלתם את כל החבילה'))); }
       else { out.push(T('חבילה ' + k.name)); (Array.isArray(k.comp) ? k.comp : []).forEach(c => { const p = byId(c.p); if (p && +c.n > 0) out.push(T('בחבילה ' + tk(c.n) + ' למוצר ' + p.num + ' ' + p.name)); }); }
     }
-    if (ok) q.lines.forEach(L => { const p = byId(L.p); if (!p) return; const paid = L.n - L.pkg, amt = Math.round(paid * +p.price * 100) / 100;
+    if (ok) q.lines.forEach(L => { const p = byId(L.p); if (!p) return; const paid = L.n - L.pkg - (L.bonus || 0), amt = Math.round(paid * +p.price * 100) / 100;
       out.push(T(tk(L.n) + ' למוצר ' + p.num + ' ' + p.name + (k && L.pkg ? ' מהם ' + L.pkg + ' מהחבילה' : '') + (paid && +p.price ? (k ? ' ' + paid + ' בתשלום רגיל ' : ' ') + 'בסכום ' + nis(amt) : ''))); });
     else st.cart.forEach(x => { const p = byId(x.p); if (p) out.push(T(tk(x.n) + ' למוצר ' + p.num + ' ' + p.name)); });
     if (!out.length) out.push(T('הסל ריק'));
