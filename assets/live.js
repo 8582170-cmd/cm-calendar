@@ -40,7 +40,8 @@
     + '.lv-badge svg{position:absolute;inset:0;width:100%;height:100%;animation:lvspin 14s linear infinite}'
     + '.lv-badge svg{direction:ltr}.lv-badge svg text{fill:var(--gold2);font:700 11.5px Heebo,Arial,sans-serif;letter-spacing:1.6px}'
     + '.lv-badge b{font-size:14px;color:var(--gold2);position:relative;text-align:center;line-height:1.05;max-width:62px}'
-    + '.lv-badge:hover{transform:scale(1.07)}'
+    + '.lv-badge{opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .4s,transform .4s,visibility 0s .4s}.lv-badge.on{opacity:1;visibility:visible;transform:none;transition:opacity .4s,transform .4s}'
+    + '.lv-badge.on:hover{transform:scale(1.07)}'
     + '@keyframes lvtint{0%,100%{color:var(--c1,#fff);-webkit-text-stroke-color:transparent}20%{color:var(--c2,#fff)}40%{color:var(--c3,#fff)}60%{color:var(--c4,#fff)}80%{color:var(--c5,#fff)}}@keyframes lvwave{0%,100%{translate:0 0}50%{translate:0 -4px}}@keyframes lvsway{0%,100%{translate:0 0}50%{translate:10px 2px}}@keyframes lvlogo{0%,100%{translate:0 0;rotate:-1.5deg}50%{translate:0 -8px;rotate:1.5deg}}@keyframes lvring{to{--lva:360deg}}@keyframes lvringin{to{opacity:1}}@keyframes lvsp{0%,100%{opacity:0;transform:scale(0) rotate(0)}40%{opacity:1;transform:scale(1.3) rotate(80deg)}65%{opacity:.85;transform:scale(.8) rotate(150deg)}}@keyframes lvrot{to{--lvr:360deg}}@keyframes lvexp{from{--lvm:0px}to{--lvm:1900px}}@keyframes lvbreathe{0%,100%{opacity:.7}50%{opacity:1}}@keyframes lvbob{0%,100%{translate:0 0}50%{translate:0 -5px}}@keyframes lvbg{to{background-position:100% 100%}}@keyframes lvfloat{to{transform:translate(60px,40px) scale(1.15)}}'
     + '@keyframes lvdrop{0%{opacity:0;transform:translate(var(--dx),-260px) rotate(var(--r))}55%{opacity:1}100%{opacity:1;transform:none}}@keyframes lvfill{to{color:#fff;-webkit-text-stroke-color:transparent}}@keyframes lvmq{to{transform:translateX(100%)}}@keyframes lvspin{to{transform:rotate(360deg)}}'
     + '@media (prefers-reduced-motion:reduce){.live header.top,.lv-orb,.lv-strip .lv-tr,.lv-badge svg{animation:none!important}.lc::before,.lv-sp,.lv-rays{display:none}.lc,.live header.top h1,.live header.top img.logo{animation:none!important}.lc{color:#fff;-webkit-text-stroke-color:transparent}.lv-rv{opacity:1;transform:none;transition:none}.live .prod{animation:none!important}.live .prod,.live .pkg,.live .prod .im img,.lv-want{transition:none}.live .prod:hover,.live .pkg:hover{transform:none}}'
@@ -155,6 +156,8 @@
           tx.style.fontSize = (11.5 * k).toFixed(2) + 'px'; tx.style.letterSpacing = (1.6 * k).toFixed(2) + 'px';
         } catch (e) { }
       })();
+      /* התג לא מופיע מיד בכניסה: רק אחרי שגוללים מעבר למסך הראשון, ונעלם שוב בראש הדף */
+      (function () { var b = document.querySelector('.lv-badge'), f = function () { b.classList.toggle('on', (window.scrollY || document.documentElement.scrollTop || 0) > Math.max(360, window.innerHeight * .6)) }; window.addEventListener('scroll', f, { passive: true }); f() })();
       document.querySelector('.lv-badge').addEventListener('click', function (e) { var t2 = document.querySelector('.cols') || document.getElementById('main'); if (t2) { e.preventDefault(); t2.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); } });
     }
   }
