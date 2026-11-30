@@ -47,7 +47,7 @@
           : '<span class="pks-cap" style="' + prect(hot) + '" aria-hidden="true"><b>' + esc(k.name) + '</b><i>' + nis(k.price) + '</i></span>') + '</div>';
     });
     h += '</div></div><p class="pks-hint">החליקו הצידה כדי לראות את כל החבילות</p>';
-    h += '<div class="pks-more">' + [{ id: null, name: o.noPkg || 'ללא חבילה', descr: 'תשלום לפי מחיר הכרטיס של כל מוצר', price: 0 }].concat(P.filter(function (k) { return !shown[String(k.id)] })).map(function (k) {
+    h += '<div class="pks-more">' + (selId != null ? [{ id: null, name: o.noPkg || 'ללא חבילה', descr: 'תשלום לפי מחיר הכרטיס של כל מוצר', price: 0 }] : []).concat(P.filter(function (k) { return !shown[String(k.id)] })).map(function (k) {
       var on = (selId == null ? null : selId) === k.id;
       return '<button type="button" class="pkg pks-x" aria-pressed="' + on + '" data-k="' + (k.id == null ? '' : k.id) + '"' + (open ? '' : ' disabled') + '><b>' + esc(k.name) + '</b><span>' + esc(k.descr || auto(k)) + '</span>' + (k.price ? '<span class="pr">' + nis(k.price) + '</span>' : '') + '</button>';
     }).join('') + '</div>';
@@ -70,7 +70,7 @@
         + '<span class="pks-p" style="' + rect(s.price) + '" aria-hidden="true">' + nis(k.price) + '</span></div>';
     });
     h += '</div></div><p class="pks-hint">החליקו הצידה כדי לראות את כל החבילות</p>';
-    h += '<div class="pks-more">' + [{ id: null, name: o.noPkg || 'ללא חבילה', descr: 'תשלום לפי מחיר הכרטיס של כל מוצר', price: 0 }].concat(extra).map(function (k) {
+    h += '<div class="pks-more">' + (selId != null ? [{ id: null, name: o.noPkg || 'ללא חבילה', descr: 'תשלום לפי מחיר הכרטיס של כל מוצר', price: 0 }] : []).concat(extra).map(function (k) {
       var on = (selId == null ? null : selId) === k.id;
       return '<button type="button" class="pkg pks-x" aria-pressed="' + on + '" data-k="' + (k.id == null ? '' : k.id) + '"' + (open ? '' : ' disabled') + '><b>' + esc(k.name) + '</b><span>' + esc(k.descr || auto(k)) + '</span>' + (k.price ? '<span class="pr">' + nis(k.price) + '</span>' : '') + '</button>';
     }).join('') + '</div>';
