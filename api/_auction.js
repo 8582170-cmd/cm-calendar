@@ -28,7 +28,7 @@ const cleanCat = x => { x = x && typeof x === 'object' ? x : {}; const ok = u =>
   return { on: !!x.on, mode: x.mode === 'book' ? 'book' : '', only: !!x.only, side: !!x.side, pages }; };
 const cleanLockIn = x => { x = x && typeof x === 'object' ? x : {}; return { on: !!x.on, bg: /^(https:\/\/|\/assets\/[\w.-]+$)/.test(x.bg || '') ? String(x.bg).slice(0, 500) : '', t1: clean(x.t1, 60), t2: clean(x.t2, 80), cd: x.cd !== false, pot: x.pot !== false }; };
 const cleanCine = x => { x = x && typeof x === 'object' ? x : {}; const u = v => /^(https:\/\/|\/assets\/(cine\/)?[\w.-]+$)/.test(v || '') ? String(v).slice(0, 500) : ''; const n = (v, a, b, d) => { v = parseFloat(v); return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
-  return { on: !!x.on, prods: !!x.prods, cam: u(x.cam), rev: u(x.rev), logo: u(x.logo), seal: u(x.seal), kx: n(x.kx, 5, 95, 46), ky: n(x.ky, 5, 95, 67.9), sparks: !!x.sparks, color: /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color : '', b1: clean(x.b1, 60), b2: clean(x.b2, 60), sub: clean(x.sub, 120), hint: clean(x.hint, 60), rt: clean(x.rt, 40), rs: clean(x.rs, 60), alt: clean(x.alt, 120), halls: String(x.halls || '').replace(/[<>]/g, '').slice(0, 600), unit: clean(x.unit, 20), ph: clean(x.ph, 50), causeT: clean(x.causeT, 40), cause: String(x.cause || '').replace(/[<>]/g, '').slice(0, 1800), causeImg: u(x.causeImg), pot: x.pot === true, potT: clean(x.potT, 40), potTxt: clean(x.potTxt, 160), potImg: u(x.potImg), hundredT: clean(x.hundredT, 40), hundred: clean(x.hundred, 220), hundredImg: u(x.hundredImg), donT: clean(x.donT, 40), donTxt: clean(x.donTxt, 220), donUrl: /^https:\/\//.test(x.donUrl || '') ? String(x.donUrl).slice(0, 400) : '', centersT: clean(x.centersT, 40), centers: String(x.centers || '').replace(/[<>]/g, '').slice(0, 4500) }; };
+  return { on: !!x.on, prods: !!x.prods, cam: u(x.cam), rev: u(x.rev), logo: u(x.logo), seal: u(x.seal), kx: n(x.kx, 5, 95, 46), ky: n(x.ky, 5, 95, 67.9), sparks: !!x.sparks, color: /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color : '', b1: clean(x.b1, 60), b2: clean(x.b2, 60), sub: clean(x.sub, 120), hint: clean(x.hint, 60), rt: clean(x.rt, 40), rs: clean(x.rs, 60), alt: clean(x.alt, 120), halls: String(x.halls || '').replace(/[<>]/g, '').slice(0, 600), unit: clean(x.unit, 20), ph: clean(x.ph, 50), causeT: clean(x.causeT, 40), cause: String(x.cause || '').replace(/[<>]/g, '').slice(0, 1800), causeImg: u(x.causeImg), pot: x.pot === true, potT: clean(x.potT, 40), potTxt: clean(x.potTxt, 160), potImg: u(x.potImg), hundredT: clean(x.hundredT, 40), hundred: clean(x.hundred, 220), hundredImg: u(x.hundredImg), donT: clean(x.donT, 40), donTxt: clean(x.donTxt, 220), donUrl: /^https:\/\//.test(x.donUrl || '') ? String(x.donUrl).slice(0, 400) : '', centersT: clean(x.centersT, 40), donOn: x.donOn === true, donAmts: String(x.donAmts || '').replace(/[^\d,\s]/g, '').slice(0, 60), centers: String(x.centers || '').replace(/[<>]/g, '').slice(0, 4500) }; };
 const cleanProdBg = x => { x = x && typeof x === 'object' ? x : {}; const u = /^(https:\/\/|\/assets\/[\w.-]+$)/.test(x.img || '') ? String(x.img).slice(0, 500) : ''; return { preset: x.preset === 'lockkey' || x.preset === 'hall' ? x.preset : '', img: u, op: Math.max(4, Math.min(100, Math.round(+x.op || 18))), mode: x.mode === 'cover' ? 'cover' : 'tile' }; };
 const cleanIntro = x => { x = x && typeof x === 'object' ? x : {}; return { on: !!x.on, nohead: !!x.nohead, lsz: Math.max(40, Math.min(180, Math.round(+x.lsz || 100))), lx: Math.max(-50, Math.min(50, Math.round(+x.lx || 0))), kind: ['image', 'both'].includes(x.kind) ? x.kind : 'treasure', title: clean(x.title, 40), org: clean(x.org, 40), l1: clean(x.l1, 60), l2: clean(x.l2, 60), l3: clean(x.l3, 60), l4: clean(x.l4, 60), cta: clean(x.cta, 30), c1: hexC(x.c1, ''), c2: hexC(x.c2, ''), pic: /^https:\/\//.test(x.pic || '') ? String(x.pic).slice(0, 500) : '', logo: /^(https:\/\/|\/assets\/[\w.-]+$)/.test(x.logo || '') ? String(x.logo).slice(0, 500) : '', cut: /^(https:\/\/|\/assets\/[\w.-]+$)/.test(x.cut || '') ? String(x.cut).slice(0, 500) : '', pic2: /^https:\/\//.test(x.pic2 || '') ? String(x.pic2).slice(0, 500) : '', hot: /^\d{1,3}(\.\d)?(,\d{1,3}(\.\d)?){3}$/.test(String(x.hot || '')) ? String(x.hot) : '', once: x.once === true }; };
 const clean = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').trim().slice(0, n || 200);
@@ -133,7 +133,10 @@ async function makeOrder(s, b, channel, meta, id) {
   if (channel !== 'manual' && !isOpen(s)) return { error: 'closed', message: 'המכירה סגורה כרגע' };
   const pkg = b.pkg ? s.pkgs.find(k => String(k.id) === String(b.pkg) && pkgLive(k)) : null;
   if (b.pkg && !pkg) return { error: 'pkg', message: 'החבילה לא זמינה' };
-  const pr = C.price(s.products, pkg, b.items);
+  let pr = C.price(s.products, pkg, b.items);
+  /* תרומה (cfg.cine.donOn): נוספת לסכום ההזמנה ונשמרת בנפרד, כדי שלא תיספר בכרטיסים ובחצי הקופה */
+  const kc = cleanCine((s.cfg || {}).cine), don = channel === 'web' && kc.donOn ? Math.max(0, Math.min(50000, Math.floor(+b.don) || 0)) : 0;
+  if (pr.error === 'empty' && don > 0) pr = { amount: 0, count: 0, lines: [], left: null, pkgPrice: 0, extra: 0, bonus: 0 };
   if (pr.error) return pr;
   const BO = bonusOf(pkg, b.bonus, channel === 'web'); if (BO.error) return BO;
   if (BO.value) b.fx = Object.assign({}, b.fx, { bonus: BO.value });
@@ -143,7 +146,7 @@ async function makeOrder(s, b, channel, meta, id) {
   if (channel === 'web' && !c.repSkip && !R.rep) return { error: 'rep', message: 'צריך להזין קוד נציג' };
   const cu = await customer(s, b, meta);
   const row = { id: id || newId(), sale_id: s.id, customer_id: cu ? cu.id : null, rep_id: R.rep ? R.rep.id : null, rep_src: R.rep ? R.src : null, channel, pkg_id: pkg ? pkg.id : null,
-    items: (b.items || []).filter(i => +i.n > 0).map(i => ({ p: +i.p, n: Math.floor(+i.n) })), lines: pr.lines, pkg_left: pr.left, amount: pr.amount, status: 'pending',
+    items: (b.items || []).filter(i => +i.n > 0).map(i => ({ p: +i.p, n: Math.floor(+i.n) })), lines: pr.lines, pkg_left: pr.left, amount: r2(pr.amount + don), don, status: 'pending',
     name: clean(b.name, 80) || (cu && cu.name) || null, phone: phoneN(b.phone) || (cu && cu.phone) || null, email: mailN(b.email) || (cu && cu.email) || null };
   await db('auction_order', { meta: meta || null, method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) });
   if (b.fx && Object.keys(b.fx).length) await db('auction_order?id=eq.' + row.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ answers: b.fx }) }).catch(e => console.error('auction answers', e.message));
@@ -417,10 +420,11 @@ const mkRep = x => {
 /* ===== דוחות ===== */
 async function report(s) {
   const [O, T, R, CU] = await Promise.all([
-    all('auction_order?sale_id=eq.' + s.id + '&select=id,customer_id,rep_id,channel,pkg_id,lines,pkg_left,amount,status,created_at,paid_at&order=created_at.asc'),
+    all('auction_order?sale_id=eq.' + s.id + '&select=id,customer_id,rep_id,channel,pkg_id,lines,pkg_left,amount,don,status,created_at,paid_at&order=created_at.asc'),
     all('auction_ticket?sale_id=eq.' + s.id + '&void=is.false&select=product_id,customer_id,order_id,pkg'),
     db('auction_rep?sale_id=eq.' + s.id + '&select=id,code,name,grp,goal,active&order=code.asc&limit=2000'),
     all('auction_customer?sale_id=eq.' + s.id + '&select=id,city')]);
+  O.forEach(o => { o.don = +o.don || 0; o.amount = (+o.amount || 0) - o.don; });
   const paid = O.filter(o => o.status === 'paid'), oById = new Map(paid.map(o => [o.id, o])), city = new Map(CU.map(c => [c.id, c.city || '']));
   const sum = a => r2(a.reduce((t, o) => t + (+o.amount || 0), 0));
   const P = {}; s.products.forEach(p => { P[p.id] = { id: p.id, num: p.num, name: p.name, price: +p.price, draws: +p.draws || 1, tickets: 0, buyers: new Set(), web: 0, phone: 0, manual: 0, pkg: 0, revenue: 0 }; });
@@ -440,7 +444,7 @@ async function report(s) {
   const noRep = paid.filter(o => !o.rep_id);
   const fix = o => { Object.keys(o).forEach(k => { if (typeof o[k] === 'number') o[k] = r2(o[k]); }); return o; };
   return {
-    totals: { amount: sum(paid), orders: paid.length, tickets: T.filter(t => oById.has(t.order_id)).length, buyers: new Set(paid.map(o => o.customer_id).filter(Boolean)).size, pending: O.filter(o => o.status === 'pending').length, failed: O.filter(o => /failed|underpaid/.test(o.status)).length, refunded: O.filter(o => o.status === 'refunded').length, goal: cfgOf(s).goal, noRep: { orders: noRep.length, amount: sum(noRep) } },
+    totals: { amount: sum(paid), don: r2(paid.reduce((t, o) => t + o.don, 0)), orders: paid.length, tickets: T.filter(t => oById.has(t.order_id)).length, buyers: new Set(paid.map(o => o.customer_id).filter(Boolean)).size, pending: O.filter(o => o.status === 'pending').length, failed: O.filter(o => /failed|underpaid/.test(o.status)).length, refunded: O.filter(o => o.status === 'refunded').length, goal: cfgOf(s).goal, noRep: { orders: noRep.length, amount: sum(noRep) } },
     products: Object.values(P).map(x => fix({ ...x, buyers: x.buyers.size })),
     reps: Object.values(reps).map(fix).sort((a, b) => b.amount - a.amount),
     groups: Object.values(groups).map(fix).sort((a, b) => b.amount - a.amount),

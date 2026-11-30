@@ -385,10 +385,10 @@ function buyView(){
     if(best)hint='עוד '+best.m+(best.m>1?' כרטיסים':' כרטיס')+' של '+nis(best.pr)+' ותקבלו '+best.ad+(best.ad>1?' כרטיסי בונוס':' כרטיס בונוס')+' במתנה';
     else if(!(r.lines||[]).length||!r.bonus)hint=tr?'קונים '+tr[0][0]+' כרטיסים מאותו מחיר ומקבלים '+tr[0][1]+' במתנה':'קונים '+tb.per+' כרטיסים מאותו מחיר ומקבלים '+tb.add+(tb.add>1?' כרטיסים':' כרטיס')+' במתנה';
     return {rows:rows,hint:hint}}
-  function cartDraw(r){var d=$('cartdr');if(!d)return;r=r||AuctionPrice.price(S.products,pkg,items());var it=items(),P=S.products||[],h='';
+  function cartDraw(r){var d=$('cartdr');if(!d)return;r=r||AuctionPrice.price(S.products,pkg,items());if(r.error==='empty'&&DON>0)r={amount:0,count:0,lines:[],left:null,pkgPrice:0,extra:0,bonus:0};var it=items(),P=S.products||[],h='';
     it.forEach(function(x){var p=P.filter(function(q){return q.id===x.p})[0];if(!p)return;h+='<div class="cdl"><div><b>'+esc(X('prodNo')+' '+p.num)+'</b> · '+esc(p.name)+'<small>'+x.n+' כרטיסים × '+nis(p.price)+'</small></div><div class="cdq"><button type="button" data-cp="'+p.id+'" data-d="-1" aria-label="הפחתת כרטיס">−</button><span>'+x.n+'</span><button type="button" data-cp="'+p.id+'" data-d="1" aria-label="הוספת כרטיס">+</button></div></div>'});
-    var bi=bnInfo(r);h+=bi.rows+(bi.hint?'<p class="bnh">'+esc(bi.hint)+'</p>':'');d.querySelector('.cdb2').innerHTML=(pkg?'<div class="cdl"><div><b>חבילה</b> · '+esc(pkg.name)+'</div></div>':'')+(h||(pkg?'':'<p class="cde">הסל ריק. בחרו אוצרות והם יופיעו כאן.</p>'));
-    d.querySelector('.cdt2').innerHTML='<span>סה"כ '+(r.error?0:r.count)+' כרטיסים</span><b>'+nis(r.error?0:r.amount)+'</b>';d.querySelector('.cdgo').disabled=!(it.length||pkg)||!!r.error}
+    var bi=bnInfo(r);if(DON>0)h+='<div class="cdl bn"><div><b>תרומה</b><small>'+nis(DON)+'</small></div><div class="cdq"><button type="button" data-dx="1" aria-label="הסרת התרומה">✕</button></div></div>';h+=bi.rows+(bi.hint?'<p class="bnh">'+esc(bi.hint)+'</p>':'');d.querySelector('.cdb2').innerHTML=(pkg?'<div class="cdl"><div><b>חבילה</b> · '+esc(pkg.name)+'</div></div>':'')+(h||(pkg||DON>0?'':'<p class="cde">הסל ריק. בחרו אוצרות והם יופיעו כאן.</p>'));
+    d.querySelector('.cdt2').innerHTML='<span>סה"כ '+(r.error?0:r.count)+' כרטיסים</span><b>'+nis(r.error?0:r.amount+DON)+'</b>';d.querySelector('.cdgo').disabled=!(it.length||pkg||DON>0)||!!r.error}
   function cartOpen(on){var d=$('cartdr'),o=$('cartov');if(!d)return;d.classList.toggle('on',on);o.classList.toggle('on',on);d.setAttribute('aria-hidden',on?'false':'true');document.documentElement.classList.toggle('cdlock',on);if(on){cartDraw();d.querySelector('.cdx').focus()}else{var f=$('cartfab');if(f)f.focus()}}
   function cartInit(c){['cartfab','cartdr','cartov'].forEach(function(i){var e=$(i);if(e)e.remove()});document.documentElement.classList.remove('cartx');if(!c.cartBtn||EMB||!S.open||!(S.products||[]).length)return;document.documentElement.classList.add('cartx');
     var b=document.createElement('button');b.id='cartfab';b.type='button';b.className='cfab';b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 10h18v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 10l1.2-4.2A1 1 0 0 1 5.2 5h13.6a1 1 0 0 1 1 .8L21 10"/><path d="M10.5 14h3"/></svg><span class="cl"><em>האוצר שלי</em><i>הסל שלי</i></span><b>0</b>';
@@ -398,7 +398,7 @@ function buyView(){
     document.body.appendChild(o);document.body.appendChild(d);document.body.appendChild(b);
     b.onclick=function(){cartOpen(true)};o.onclick=function(){cartOpen(false)};d.querySelector('.cdx').onclick=function(){cartOpen(false)};
     d.onkeydown=function(e){if(e.key==='Escape'){e.preventDefault();cartOpen(false)}};
-    d.querySelector('.cdb2').onclick=function(e){var x=e.target.closest('button[data-cp]');if(!x)return;var id=x.dataset.cp,v=Math.max(0,Math.min(999,(qty[id]||0)+(+x.dataset.d)));qty[id]=v;var i=$('q'+id);if(i)i.value=v;drawSum(true)};
+    d.querySelector('.cdb2').onclick=function(e){if(e.target.closest('[data-dx]')){setDon(0);return}var x=e.target.closest('button[data-cp]');if(!x)return;var id=x.dataset.cp,v=Math.max(0,Math.min(999,(qty[id]||0)+(+x.dataset.d)));qty[id]=v;var i=$('q'+id);if(i)i.value=v;drawSum(true)};
     d.querySelector('.cdgo').onclick=function(){cartOpen(false);document.documentElement.classList.add('cpay');var t=$('sum')||document.querySelector('.cols');if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})};
     window.removeEventListener('scroll',cartVis);window.addEventListener('scroll',cartVis,{passive:true});cartSync(AuctionPrice.price(S.products,pkg,items()))}
   /* אזורי מידע בתצוגה הקולנועית (cfg.cine): "יש רגעים", חצי קופה והגרלת המאה, תרומה, מוקדי מכירה */
@@ -407,10 +407,14 @@ function buyView(){
     if(k.cause)A+='<section class="cnx cause" id="cncause">'+(k.causeImg?'<div class="cxp">'+im(k.causeImg)+(k.causeT?'<h2>'+esc(k.causeT)+'</h2>':'')+'</div>':'')+'<div class="cxt">'+(!k.causeImg&&k.causeT?'<h2>'+esc(k.causeT)+'</h2>':'')+ps(k.cause)+'</div></section>';
     if(k.pot)A+='<section class="cnx pot" id="cnpot">'+(k.potImg?'<div class="cxp">'+im(k.potImg)+'</div>':'')+'<div class="cxt"><h2>'+esc(k.potT||'חצי קופה')+'</h2>'+(k.potTxt?'<p class="lead">'+esc(k.potTxt)+'</p>':'')+'<div class="cxamt" id="cnamt" hidden></div><div class="cxcd" id="cncd"></div>'+(c.drawAt?'<p class="cxd">עד ההגרלה, '+esc(c.drawAt)+'</p>':'')+'</div></section>'
       +(k.hundred?'<section class="cnx hundred">'+(k.hundredImg?'<div class="cxp">'+im(k.hundredImg)+'</div>':'')+'<div class="cxt"><h2>'+esc(k.hundredT||'הגרלת המאה')+'</h2><p>'+esc(k.hundred)+'</p></div></section>':'');
-    if(k.donUrl)B+='<section class="cnx don" id="cndon"><div class="cxt"><h2>'+esc(k.donT||'תרומה ישירה')+'</h2>'+(k.donTxt?'<p>'+esc(k.donTxt)+'</p>':'')+'<a class="cn-add cxgo" href="'+esc(k.donUrl)+'" target="_blank" rel="noopener">לתרומה ישירה</a></div></section>';
+    if(k.donOn){var am=String(k.donAmts||'180,360,500,1000').split(/[,\s]+/).map(function(x){return Math.floor(+x)}).filter(function(x){return x>0}).slice(0,6);B+='<section class="cnx don" id="cndon"><div class="cxt"><h2>'+esc(k.donT||'תרומה ישירה')+'</h2>'+(k.donTxt?'<p>'+esc(k.donTxt)+'</p>':'')+'<div class="cxam" role="group" aria-label="סכום התרומה">'+am.map(function(a){return '<button type="button" data-a="'+a+'">'+nis(a)+'</button>'}).join('')+'</div><label class="cxo">סכום אחר <input type="number" id="cnoth" min="1" step="1" inputmode="numeric" placeholder="₪"></label><button type="button" class="cn-add cxgo" id="cndonadd">הוסיפו את התרומה לתיבה</button><p class="cxok" id="cndonok" aria-live="polite"></p></div></section>'}
     var cl=String(k.centers||'').split('\n').map(function(l){return l.split('|').map(function(x){return x.trim()})}).filter(function(a){return a[0]});
     if(cl.length)B+='<section class="cnx centers" id="cncen"><h2>'+esc(k.centersT||'מוקדי המכירה')+'</h2><div class="cxl">'+cl.map(function(a){return '<div class="cxc"><b>'+esc(a[0])+'</b>'+(a[1]?'<span>'+esc(a[1])+'</span>':'')+(a[2]?'<a href="tel:'+esc(a[2].replace(/[^\d+]/g,''))+'" dir="ltr">'+esc(a[2])+'</a>':'')+'</div>'}).join('')+'</div></section>';
+    var BN='';if(c.tb&&c.tb.tiers&&c.tb.tiers.length)BN='<section class="cnx bonus" id="cnbonus"><div class="cxt"><h2>כרטיסי בונוס</h2><p>לרוכשים כרטיסים בודדים</p><div class="cxdisc">'+c.tb.tiers.map(function(t){return '<div class="disc"><b>'+t[0]+'</b><span>כרטיסים מאותו מחיר</span><em>+'+t[1]+(t[1]>1?' כרטיסים':' כרטיס')+'</em></div>'}).join('')+'</div><p class="cxn">כרטיסי הבונוס הם באותו המחיר, לאוצרות שתבחרו. התיבה מחשבת אותם בשבילכם.</p></div></section>';
+    var pkEl=$('cnpk');if(pkEl&&BN){pkEl.insertAdjacentHTML('afterend',BN)}else A=BN+A;
     P.insertAdjacentHTML('beforebegin','<div id="cnx1">'+A+'</div>');P.insertAdjacentHTML('afterend','<div id="cnx2">'+B+'</div>');
+    var dn=$('cndon');if(dn){var sel=0,ok=$('cndonok');dn.querySelector('.cxam').onclick=function(e){var b=e.target.closest('button[data-a]');if(!b)return;sel=+b.dataset.a;$('cnoth').value='';[].forEach.call(dn.querySelectorAll('.cxam button'),function(x){x.classList.toggle('on',x===b)})};$('cnoth').oninput=function(){sel=0;[].forEach.call(dn.querySelectorAll('.cxam button'),function(x){x.classList.remove('on')})};
+      $('cndonadd').onclick=function(){var v=sel||Math.floor(+$('cnoth').value);if(!(v>0)){ok.textContent='בחרו סכום או הקלידו סכום אחר';return}setDon(v);ok.textContent='התרומה על סך '+nis(v)+' נוספה לתיבה. אפשר להמשיך לבחור אוצרות או לעבור לתשלום.';cartOpen(true)}}
     if(k.pot){var to=c.drawTime?Date.parse(c.drawTime):NaN;if(!isFinite(to))to=0;var tick=function(){var e=$('cncd');if(!e)return;if(!to){e.innerHTML='';return}var ms=Math.max(0,to-Date.now()),dd=Math.floor(ms/864e5),hh=Math.floor(ms%864e5/36e5),mm=Math.floor(ms%36e5/6e4),ss=Math.floor(ms%6e4/1e3);e.innerHTML=[[dd,'ימים'],[hh,'שעות'],[mm,'דקות'],[ss,'שניות']].map(function(a){return '<span><b>'+a[0]+'</b>'+a[1]+'</span>'}).join('')};tick();clearInterval(cnExtra.t);cnExtra.t=setInterval(tick,1000);
       if(c.progress)get({a:'progress',s:SLUG}).then(function(j){var e=$('cnamt');if(e&&j._st===200&&j.amount!=null){e.hidden=false;e.innerHTML='<small>הסכום בקופה כרגע</small><b>'+nis(Math.floor(j.amount/2))+'</b><small>חצי ממנו יזכה בהגרלה</small>'}}).catch(function(){})}
     var m=$('cnmenu');}
@@ -485,6 +489,8 @@ function buyView(){
   }
   function closeDet(quiet){var o=$('pdm');if(!o)return;var f=o._from;o.remove();document.documentElement.classList.remove('pdlock');if(!quiet&&f&&f.focus&&document.contains(f))try{f.focus()}catch(e){}}
   /* בונוס מתנה בחבילה: קבוע (מוצג בסיכום) או לבחירה (חובה לבחור לפני התשלום) */
+  var DON=0;document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#sum [data-dx]'))setDon(0)});
+  function setDon(n){DON=Math.max(0,Math.min(50000,Math.floor(+n)||0));drawSum()}
   var bonusSel={};
   function bonusV(){return pkg&&pkg.bonus&&pkg.bonus.mode==='choose'?(bonusSel[pkg.id]||''):''}
   function bonusOk(){return !(pkg&&pkg.bonus&&pkg.bonus.mode==='choose'&&pkg.bonus.items&&pkg.bonus.items.length&&!bonusV())}
@@ -495,16 +501,16 @@ function buyView(){
   function drawSum(){
     catSync();
     if(window.MLJourney)MLJourney.prog($('jprog'),jv(),S.products,qty,S.open);
-    var el=$('sum'),r=AuctionPrice.price(S.products,pkg,items()),note='',c=S.cfg;cartSync(r);if(window.MLCine){MLCine.sync(qty);MLCine.count(r&&!r.error?r.count:0)}
+    var el=$('sum'),r=AuctionPrice.price(S.products,pkg,items()),note='',c=S.cfg;if(r.error==='empty'&&DON>0)r={amount:0,count:0,lines:[],left:null,pkgPrice:0,extra:0,bonus:0};cartSync(r);if(window.MLCine){MLCine.sync(qty);MLCine.count(r&&!r.error?r.count:0)}
     if(pkg&&!r.error){if(pkg.kind==='free')note=r.left.tickets?'נותרו '+r.left.tickets+' כרטיסים לחלוקה מתוך '+pkg.qty:'ניצלתם את כל הכרטיסים בחבילה';
       else if(pkg.kind==='credit')note=r.left.credit?'נותרו '+nis(r.left.credit)+' לניצול מתוך החבילה':'ניצלתם את כל שווי החבילה';
       else note='החבילה כוללת כרטיסים קבועים. כרטיסים נוספים בתשלום רגיל';
       if(r.extra>0)note+='. '+nis(r.extra)+' מעבר לחבילה, בתשלום רגיל'}
     if(!r.error&&S.products&&S.products.tb){var bi2=bnInfo(r);note+=(note?'. ':'')+(r.bonus?'כולל '+r.bonus+(r.bonus>1?' כרטיסי בונוס':' כרטיס בונוס')+' במתנה. ':'')+bi2.hint}
     if(r.error&&r.error==='max')note=r.message;
-    amount=r.error?0:r.amount;
+    amount=r.error?0:r.amount;if(!r.error&&DON>0)amount+=DON;
     var shown=$('payArea');
-    var h='<h2>'+esc(X('sum'))+'</h2><div class="row"><span>חבילה</span><b>'+esc(pkg?pkg.name:'ללא')+'</b></div><div class="row"><span>סה"כ כרטיסים</span><b>'+(r.error?0:r.count)+'</b></div>'
+    var h='<h2>'+esc(X('sum'))+'</h2><div class="row"><span>חבילה</span><b>'+esc(pkg?pkg.name:'ללא')+'</b></div><div class="row"><span>סה"כ כרטיסים</span><b>'+(r.error?0:r.count)+'</b></div>'+(DON>0?'<div class="row"><span>תרומה</span><b>'+nis(DON)+' <button type="button" class="ghost" data-dx="1" style="padding:2px 8px">הסרה</button></b></div>':'')
       +(note?'<div class="note">'+esc(note)+'</div>':'')+bonusHtml()+'<div class="tot"><span>לתשלום</span><b>'+nis(amount)+'</b></div>';
     if(!S.open){el.innerHTML=h;return}
     var NP=!S.pay&&S.later; /* אין סליקה באתר, אבל אפשר להזמין ולשלם אחר כך */
@@ -556,7 +562,7 @@ function buyView(){
       try{localStorage.setItem('auction-buyer',JSON.stringify({name:name,phone:phone,mail:mail,city:ex.city,addr:ex.addr}))}catch(e){}
       busy=true;updGo();msg('פותחים את דף התשלום…');
       if(!agreeOk()){busy=false;updGo();var lb=$('later');if(lb)lb.disabled=false;$('agr').focus();return msg('צריך לאשר את תקנון המכירה.',1)}
-      post({a:'checkout',bonus:bonusV(),agree:true,s:SLUG,pkg:pkg?pkg.id:null,items:items(),link:S.rep?S.rep.code:'',rep:typed,name:name,phone:phone,email:mail,city:ex.city,addr:ex.addr,fx:ex.fx}).then(function(j){
+      post({a:'checkout',don:DON,bonus:bonusV(),agree:true,s:SLUG,pkg:pkg?pkg.id:null,items:items(),link:S.rep?S.rep.code:'',rep:typed,name:name,phone:phone,email:mail,city:ex.city,addr:ex.addr,fx:ex.fx}).then(function(j){
         if(!j.url){busy=false;updGo();msg(j.message||'לא הצלחנו לפתוח את דף התשלום. נסו שוב.',1);return}
         try{sessionStorage.setItem('auction-amt-'+j.id,String(j.amount))}catch(e){}
         if(EMB){try{window.top.location.href=j.url}catch(e){window.open(j.url,'_blank')||(location.href=j.url)}}else location.href=j.url;
@@ -581,7 +587,7 @@ function buyView(){
       try{localStorage.setItem('auction-buyer',JSON.stringify({name:name,phone:phone,mail:mail,city:ex.city,addr:ex.addr}))}catch(e){}
       busy=true;updGo();this.disabled=true;msg('רושמים את ההזמנה…');var btn=this;
       if(!agreeOk()){busy=false;updGo();var lb=$('later');if(lb)lb.disabled=false;$('agr').focus();return msg('צריך לאשר את תקנון המכירה.',1)}
-      post({a:'checkout',bonus:bonusV(),agree:true,later:true,s:SLUG,pkg:pkg?pkg.id:null,items:items(),link:S.rep?S.rep.code:'',rep:typed,name:name,phone:phone,email:mail,city:ex.city,addr:ex.addr,fx:ex.fx}).then(function(j){
+      post({a:'checkout',don:DON,bonus:bonusV(),agree:true,later:true,s:SLUG,pkg:pkg?pkg.id:null,items:items(),link:S.rep?S.rep.code:'',rep:typed,name:name,phone:phone,email:mail,city:ex.city,addr:ex.addr,fx:ex.fx}).then(function(j){
         busy=false;btn.disabled=false;updGo();if(!j.later){msg(j.message||'לא הצלחנו לרשום את ההזמנה.',1);return}
         $('main').innerHTML='<div class="done" role="status"><h2 style="font-size:28px">ההזמנה נרשמה</h2><p>הזמנתם '+j.count+' כרטיסים בסך <b>'+nis(j.amount)+'</b>. מספר הזמנה: '+esc(j.id.slice(2,10))+'</p><p>הכרטיסים יקבלו מספרים ויכנסו להגרלה אחרי שהתשלום יתקבל אצל מארגני המכירה.</p><p><a href="'+location.pathname+'?s='+SLUG+'">להזמנה נוספת</a></p></div>';window.scrollTo(0,0);
       }).catch(function(){busy=false;btn.disabled=false;updGo();msg('אין חיבור לשרת. נסו שוב.',1)});
@@ -609,7 +615,7 @@ function buyView(){
       try{localStorage.setItem('auction-buyer',JSON.stringify({name:name,phone:phone,mail:mail,city:ex.city,addr:ex.addr}))}catch(e){}
       busy=true;updGo();msg('מעבד את התשלום…');
       if(!agreeOk()){busy=false;updGo();var lb=$('later');if(lb)lb.disabled=false;$('agr').focus();return msg('צריך לאשר את תקנון המכירה.',1)}
-      post({a:'checkout',bonus:bonusV(),agree:true,s:SLUG,pkg:pkg?pkg.id:null,items:items(),link:S.rep?S.rep.code:'',rep:typed,name:name,phone:phone,email:mail,city:ex.city,addr:ex.addr,fx:ex.fx}).then(function(j){
+      post({a:'checkout',don:DON,bonus:bonusV(),agree:true,s:SLUG,pkg:pkg?pkg.id:null,items:items(),link:S.rep?S.rep.code:'',rep:typed,name:name,phone:phone,email:mail,city:ex.city,addr:ex.addr,fx:ex.fx}).then(function(j){
         if(!j.tx){busy=false;updGo();msg(j.message||'לא הצלחנו להתחיל את התשלום. נסו שוב.',1);return}
         orderId=j.id;postF({Name:'FinishTransaction2',Value:Object.assign({},j.tx,{Zeout:zeout,FirstName:name,LastName:'',Phone:phone,Mail:mail})});
       }).catch(function(){busy=false;updGo();msg('אין חיבור לשרת. נסו שוב.',1)});
