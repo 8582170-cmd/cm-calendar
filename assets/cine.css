@@ -209,3 +209,5 @@ html.cnp .cnx:has(.cxp)>.cxt .lead{font-size:clamp(17px,1.4vw,21px)}
 html.cnp .cnx .cxp h2{font-size:clamp(40px,7vw,96px)}
 html.cnp .cxcd span{min-width:52px;padding:6px 8px;font-size:12px}html.cnp .cxcd b{font-size:22px}
 @media(max-width:760px){html.cnp .cnx:has(.cxp){grid-template-columns:1fr}html.cnp .cnx:has(.cxp)>.cxp img{min-height:0}}
+html.cnp .cnx.cause:has(.cxp),html.cnp .cnx.hundred:has(.cxp){grid-template-columns:minmax(210px,1fr) minmax(0,3.2fr)}
+@media(max-width:760px){html.cnp .cnx.cause:has(.cxp),html.cnp .cnx.hundred:has(.cxp){grid-template-columns:1fr}}
