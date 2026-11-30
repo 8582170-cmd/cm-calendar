@@ -178,3 +178,16 @@ html.cnp .cnx.cause:has(.cxp)>.cxt{justify-self:start}
 html.cnp .cnx.hundred:has(.cxp)>.cxt{justify-self:start}
 html.cnp .cnx .cxp h2{font-size:clamp(44px,8vw,110px);right:6vw;top:10%}
 @media(max-width:760px){html.cnp .cnx:has(.cxp){min-height:72vh}html.cnp .cnx:has(.cxp)>.cxp img{min-height:72vh}html.cnp .cnx:has(.cxp)>.cxt{margin:0 4vw;padding:18px 20px;align-self:end;margin-bottom:5vh}}
+
+/* אזורי תמונה: תמונה גדולה בצד אחד וכרטיס הטקסט בצד השני, בלי להסתיר את התמונה */
+html.cnp .cnx:has(.cxp){grid-template-columns:minmax(0,1.9fr) minmax(280px,1fr);gap:0;min-height:80vh;background:var(--cn-blush)}
+html.cnp .cnx:has(.cxp)>.cxp,html.cnp .cnx:has(.cxp)>.cxt{grid-area:auto}
+html.cnp .cnx:has(.cxp)>.cxp{grid-column:1}
+html.cnp .cnx:has(.cxp)>.cxt{grid-column:2;justify-self:stretch;margin:0;max-width:none;background:transparent;box-shadow:none;border-radius:0;padding:4vw 4vw}
+html.cnp .cnx:has(.cxp)>.cxp img{min-height:80vh}
+html.cnp .cnx.cause:has(.cxp)>.cxp,html.cnp .cnx.hundred:has(.cxp)>.cxp{grid-column:2}
+html.cnp .cnx.cause:has(.cxp)>.cxt,html.cnp .cnx.hundred:has(.cxp)>.cxt{grid-column:1;grid-row:1}
+html.cnp .cnx.cause:has(.cxp)>.cxp,html.cnp .cnx.hundred:has(.cxp)>.cxp{grid-row:1}
+@media(max-width:760px){html.cnp .cnx:has(.cxp){grid-template-columns:1fr}html.cnp .cnx:has(.cxp)>.cxp,html.cnp .cnx:has(.cxp)>.cxt,html.cnp .cnx.cause:has(.cxp)>.cxp,html.cnp .cnx.cause:has(.cxp)>.cxt,html.cnp .cnx.hundred:has(.cxp)>.cxp,html.cnp .cnx.hundred:has(.cxp)>.cxt{grid-column:1;grid-row:auto}html.cnp .cnx:has(.cxp)>.cxp img{min-height:50vh}html.cnp .cnx:has(.cxp)>.cxt{padding:22px 5vw}}
+/* מוצר במסך מלא: התמונה כולה, בלי חיתוך */
+html.cnp .prod.screen{min-height:0}html.cnp .prod.screen .im{flex:none;height:auto;min-height:0}html.cnp .prod.screen .im img{width:100%;height:auto;object-fit:contain}
