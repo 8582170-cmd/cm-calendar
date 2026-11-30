@@ -191,3 +191,8 @@ html.cnp .cnx.cause:has(.cxp)>.cxp,html.cnp .cnx.hundred:has(.cxp)>.cxp{grid-row
 @media(max-width:760px){html.cnp .cnx:has(.cxp){grid-template-columns:1fr}html.cnp .cnx:has(.cxp)>.cxp,html.cnp .cnx:has(.cxp)>.cxt,html.cnp .cnx.cause:has(.cxp)>.cxp,html.cnp .cnx.cause:has(.cxp)>.cxt,html.cnp .cnx.hundred:has(.cxp)>.cxp,html.cnp .cnx.hundred:has(.cxp)>.cxt{grid-column:1;grid-row:auto}html.cnp .cnx:has(.cxp)>.cxp img{min-height:50vh}html.cnp .cnx:has(.cxp)>.cxt{padding:22px 5vw}}
 /* מוצר במסך מלא: התמונה כולה, בלי חיתוך */
 html.cnp .prod.screen{min-height:0}html.cnp .prod.screen .im{flex:none;height:auto;min-height:0}html.cnp .prod.screen .im img{width:100%;height:auto;object-fit:contain}
+
+/* גופנים לפי הקטלוג: הטקסט הרגיל ב־FbEinstein (גופן מסחרי, אין לנו קובץ ולכן Rubik כמו בקובץ ה־HTML), הכותרות הורודות ב־Lia Shaharit (בנפילה לסריפי) */
+html.cnp .cn-grid .prod .nm,html.cnp .cn-grid .prod .pp b,html.cnp .cn-grid .prod .cn-add,html.cn .cn-box,html.cn .cn-hint,html.cnp .cnx p,html.cnp .cnx .cxam button,html.cnp .cxo,html.cnp .cxc,html.cnp .cxcd,html.cnp .cxdisc,html.cnp .bnote,html.cnp .cn-search input,html.cnp .cn-nav a,html.cnp .cn-hh p{font-family:"FbEinstein","Rubik","Arial Hebrew",sans-serif}
+html.cnp .cnx{font-family:"FbEinstein","Rubik","Arial Hebrew",sans-serif}
+html.cnp .cnx h2,html.cnp .cn-hh h3,html.cn .cn-top .cn-brand,html.cn .cn-band .h,html.cn .cn-band .s,html.cn .cn-title h1.tx{font-family:"Lia Shaharit","Frank Ruhl Libre",Georgia,serif}
