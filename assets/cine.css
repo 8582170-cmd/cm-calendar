@@ -303,3 +303,10 @@ html.cnp .pkc-c h3,html.cnp .cnx h2{font-variant-numeric:lining-nums}
 /* הלוגו מיד מתחת לשורת התפריט (גובהה 72px), מעל הפס השחור */
 .cn-title{top:72px;z-index:7}
 @media (max-width:760px){.cn-title{top:64px}}
+
+/* בלי שכבה כהה במעבר עכבר על מוצר: במקומה הרמה עדינה, זום קל וצל רך */
+html.cnp .cn-grid .prod .dsp{display:none!important}
+html.cnp .cn-grid .prod .im{transition:transform .45s var(--cn-ease),box-shadow .45s var(--cn-ease)}
+html.cnp .cn-grid .prod .im:hover{transform:translateY(-6px);box-shadow:0 18px 34px rgba(120,70,60,.22)}
+html.cnp .cn-grid .prod .im:hover img{transform:scale(1.04)}
+@media (prefers-reduced-motion:reduce){html.cnp .cn-grid .prod .im:hover{transform:none}}
