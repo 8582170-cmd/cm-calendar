@@ -151,7 +151,7 @@
     var n = order.length, h = '';
     order.forEach(function (key, r) {
       var g = G[key], list = g.items, base = spanBase(r, n), plab = g.min === g.max ? pt + nf(g.min) : pt + nf(g.min) + ' עד ' + nf(g.max), nm = g.nm || plab;
-      h += '<section class="cn-hall" id="cnh-' + r + '" data-nm="' + esc(nm) + '" data-ct="' + list.length + '" aria-label="' + esc(nm) + '"><div class="cn-hh"><h3>' + esc(nm) + '</h3><p>' + esc(plab) + ' <span>' + list.length + ' ' + unit + '</span></p></div><div class="cn-grid">';
+      h += '<section class="cn-hall' + (base <= 3 && list.length >= 8 ? ' cn-even' : '') + '" id="cnh-' + r + '" data-nm="' + esc(nm) + '" data-ct="' + list.length + '" aria-label="' + esc(nm) + '"><div class="cn-hh"><h3>' + esc(nm) + '</h3><p>' + esc(plab) + ' <span>' + list.length + ' ' + unit + '</span></p></div><div class="cn-grid">';
       list.forEach(function (it, i) {
         var s = base, z = it.p.size;
         if (z === 'screen' || z === 'full') s = 12; else if (z === 'wide') s = Math.min(12, base * 2); else if (r === 0 && i === 0 && list.length > 1 && n > 1) s = 12;
@@ -177,10 +177,10 @@
     function layout() {
       var mobile = innerWidth <= 760, cols = mobile ? 6 : 12;
       [].forEach.call(grid.querySelectorAll('.cn-grid'), function (g) {
-        var gw = g.clientWidth; if (!gw) return; var gap = parseFloat(getComputedStyle(g).columnGap) || 0, colW = (gw - gap * (cols - 1)) / cols;
+        var gw = g.clientWidth; if (!gw) return; var even = !!g.closest('.cn-even'); var gap = parseFloat(getComputedStyle(g).columnGap) || 0, colW = (gw - gap * (cols - 1)) / cols;
         [].forEach.call(g.children, function (c) {
           if (c.hidden) return; var sp = (c.dataset.span || '3,3').split(','), span = +sp[mobile ? 1 : 0] || 3;
-          c.style.gridColumn = 'span ' + span;
+          c.style.gridColumn = 'span ' + span; if (even) { c.style.gridRowEnd = 'auto'; return }
           var w = colW * span + gap * (span - 1), ar = parseFloat(c.style.getPropertyValue('--ar')) || 4 / 3, bd = c.querySelector('.bd');
           c.style.gridRowEnd = 'span ' + Math.ceil((w / ar + (bd ? bd.offsetHeight : 90) + (mobile ? 26 : 44)) / 8);
         });

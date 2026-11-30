@@ -268,3 +268,11 @@ html.cnp .cnx.cause:has(.cxp)>.cxp img{object-position:center top}
 
 /* הכותרות: גופן Lia Shaharit בעובי רגיל, כמו בקטלוג */
 html.cnp .cnx h2,html.cnp .cn-hh h3,html.cn .cn-band .h,html.cn .cn-band .s,html.cn .cn-title h1.tx{font-weight:400}
+
+/* אולמות עם הרבה מוצרים קטנים (20, 10): שורות מסודרות, תמונה באותו גובה, המחיר והכפתור בתחתית */
+html.cnp .cn-even .cn-grid{grid-auto-rows:auto;row-gap:34px;grid-auto-flow:row;align-items:stretch}
+html.cnp .cn-even .cn-grid .prod{align-self:stretch}
+html.cnp .cn-even .cn-grid .prod .im{aspect-ratio:1/1!important}
+html.cnp .cn-even .cn-grid .prod .im img{object-fit:contain!important}
+html.cnp .cn-even .cn-grid .prod .bd{flex:1 1 auto}
+html.cnp .cn-even .cn-grid .prod .cn-row{margin-top:auto}
