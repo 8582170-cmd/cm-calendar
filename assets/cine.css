@@ -196,3 +196,16 @@ html.cnp .prod.screen{min-height:0}html.cnp .prod.screen .im{flex:none;height:au
 html.cnp .cn-grid .prod .nm,html.cnp .cn-grid .prod .pp b,html.cnp .cn-grid .prod .cn-add,html.cn .cn-box,html.cn .cn-hint,html.cnp .cnx p,html.cnp .cnx .cxam button,html.cnp .cxo,html.cnp .cxc,html.cnp .cxcd,html.cnp .cxdisc,html.cnp .bnote,html.cnp .cn-search input,html.cnp .cn-nav a,html.cnp .cn-hh p{font-family:"FbEinstein","Rubik","Arial Hebrew",sans-serif}
 html.cnp .cnx{font-family:"FbEinstein","Rubik","Arial Hebrew",sans-serif}
 html.cnp .cnx h2,html.cnp .cn-hh h3,html.cn .cn-top .cn-brand,html.cn .cn-band .h,html.cn .cn-band .s,html.cn .cn-title h1.tx{font-family:"Lia Shaharit","Frank Ruhl Libre",Georgia,serif}
+
+/* תיקון: התמונה היא רוב המסך ושלמה (בלי חיתוך), הטקסט בעמודה צרה לידה */
+html.cnp .cnx:has(.cxp){grid-template-columns:minmax(0,3.2fr) minmax(210px,1fr);min-height:0;align-items:stretch;background:var(--cn-blush)}
+html.cnp .cnx:has(.cxp)>.cxp{align-self:center}
+html.cnp .cnx:has(.cxp)>.cxp img,html.cnp .cnx:has(.cxp)>.cxp{min-height:0;height:auto}
+html.cnp .cnx:has(.cxp)>.cxp img{width:100%;height:auto;max-height:100vh;object-fit:contain;display:block}
+html.cnp .cnx:has(.cxp)>.cxt{align-self:center;padding:22px 2.2vw}
+html.cnp .cnx:has(.cxp)>.cxt h2{font-size:clamp(26px,3vw,42px)}
+html.cnp .cnx:has(.cxp)>.cxt p{font-size:clamp(15px,1.2vw,18px);line-height:1.55}
+html.cnp .cnx:has(.cxp)>.cxt .lead{font-size:clamp(17px,1.4vw,21px)}
+html.cnp .cnx .cxp h2{font-size:clamp(40px,7vw,96px)}
+html.cnp .cxcd span{min-width:52px;padding:6px 8px;font-size:12px}html.cnp .cxcd b{font-size:22px}
+@media(max-width:760px){html.cnp .cnx:has(.cxp){grid-template-columns:1fr}html.cnp .cnx:has(.cxp)>.cxp img{min-height:0}}
