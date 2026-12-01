@@ -12,10 +12,22 @@ function sb(env, path, opts) {
   if (!url || !key) return null;
   return fetch(url + '/rest/v1/' + path, { ...(opts || {}), headers: { apikey: key, ...(key.startsWith('sb_') ? {} : { Authorization: 'Bearer ' + key }), 'Content-Type': 'application/json', ...((opts || {}).headers || {}) } });
 }
-async function list(env) {
+let inflight = null;
+function refresh(env) {
+  if (inflight) return inflight;
+  inflight = (async () => {
+    try { const r = await sb(env, 'settings?key=eq.ipblock&select=value'); const j = r && r.ok ? await r.json() : []; cache = { at: Date.now(), list: (j[0] && j[0].value) || {} }; }
+    catch (e) { cache.at = Date.now(); }
+  })().finally(() => { inflight = null; });
+  return inflight;
+}
+/* הרשימה נטענת מהמסד (רחוק): בקשה לא מחכה לה. אם יש גרסה ישנה משתמשים בה ומרעננים ברקע; בשרת "קר" מחכים לכל היותר 400ms */
+async function list(env, waitUntil) {
   if (Date.now() - cache.at < 30e3) return cache.list;
-  try { const r = await sb(env, 'settings?key=eq.ipblock&select=value'); const j = r && r.ok ? await r.json() : []; cache = { at: Date.now(), list: (j[0] && j[0].value) || {} }; }
-  catch (e) { cache.at = Date.now(); }
+  const p = refresh(env);
+  if (waitUntil) waitUntil(p);
+  if (cache.at > 0) return cache.list;
+  await Promise.race([p, new Promise(r => setTimeout(r, 400))]);
   return cache.list;
 }
 /* חסימה אוטומטית: דרך מודול האבטחה של האתר, כדי שיישלח גם מייל עם קישור לשחרור */
@@ -35,7 +47,7 @@ export async function onRequest(context) {
   const { request, env, next, waitUntil } = context, path = new URL(request.url).pathname;
   const ip = request.headers.get('cf-connecting-ip') || '';
   if (!ip || FREE.test(path) || (path === '/api/pricing' && new URL(request.url).searchParams.get('c') === '_unblock')) return next();
-  const B = await list(env), b = B[ip];
+  const B = await list(env, waitUntil), b = B[ip];
   if (b && (!b.until || Date.now() < b.until)) return page(b.until);
   /* ספירת בקשות לכל כתובת (בזיכרון של השרת הזה) */
   const now = Date.now(), h = hits.get(ip);
