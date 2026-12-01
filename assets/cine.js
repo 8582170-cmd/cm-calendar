@@ -45,7 +45,7 @@
       + '<div class="cn-band"><p class="h">' + br(b1) + '</p>' + (b2 ? '<p class="s">' + br(b2) + '</p>' : '') + '</div>'
       + '<div class="cn-title">' + (logo ? '<h1><img alt="' + esc(o.title || '') + '" src="' + esc(logo) + '"></h1>' : '<h1 class="tx">' + esc(o.title || '') + '</h1>') + (k.sub ? '<p>' + br(k.sub) + '</p>' : '') + '</div>'
       + '<div class="cn-bar t"></div><div class="cn-bar b"></div>'
-      + '<div class="cn-hint"><svg viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M50 4c9 0 15 6 15 14 0 3-1 6-3 8 8 1 14 7 14 15 0 9-7 15-16 15h-2v40h-16v-40h-2c-9 0-16-6-16-15 0-8 6-14 14-15-2-2-3-5-3-8 0-8 6-14 15-14z"/></svg><span>' + esc(k.hint || 'גללו למטה, והמפתח יפתח את התיבה') + '</span></div>'
+      + '<div class="cn-hint"><svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-40 50 50)" fill="currentColor"><circle cx="24" cy="50" r="13" fill="none" stroke="currentColor" stroke-width="11"/><rect x="34" y="45" width="60" height="10" rx="2"/><rect x="68" y="53" width="9" height="17" rx="1.5"/><rect x="82" y="53" width="9" height="12" rx="1.5"/></g></svg><span>' + esc(k.hint || 'גללו למטה, והמפתח יפתח את התיבה') + '</span></div>'
       + '<div class="cn-reveal"><img class="cn-reveal-img" alt="" src="' + esc(rev) + '"><div class="cn-reveal-in"><p class="cn-reveal-t">' + esc(k.rt || 'השערים פתוחים') + '</p>' + ((k.rs == null ? 'האוצרות מחכים רק לכם!' : k.rs) ? '<p class="cn-reveal-s">' + esc(k.rs == null ? 'האוצרות מחכים רק לכם!' : k.rs) + '</p>' : '') + '</div></div>'
       + '<button type="button" class="cn-skip">דילוג על הפתיחה</button></div>';
     root.classList.add('cn', 'cni');

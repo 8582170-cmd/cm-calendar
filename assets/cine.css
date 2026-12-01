@@ -55,7 +55,7 @@ html.cni header.top,html.cni .herow{position:absolute;width:1px;height:1px;overf
 .cn-logo{position:absolute;z-index:4;left:var(--cn-gut);bottom:14vh;width:clamp(120px,11vw,170px);opacity:0;transition:opacity 1.2s 1.4s}
 .cn-loaded .cn-logo{opacity:1}
 .cn-hint{position:absolute;z-index:7;left:50%;bottom:2.6vh;transform:translateX(-50%);display:flex;align-items:center;gap:10px;color:var(--cn-cream);font-size:15px;white-space:nowrap}
-.cn-hint svg{width:20px;height:20px;color:#c9a25e;animation:cn-bob 1.8s ease-in-out infinite}
+.cn-hint svg{width:28px;height:28px;color:#c9a25e;animation:cn-bob 1.8s ease-in-out infinite}
 @keyframes cn-bob{50%{transform:translateY(5px) rotate(12deg)}}
 .cn-reveal{position:absolute;inset:0;z-index:8;visibility:hidden;-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140'%3E%3Ccircle cx='50' cy='42' r='30'/%3E%3Cpath d='M38 60 28 136h44L62 60z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140'%3E%3Ccircle cx='50' cy='42' r='30'/%3E%3Cpath d='M38 60 28 136h44L62 60z'/%3E%3C/svg%3E");-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:0 0;mask-size:0 0}
 .cn-reveal.full{-webkit-mask-image:none;mask-image:none}
