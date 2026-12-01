@@ -111,10 +111,10 @@ header.top.hasbg{position:relative;overflow:hidden;min-height:280px}header.top.h
 @media(prefers-reduced-motion:reduce){.ldr *{animation-duration:6s!important}}
 #crt{display:none;position:fixed;inset:0;z-index:99999;pointer-events:all;direction:ltr}
 html.fx-curtain #crt{display:block}
-#crt .cl,#crt .cr{position:absolute;top:0;bottom:0;width:50.2%;background:linear-gradient(90deg,rgba(0,0,0,.28),transparent 14%,rgba(255,255,255,.07) 28%,transparent 42%,rgba(0,0,0,.25) 56%,transparent 70%,rgba(255,255,255,.07) 84%,rgba(0,0,0,.3)),#15203B;background-size:9% 100%,100% 100%;box-shadow:0 0 40px rgba(0,0,0,.5);transition:transform 1.25s cubic-bezier(.65,.02,.2,1)}
+#crt .cl,#crt .cr{position:absolute;top:0;bottom:0;width:50.2%;background:linear-gradient(90deg,rgba(0,0,0,.28),transparent 14%,rgba(255,255,255,.07) 28%,transparent 42%,rgba(0,0,0,.25) 56%,transparent 70%,rgba(255,255,255,.07) 84%,rgba(0,0,0,.3)),#15203B;background-size:9% 100%,100% 100%;box-shadow:0 0 40px rgba(0,0,0,.5);transition:transform .75s cubic-bezier(.55,.05,.25,1)}
 #crt .cl{left:0;border-right:4px solid #C9A24B}#crt .cr{right:0;border-left:4px solid #C9A24B}
 #crt .cl{background:repeating-linear-gradient(90deg,#15203B 0,#1E2D52 26px,#121B33 52px)}#crt .cr{background:repeating-linear-gradient(90deg,#15203B 0,#1E2D52 26px,#121B33 52px)}
-#crt .cm{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;transition:opacity .35s,transform .9s}
+#crt .cm{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;transition:opacity .25s,transform .6s}
 html.fx-curtain #crt.go .cl{transform:translateX(-102%)}html.fx-curtain #crt.go .cr{transform:translateX(102%)}
 #crt.go .cm{opacity:0;transform:scale(1.25)}
 #crt.go{pointer-events:none}
@@ -204,7 +204,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <body>
 <div id="crt" aria-hidden="true"><i class="cl"></i><i class="cr"></i><div class="cm"><div class="ldr-o"><i class="r1"></i><i class="r2"></i><i class="r3"></i><svg class="st" viewBox="0 0 100 100"><path d="M50 4l9 31 31-9-22 24 22 24-31-9-9 31-9-31-31 9 22-24L10 26l31 9z" fill="#E6C36F"/></svg><b class="d d1"></b><b class="d d2"></b><b class="d d3"></b><b class="d d4"></b></div><p class="ldr-t">פותחים את המכירה<span>.</span><span>.</span><span>.</span></p></div></div>
 <div id="app"><p class="cen fxt">טוען…</p><div class="ldr" role="status" aria-live="polite"><div class="ldr-o"><i class="r1"></i><i class="r2"></i><i class="r3"></i><svg class="st" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4l9 31 31-9-22 24 22 24-31-9-9 31-9-31-31 9 22-24L10 26l31 9z" fill="#E6C36F"/></svg><b class="d d1"></b><b class="d d2"></b><b class="d d3"></b><b class="d d4"></b></div><p class="ldr-t">פותחים את המכירה<span>.</span><span>.</span><span>.</span></p></div></div>
-<script>/* פתיחת הווילון ברגע שהמכירה מצוירת */(function(){var c=document.getElementById('crt'),a=document.getElementById('app');if(!c||!a)return;var done=0;function go(){if(done)return;done=1;c.classList.add('go');try{if(window.__fxs)sessionStorage.setItem('auc-crt:'+window.__fxs,'1')}catch(x){}setTimeout(function(){c.parentNode&&c.parentNode.removeChild(c)},1700)}if(!document.documentElement.classList.contains('fx-curtain')){c.parentNode.removeChild(c);return}var mo=new MutationObserver(function(){if(!a.querySelector('.ldr'))setTimeout(go,180)});mo.observe(a,{childList:true});setTimeout(go,15000)})()</script>
+<script>/* פתיחת הווילון ברגע שהמכירה מצוירת */(function(){var c=document.getElementById('crt'),a=document.getElementById('app');if(!c||!a)return;var done=0;function go(){if(done)return;done=1;c.classList.add('go');try{if(window.__fxs)sessionStorage.setItem('auc-crt:'+window.__fxs,'1')}catch(x){}setTimeout(function(){c.parentNode&&c.parentNode.removeChild(c)},1000)}if(!document.documentElement.classList.contains('fx-curtain')){c.parentNode.removeChild(c);return}var mo=new MutationObserver(function(){if(!a.querySelector('.ldr'))setTimeout(go,40)});mo.observe(a,{childList:true});setTimeout(go,15000)})()</script>
 
 <script>
 (function(){
