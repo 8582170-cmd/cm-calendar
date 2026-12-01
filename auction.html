@@ -8,6 +8,8 @@
 <link rel="canonical" href="https://www.myluach.org/auction">
 <meta name="robots" content="index,follow">
 <link rel="icon" href="/assets/logo.svg?v=2" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/icon-180.png?v=2">
+<script>/* מתחילים לטעון את נתוני המכירה כבר עכשיו, בלי לחכות לטעינת כל הסקריפטים */(function(){try{var q=new URLSearchParams(location.search),s=(q.get('s')||(location.pathname.match(/^\/auction\/([a-z0-9-]+)/)||[])[1]||'').toLowerCase();if(!s||q.get('view')||q.get('rep')||q.get('preview')||q.get('kp'))return;var m=(q.get('m')||'').replace(/\D/g,'');if(!m){try{var sr=JSON.parse(localStorage.getItem('auction-rep-'+s)||'null');if(sr&&sr.at>Date.now()-30*864e5)m=sr.code||''}catch(e){}}
+var k=new URLSearchParams({a:'sale',s:s,m:m,preview:''}).toString();window.__sale={k:k,p:fetch('/api/pricing?c=_auction&'+k).then(function(r){return r.json().then(function(j){j._st=r.status;return j})}).catch(function(){return null})}}catch(e){}})()</script>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Frank+Ruhl+Libre:wght@500;700&family=Rubik:wght@400;700;800&family=Varela+Round&display=swap"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Frank+Ruhl+Libre:wght@500;700&family=Rubik:wght@400;700;800&family=Varela+Round&display=swap"></noscript>
 <style>
 :root{--navy:#15203B;--gold:#C9A24B;--gold2:#E6C36F;--cream:#FBF4DF;--cream-line:#E8D9A8;--cream-ink:#4A3A0E;--bg:#F3F4F7;--card:#fff;--ink:#1B2338;--mute:#505869;--line:#DFE2EA;--line2:#C5CAD6;--bad:#A3261B;--good:#1C7A56}
@@ -182,7 +184,7 @@ var API='/api/pricing?c=_auction';
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function nis(n){n=Math.round(+n*100)/100;return n.toLocaleString('he-IL')+' ₪'}
 function tok(){try{var j=JSON.parse(localStorage.getItem('myluach-auth')||'null');return j&&j.access_token||''}catch(e){return ''}}
-function get(p){return fetch(API+'&'+new URLSearchParams(p),{headers:Q.get('preview')&&tok()?{Authorization:'Bearer '+tok()}:{}}).then(function(r){return r.json().then(function(j){j._st=r.status;return j})})}
+function get(p){var E=window.__sale;if(E&&!E.u&&p.a==='sale'&&new URLSearchParams(p).toString()===E.k){E.u=1;return E.p.then(function(j){return j||get(p)})}return fetch(API+'&'+new URLSearchParams(p),{headers:Q.get('preview')&&tok()?{Authorization:'Bearer '+tok()}:{}}).then(function(r){return r.json().then(function(j){j._st=r.status;return j})})}
 function post(b){return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){j._st=r.status;return j})})}
 /* שעון ספירה לאחור: לפתיחה, לסגירה ולהגרלה */
 var CDT=null;
