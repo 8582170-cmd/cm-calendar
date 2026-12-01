@@ -32,7 +32,7 @@
     ST.intro = null; ST.introEl = el; o = o || {};
     var acc = /^#[0-9a-f]{6}$/i.test(k.color || '') ? k.color : '';
     if (acc) { root.style.setProperty('--cn-rose', acc); root.style.setProperty('--cn-band', 'color-mix(in srgb,' + acc + ' 82%,#fff)') }
-    var cam = ok(k.cam) || '/assets/cine/cam.jpg', rev = ok(k.rev) || ok(k.cam) || '/assets/cine/reveal.jpg';
+    var cam = ok(k.cam) || '/assets/cine/cam.webp', rev = ok(k.rev) || ok(k.cam) || '/assets/cine/reveal.webp';
     var KX = clamp(num(k.kx, 46), 5, 95) / 100, KY = clamp(num(k.ky, 67.9), 5, 95) / 100;
     var logo = ok(k.logo) || ok(o.logo), seal = ok(k.seal);
     var b1 = k.b1 == null || k.b1 === '' ? 'המכירה\nהסינית\nהגדולה' : k.b1, b2 = k.b2 || '';

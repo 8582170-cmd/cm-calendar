@@ -206,7 +206,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/orgpages.js?v=3"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
-<script src="/assets/live.js?v=19"></script><script src="/assets/cine.js?v=9"></script>
+<script src="/assets/live.js?v=19"></script><script src="/assets/cine.js?v=10"></script>
 <script src="/assets/live3.js?v=1"></script>
 <script src="/assets/pkgscene.js?v=12"></script>
 <script src="/assets/intro-treasure.js?v=21"></script>
@@ -309,7 +309,7 @@ function buyView(){
     S=j;if(S.products)S.products.tb=(S.cfg&&S.cfg.tb)||null;try{if(S.rep)localStorage.setItem(RK,JSON.stringify({code:S.rep.code,at:Date.now()}));else if(rep)localStorage.removeItem(RK)}catch(e){}
     document.title=(S.cfg.title||'מכירה סינית')+' · מכירה סינית';try{if(!Q.get('pv'))localStorage.setItem('auc-fx:'+SLUG,S.cfg.loadFx||'')}catch(e){}
     /* תמונות הפתיחה הקולנועית מתחילות להיטען מיד, והווילון נשאר סגור עד שהתמונה הראשית מוכנה (עד 1.5 שניות), כדי שלא יתגלה מסך שחור */
-    try{var CK=S.cfg&&S.cfg.cine;if(CK&&CK.on&&!EMB){var okU=function(u){return typeof u==='string'&&/^(https:\/\/|\/assets\/)/.test(u)?u:''},ul=[okU(CK.cam)||'/assets/cine/cam.jpg',okU(CK.logo)||okU(S.cfg.logo)],rl=[okU(CK.rev)||okU(CK.cam)||'/assets/cine/reveal.jpg',okU(CK.seal)].filter(Boolean);ul=ul.filter(Boolean);
+    try{var CK=S.cfg&&S.cfg.cine;if(CK&&CK.on&&!EMB){var okU=function(u){return typeof u==='string'&&/^(https:\/\/|\/assets\/)/.test(u)?u:''},ul=[okU(CK.cam)||'/assets/cine/cam.webp',okU(CK.logo)||okU(S.cfg.logo)],rl=[okU(CK.rev)||okU(CK.cam)||'/assets/cine/reveal.webp',okU(CK.seal)].filter(Boolean);ul=ul.filter(Boolean);
       window.__hero=Promise.all(ul.map(function(u){return new Promise(function(r){var i=new Image();i.onload=i.onerror=function(){r()};i.src=u;if(i.decode)i.decode().then(r,r)})}));rl.forEach(function(u){new Image().src=u});
       localStorage.setItem('auc-cine:'+SLUG,ul.concat(rl).join('|'))}}catch(e){}
     if(S.cfg.color)document.documentElement.style.setProperty('--navy',S.cfg.color);
