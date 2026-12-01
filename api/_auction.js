@@ -64,8 +64,17 @@ const tbOf = c => { const t = c && c.tb; if (!t || !t.on) return null; const tie
 async function load(slug, fresh) {
   slug = String(slug || '').toLowerCase(); if (!SLUG.test(slug)) return null;
   const c = CACHE.get(slug); if (!fresh && c && Date.now() - c.at < 20000) return c.v;
-  const L = await db('auction_sale?slug=eq.' + enc(slug) + '&select=*&limit=1'); const s = L && L[0]; if (!s) { CACHE.delete(slug); return null; }
-  const [P, K] = await Promise.all([db('auction_product?sale_id=eq.' + s.id + '&select=*&order=sort.asc,num.asc'), db('auction_pkg?sale_id=eq.' + s.id + '&select=*&order=sort.asc,id.asc')]);
+  /* שאילתה אחת במקום שלוש בשני שלבים: המסד רחוק, וכל סבב הלוך-חזור עולה זמן */
+  let s = null, P = null, K = null;
+  try {
+    const E = await db('auction_sale?slug=eq.' + enc(slug) + '&select=*,auction_product(*),auction_pkg(*)&auction_product.order=sort.asc,num.asc&auction_pkg.order=sort.asc,id.asc&limit=1');
+    if (E && E[0] && Array.isArray(E[0].auction_product) && Array.isArray(E[0].auction_pkg)) { const { auction_product, auction_pkg, ...rest } = E[0]; s = rest; P = auction_product; K = auction_pkg; }
+    else if (E && !E[0]) { CACHE.delete(slug); return null; }
+  } catch (e) { s = null; }
+  if (!s) {
+    const L = await db('auction_sale?slug=eq.' + enc(slug) + '&select=*&limit=1'); s = L && L[0]; if (!s) { CACHE.delete(slug); return null; }
+    [P, K] = await Promise.all([db('auction_product?sale_id=eq.' + s.id + '&select=*&order=sort.asc,num.asc'), db('auction_pkg?sale_id=eq.' + s.id + '&select=*&order=sort.asc,id.asc')]);
+  }
   const v = { ...s, products: P || [], pkgs: K || [] }; v.products.tb = tbOf(s.cfg); CACHE.set(slug, { at: Date.now(), v }); if (CACHE.size > 200) CACHE.delete(CACHE.keys().next().value);
   return v;
 }
@@ -495,14 +504,15 @@ module.exports = async (req, res) => {
     /* --- ציבורי --- */
     if (a === 'sale') {
       res.setHeader('Cache-Control', 'private, no-store');
+      const Sp = site(); Sp.catch(() => {});
       const s = await load(b.s); if (!s || s.status === 'draft' && !b.preview) return json(res, 404, { error: 'no sale' });
       if (s.status === 'draft') { const u = await getUser(req); if (!u || (u.id !== s.user_id && !isAdmin(u))) return json(res, 404, { error: 'no sale' }); }
       const pk = String(s.slug).toLowerCase(), cacheable = !b.m && !b.preview && s.status !== 'draft', hit = cacheable && PUBC.get(pk);
       if (hit && Date.now() - hit.at < 30000) return json(res, 200, hit.v);
-      const c = cfgOf(s), S = await site(), rep = b.m ? await repBy(s.id, b.m) : null;
+      const c = cfgOf(s), S = await Sp, [rep, GV] = await Promise.all([b.m ? repBy(s.id, b.m) : null, giveBox(s, await Sp)]);
       const OUT = { slug: s.slug, treasure: hasTz(s), cfg: { title: c.title, sub: c.sub, drawAt: c.drawAt, drawTime: c.drawTime, cd: c.cd, winners: c.winners, openAt: c.openAt, closeAt: c.closeAt, phoneLine: c.phoneLine, repWeb: c.repWeb, repSkip: c.repSkip, color: c.color, logo: c.logo, terms: c.terms, banner: c.banner, video: c.video, faq: c.faq, termsAgree: c.termsAgree, look: c.look, style: c.style, txt: c.txt, wantMode: c.wantMode, wantList: c.wantList, prodSize: c.prodSize, scene: c.scene && c.scene.on ? c.scene : null, catalog: c.catalog && c.catalog.on && c.catalog.pages && c.catalog.pages.length ? c.catalog : null, detail: c.detail === true, logoSz: c.logoSz || 100, logoX: c.logoX || 0, logoPos: cleanPos(c.logoPos), logoSway: c.logoSway || 0, logoSwayT: c.logoSwayT || 6, noHead: c.noHead === true, loadFx: ['curtain', 'rings', 'text', 'off'].includes(c.loadFx) ? c.loadFx : '', imgFit: c.imgFit === 'fill' ? 'fill' : '', descHide: c.descHide === true, prodBg: c.prodBg && (c.prodBg.preset || c.prodBg.img) ? cleanProdBg(c.prodBg) : null, lockIn: c.lockIn && c.lockIn.on ? cleanLockIn(c.lockIn) : null, cine: c.cine && (c.cine.on || c.cine.prods) ? cleanCine(c.cine) : null, cartBtn: c.cartBtn === true, tb: (c.tb && c.tb.on) ? tbOf(c) : null, fullW: c.fullW === true, bnFull: c.bnFull === true, noShelf: c.noShelf === true, imgNat: c.imgNat === true, noStrip: c.noStrip === true, intro: c.intro && c.intro.on ? c.intro : null, journey: c.journey && c.journey.on ? c.journey : null, bannerMode: c.bannerMode === 'bg' ? 'bg' : '', vidMode: ['loop', 'bg'].includes(c.vidMode) ? c.vidMode : '', progress: c.progress.on, org: PG.withPages(require('./_orgpages').pub((s.cfg || {}).org, { faq: c.faq, terms: c.terms, cross: await crossLink(s, S) }), c.pages),
           notes: c.notes.filter(x => PG.noteLive(x, Date.now())).map(x => ({ id: x.id, text: x.text, tone: x.tone })), fields: c.fields, liveOn: c.live.on, },
-        embed: { mode: S.embedAllow, sites: S.embedSites }, give: await giveBox(s, S), open: isOpen(s), status: s.status, products: s.products.filter(p => p.active !== false).map(pubProd), pkgs: s.pkgs.filter(pkgLive).map(pubPkg), rep: rep ? { name: rep.name || '', code: rep.code } : null, pay: PAY.provs(s, S).length > 0, payVia: PAY.provs(s, S)[0] || '', later: cfgOf(s).allowUnpaid };
+        embed: { mode: S.embedAllow, sites: S.embedSites }, give: GV, open: isOpen(s), status: s.status, products: s.products.filter(p => p.active !== false).map(pubProd), pkgs: s.pkgs.filter(pkgLive).map(pubPkg), rep: rep ? { name: rep.name || '', code: rep.code } : null, pay: PAY.provs(s, S).length > 0, payVia: PAY.provs(s, S)[0] || '', later: cfgOf(s).allowUnpaid };
       if (cacheable) { PUBC.set(pk, { at: Date.now(), v: OUT }); if (PUBC.size > 100) PUBC.delete(PUBC.keys().next().value); }
       return json(res, 200, OUT);
     }
