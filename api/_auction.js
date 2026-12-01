@@ -135,7 +135,7 @@ async function makeOrder(s, b, channel, meta, id) {
   if (b.pkg && !pkg) return { error: 'pkg', message: 'החבילה לא זמינה' };
   let pr = C.price(s.products, pkg, b.items);
   /* תרומה (cfg.cine.donOn): נוספת לסכום ההזמנה ונשמרת בנפרד, כדי שלא תיספר בכרטיסים ובחצי הקופה */
-  const kc = cleanCine((s.cfg || {}).cine), don = channel === 'web' && kc.donOn ? Math.max(0, Math.min(50000, Math.floor(+b.don) || 0)) : 0;
+  const kc = cleanCine((s.cfg || {}).cine), don = (channel === 'web' && kc.donOn) || (channel === 'phone' && (((s.cfg || {}).ivr || {}).menu || []).some(r => r.a === 'don')) ? Math.max(0, Math.min(50000, Math.floor(+b.don) || 0)) : 0;
   if (pr.error === 'empty' && don > 0) pr = { amount: 0, count: 0, lines: [], left: null, pkgPrice: 0, extra: 0, bonus: 0 };
   if (pr.error) return pr;
   const BO = bonusOf(pkg, b.bonus, channel === 'web'); if (BO.error) return BO;
@@ -346,6 +346,7 @@ function cleanCfg(old, b) {
     if (b.ivr.path != null) v.path = String(b.ivr.path).replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40); if (b.ivr.payPath != null) v.payPath = String(b.ivr.payPath).replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40);
     if (b.ivr.listChunk != null) v.listChunk = Math.max(3, Math.min(30, Math.floor(+b.ivr.listChunk) || 10));
     if (b.ivr.browse != null) v.browse = ['list', 'auto', 'menu', 'none'].includes(b.ivr.browse) ? b.ivr.browse : 'list';
+    if (b.ivr.menu != null) { const AC = ['pkg', 'prod', 'don', 'info', 'all', 'goto'], seen = new Set(); v.menu = (Array.isArray(b.ivr.menu) ? b.ivr.menu : []).slice(0, 10).map(r => ({ k: String((r || {}).k == null ? '' : r.k).replace(/\D/g, '').slice(0, 1), a: AC.includes((r || {}).a) ? r.a : '', to: String((r || {}).to || '').replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40), say: clean((r || {}).say, 200).replace(/[.=&"<>,-]/g, ' ').replace(/\s+/g, ' ').trim() })).filter(r => r.k !== '' && r.a && (r.a !== 'goto' || r.to) && !['8', '9'].includes(r.k) && !seen.has(r.k) && seen.add(r.k)); if (!v.menu.length) delete v.menu; }
     if (b.ivr.browseWait != null) v.browseWait = Math.max(1, Math.min(8, Math.round(+b.ivr.browseWait) || 2));
     if (b.ivr.ext && typeof b.ivr.ext === 'object') { const e = {}; ['num', 'list', 'auto', 'menu', 'rep'].forEach(k => { const x = String(b.ivr.ext[k] || '').replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40); if (x) e[k] = x; }); v.ext = e; }
     if (b.ivr.token) v.token = String(b.ivr.token).trim().slice(0, 200); if (b.ivr.hold && typeof b.ivr.hold === 'object') { const nm = String(b.ivr.hold.name || '').replace(/[^\w.\-]/g, '').slice(0, 60), o = v.hold || {}; v.hold = { on: !!b.ivr.hold.on, name: nm, folder: holdFolder(b.ivr.hold.folder != null ? b.ivr.hold.folder : o.folder) }; if (o.url) { v.hold.url = o.url; if (o.y) v.hold.y = true; } } if (b.ivr.clearToken) delete v.token; if (b.ivr.on != null) v.on = !!b.ivr.on; if (b.ivr.newKey) v.key = crypto.randomBytes(8).toString('hex'); c.ivr = v; }
