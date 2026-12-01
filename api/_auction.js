@@ -85,7 +85,7 @@ function winName(mode, x) {
   const ph = String((x && x.phone) || ''); return ph ? 'רוכש בטלפון (מסתיים ב־' + ph.slice(-3) + ')' : 'רוכש';
 }
 const TXT_KEYS = ['kick', 'pkgs', 'prods', 'sum', 'price', 'noPkg', 'prodNo', 'pay', 'faq', 'terms', 'listen', 'badge', 'badgeMid'];
-const txtOf = t => { t = t && typeof t === 'object' ? t : {}; const o = {}; for (const k of TXT_KEYS) { const v = clean(t[k], 40); if (v) o[k] = v; } const i = clean(t.intro, 600), f = clean(t.foot, 400); if (i) o.intro = i; if (f) o.foot = f; return o; };
+const txtOf = t => { t = t && typeof t === 'object' ? t : {}; const o = {}; for (const k of TXT_KEYS) { const v = clean(t[k], 40); if (v) o[k] = v; } const i = clean(t.intro, 600), f = clean(t.foot, 400), th = clean(t.thanks, 400); if (i) o.intro = i; if (f) o.foot = f; if (th) o.thanks = th; return o; };
 const wantList = l => Array.isArray(l) ? l.map(x => clean(x, 40)).filter(Boolean).slice(0, 12) : [];
 function cfgOf(s) {
   const c = s.cfg || {};
@@ -192,11 +192,13 @@ async function mailBuyer(o) {
   if (!o.email) return; const S = await db('auction_sale?id=eq.' + o.sale_id + '&select=slug&limit=1'); const s = S && S[0] && await load(S[0].slug); if (!s) return;
   const { sendMail, frame, escH } = require('./_mail'), c = cfgOf(s), T = await ticketsOf(o, s);
   const rows = T.map(t => '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee"><b>' + t.num + '</b> · ' + escH(t.name) + '</td><td style="padding:6px 10px;border-bottom:1px solid #eee;direction:ltr;text-align:left">' + t.serials.join(', ') + '</td></tr>').join('');
-  const body = '<p>תודה רבה על ההשתתפות במכירה הסינית של ' + escH(c.title) + '.</p><p>סכום ששולם: <b>' + (+o.amount) + ' ₪</b> · מספר הזמנה: ' + o.id.slice(2, 10) + '</p>'
-    + '<p style="margin:14px 0 6px"><b>מספרי הכרטיסים שלכם:</b></p><table style="border-collapse:collapse;width:100%;font-size:15px">' + rows + '</table>'
-    + (c.drawAt ? '<p style="margin-top:14px">ההגרלה: ' + escH(c.drawAt) + '. בהצלחה!</p>' : '<p style="margin-top:14px">בהצלחה בהגרלה!</p>');
+  const th = ((c.txt || {}).thanks) || 'תודה על רכישת אוצרות, תזכו למצוות ולאוצרות מלאים כל טוב!', don = +o.don || 0, paidTk = T.length > 0;
+  const body = '<p><b>' + escH(th) + '</b></p><p>תודה רבה על ההשתתפות במכירה הסינית של ' + escH(c.title) + '.</p><p>סכום ששולם: <b>' + (+o.amount) + ' ₪</b>' + (don && paidTk ? ' (מתוכו תרומה ' + don + ' ₪)' : '') + ' · מספר הזמנה: ' + o.id.slice(2, 10) + '</p>'
+    + (paidTk ? '<p style="margin:14px 0 6px"><b>מספרי הכרטיסים שלכם:</b></p><table style="border-collapse:collapse;width:100%;font-size:15px">' + rows + '</table>' : '')
+    + (don && !paidTk ? '<p>התקבלה תרומה בסך <b>' + don + ' ₪</b>, ללא השתתפות בהגרלה. יישר כוח!</p>' : '')
+    + (paidTk && c.drawAt ? '<p style="margin-top:14px">ההגרלה: ' + escH(c.drawAt) + '. בהצלחה!</p>' : paidTk ? '<p style="margin-top:14px">בהצלחה בהגרלה!</p>' : '');
   const mn = senderName(s, ''), rt = notifyList(s)[0];
-  await sendMail({ to: o.email, subject: 'הכרטיסים שלכם במכירה הסינית של ' + c.title, html: frame({ title: 'הכרטיסים שלכם', body, button: 'לדף המכירה', url: SITE() + '/auction?s=' + s.slug, brand: mn || undefined }), ...(mn ? { fromName: mn } : {}), ...(mn && rt ? { replyTo: rt } : {}) }, 'auction');
+  await sendMail({ to: o.email, subject: (paidTk ? 'הכרטיסים שלכם במכירה הסינית של ' : 'תודה על תרומתכם למכירה הסינית של ') + c.title, html: frame({ title: paidTk ? 'הכרטיסים שלכם' : 'תודה על תרומתכם', body, button: 'לדף המכירה', url: SITE() + '/auction?s=' + s.slug, brand: mn || undefined }), ...(mn ? { fromName: mn } : {}), ...(mn && rt ? { replyTo: rt } : {}) }, 'auction');
 }
 
 /* ===== התראות למנהלי המכירה (עד 4 כתובות בהגדרות) ===== */
@@ -526,9 +528,9 @@ module.exports = async (req, res) => {
     }
     if (a === 'status') {
       const id = String(b.id || ''); if (!/^au[0-9a-f]{22}$/.test(id)) return json(res, 400, { error: 'id' });
-      const L = await db('auction_order?id=eq.' + id + '&select=id,sale_id,status,amount&limit=1'); const o = L && L[0]; if (!o) return json(res, 404, { error: 'no order' });
+      const L = await db('auction_order?id=eq.' + id + '&select=id,sale_id,status,amount,don&limit=1'); const o = L && L[0]; if (!o) return json(res, 404, { error: 'no order' });
       const S2 = await db('auction_sale?id=eq.' + o.sale_id + '&select=slug&limit=1'), s = S2 && S2[0] && await load(S2[0].slug);
-      return json(res, 200, { status: o.status, amount: +o.amount, tickets: o.status === 'paid' && s ? await ticketsOf(o, s) : [] });
+      return json(res, 200, { status: o.status, amount: +o.amount, don: +o.don || 0, tickets: o.status === 'paid' && s ? await ticketsOf(o, s) : [] });
     }
     /* דף הפתיחה /auction (בלי כתובת מכירה) */
     if (a === 'home') { res.setHeader('Cache-Control', 'public, max-age=60'); const S = await site(); return json(res, 200, { canOpen: S.open, intro: S.intro, infoText: S.infoText }); }
