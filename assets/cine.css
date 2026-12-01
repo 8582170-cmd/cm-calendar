@@ -341,3 +341,13 @@ html.cnp .cnx.pot:has(.cxp)>.cxt .cxamt small{font-size:clamp(16px,1.5vw,25px)}
 html.cnp .cnx.pot:has(.cxp)>.cxt .cxcd span{min-width:clamp(54px,5vw,84px);padding:7px 8px;font-size:clamp(13px,1.2vw,20px)}
 html.cnp .cnx.pot:has(.cxp)>.cxt .cxcd b{font-size:clamp(30px,3.1vw,52px)}
 html.cnp .cnx.pot:has(.cxp)>.cxt .cxn{font-size:clamp(15px,1.3vw,22px)!important}}
+
+/* רכישת כרטיס בחצי קופה / בהגרלת המאה */
+html.cnp .cxbuy{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:14px}
+html.cnp .cxbuy .cxbp{font-size:16px;flex:1 1 100%}html.cnp .cxbuy .cxbp b{color:var(--cn-rose,#b06b71)}
+html.cnp .cxbuy .cxq{display:inline-flex;align-items:center;background:var(--cn-blush,#f3e3dc)}
+html.cnp .cxbuy .cxq button{width:42px;height:42px;border:0;background:none!important;color:var(--cn-ink,#3a2a2a)!important;font-size:22px;cursor:pointer;box-shadow:none;border-radius:0}
+html.cnp .cxbuy .cxq button:hover{background:var(--cn-dusty,#e6cfc6)!important}
+html.cnp .cxbuy .cxq input{width:46px;height:42px;border:0!important;background:none!important;color:var(--cn-ink,#3a2a2a)!important;text-align:center;font-weight:700;font-size:18px;border-radius:0}
+html.cnp .cxbuy .cxadd{min-height:42px;padding:0 18px;border:0;background:var(--cn-ink,#3a2a2a);color:var(--cn-cream,#fdf8f3);font:inherit;font-size:16px;font-weight:700;cursor:pointer;transition:background .25s}
+html.cnp .cxbuy .cxadd:hover{background:var(--cn-rose,#b06b71)}
