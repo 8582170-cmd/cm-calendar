@@ -109,15 +109,24 @@ header.top.hasbg{position:relative;overflow:hidden;min-height:280px}header.top.h
 @keyframes ldrf{0%,100%{opacity:0;transform:translateY(8px) scale(.5)}50%{opacity:1;transform:translateY(-10px) scale(1)}}
 @keyframes ldrb{0%,100%{opacity:.2}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.ldr *{animation-duration:6s!important}}
-#crt{display:none;position:fixed;inset:0;z-index:99999;pointer-events:all;direction:ltr}
+#crt{display:none;position:fixed;inset:0;z-index:99999;pointer-events:all;direction:ltr;overflow:hidden;background:#0B1226}
 html.fx-curtain #crt{display:block}
-#crt .cl,#crt .cr{position:absolute;top:0;bottom:0;width:50.2%;background:linear-gradient(90deg,rgba(0,0,0,.28),transparent 14%,rgba(255,255,255,.07) 28%,transparent 42%,rgba(0,0,0,.25) 56%,transparent 70%,rgba(255,255,255,.07) 84%,rgba(0,0,0,.3)),#15203B;background-size:9% 100%,100% 100%;box-shadow:0 0 40px rgba(0,0,0,.5);transition:transform .75s cubic-bezier(.55,.05,.25,1)}
-#crt .cl{left:0;border-right:4px solid #C9A24B}#crt .cr{right:0;border-left:4px solid #C9A24B}
-#crt .cl{background:repeating-linear-gradient(90deg,#15203B 0,#1E2D52 26px,#121B33 52px)}#crt .cr{background:repeating-linear-gradient(90deg,#15203B 0,#1E2D52 26px,#121B33 52px)}
-#crt .cm{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;transition:opacity .25s,transform .6s}
-html.fx-curtain #crt.go .cl{transform:translateX(-102%)}html.fx-curtain #crt.go .cr{transform:translateX(102%)}
-#crt.go .cm{opacity:0;transform:scale(1.25)}
-#crt.go{pointer-events:none}
+#crt .cl,#crt .cr{position:absolute;top:0;bottom:0;width:52%;
+background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 22%,rgba(0,0,0,0) 60%,rgba(0,0,0,.45)),
+repeating-linear-gradient(90deg,rgba(0,0,0,.42) 0,rgba(255,255,255,.13) 19px,rgba(0,0,0,.04) 38px,rgba(0,0,0,.40) 66px),
+repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0,rgba(0,0,0,.20) 41px,rgba(255,255,255,.05) 83px),#1B2A52;
+box-shadow:0 0 50px rgba(0,0,0,.55);transition:transform 1s cubic-bezier(.6,.04,.25,1);will-change:transform}
+#crt .cl{left:0;transform-origin:0 50%;border-right:3px solid #C9A24B;box-shadow:inset -14px 0 22px -10px rgba(230,195,111,.35),0 0 50px rgba(0,0,0,.55)}
+#crt .cr{right:0;transform-origin:100% 50%;border-left:3px solid #C9A24B;box-shadow:inset 14px 0 22px -10px rgba(230,195,111,.35),0 0 50px rgba(0,0,0,.55)}
+#crt .cl::after,#crt .cr::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:repeating-linear-gradient(90deg,#C9A24B 0 3px,transparent 3px 9px);-webkit-mask:linear-gradient(180deg,transparent,#000 40%);mask:linear-gradient(180deg,transparent,#000 40%);opacity:.8}
+#crt .vl{position:absolute;left:-2%;right:-2%;top:0;height:11vh;min-height:64px;z-index:2;background:radial-gradient(ellipse 70px 34px at 50% 100%,#1B2A52 98%,transparent 100%) 0 100%/140px 34px repeat-x,linear-gradient(180deg,#0F1A38,#1B2A52 70%,#1B2A52);border-bottom:0;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5));transition:transform .7s cubic-bezier(.5,0,.3,1) .35s}
+#crt .vl::before{content:"";position:absolute;left:0;right:0;top:0;height:100%;background:repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0,rgba(255,255,255,.12) 22px,rgba(0,0,0,.3) 70px);-webkit-mask:linear-gradient(180deg,#000 70%,transparent);mask:linear-gradient(180deg,#000 70%,transparent)}
+#crt .vl::after{content:"";position:absolute;left:0;right:0;bottom:30px;height:3px;background:linear-gradient(90deg,transparent,#E6C36F,#C9A24B,#E6C36F,transparent)}
+#crt .cm{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;transition:opacity .3s,transform .7s}
+html.fx-curtain #crt.go .cl{transform:translateX(-4%) scaleX(.1) skewY(1.5deg)}html.fx-curtain #crt.go .cr{transform:translateX(4%) scaleX(.1) skewY(-1.5deg)}
+#crt.go .vl{transform:translateY(-120%)}
+#crt.go .cm{opacity:0;transform:scale(1.2)}
+#crt.go{pointer-events:none;background:transparent}
 html.fx-curtain .ldr,html.fx-off .ldr,html.fx-text .ldr{display:none}
 .fxt{display:none}html.fx-text .fxt{display:block}
 @media(prefers-reduced-motion:reduce){#crt .cl,#crt .cr{transition-duration:.01s}}
@@ -202,9 +211,9 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <link rel="stylesheet" href="/assets/site-styles.css?v=46"><link rel="stylesheet" href="/assets/cine.css?v=29">
 </head>
 <body>
-<div id="crt" aria-hidden="true"><i class="cl"></i><i class="cr"></i><div class="cm"><div class="ldr-o"><i class="r1"></i><i class="r2"></i><i class="r3"></i><svg class="st" viewBox="0 0 100 100"><path d="M50 4l9 31 31-9-22 24 22 24-31-9-9 31-9-31-31 9 22-24L10 26l31 9z" fill="#E6C36F"/></svg><b class="d d1"></b><b class="d d2"></b><b class="d d3"></b><b class="d d4"></b></div><p class="ldr-t">פותחים את המכירה<span>.</span><span>.</span><span>.</span></p></div></div>
+<div id="crt" aria-hidden="true"><i class="cl"></i><i class="cr"></i><i class="vl"></i><div class="cm"><div class="ldr-o"><i class="r1"></i><i class="r2"></i><i class="r3"></i><svg class="st" viewBox="0 0 100 100"><path d="M50 4l9 31 31-9-22 24 22 24-31-9-9 31-9-31-31 9 22-24L10 26l31 9z" fill="#E6C36F"/></svg><b class="d d1"></b><b class="d d2"></b><b class="d d3"></b><b class="d d4"></b></div><p class="ldr-t">פותחים את המכירה<span>.</span><span>.</span><span>.</span></p></div></div>
 <div id="app"><p class="cen fxt">טוען…</p><div class="ldr" role="status" aria-live="polite"><div class="ldr-o"><i class="r1"></i><i class="r2"></i><i class="r3"></i><svg class="st" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4l9 31 31-9-22 24 22 24-31-9-9 31-9-31-31 9 22-24L10 26l31 9z" fill="#E6C36F"/></svg><b class="d d1"></b><b class="d d2"></b><b class="d d3"></b><b class="d d4"></b></div><p class="ldr-t">פותחים את המכירה<span>.</span><span>.</span><span>.</span></p></div></div>
-<script>/* פתיחת הווילון ברגע שהמכירה מצוירת */(function(){var c=document.getElementById('crt'),a=document.getElementById('app');if(!c||!a)return;var done=0;function go(){if(done)return;done=1;c.classList.add('go');try{if(window.__fxs)sessionStorage.setItem('auc-crt:'+window.__fxs,'1')}catch(x){}setTimeout(function(){c.parentNode&&c.parentNode.removeChild(c)},1000)}if(!document.documentElement.classList.contains('fx-curtain')){c.parentNode.removeChild(c);return}var mo=new MutationObserver(function(){if(!a.querySelector('.ldr'))setTimeout(go,40)});mo.observe(a,{childList:true});setTimeout(go,15000)})()</script>
+<script>/* פתיחת הווילון ברגע שהמכירה מצוירת */(function(){var c=document.getElementById('crt'),a=document.getElementById('app');if(!c||!a)return;var done=0;function go(){if(done)return;done=1;c.classList.add('go');try{if(window.__fxs)sessionStorage.setItem('auc-crt:'+window.__fxs,'1')}catch(x){}setTimeout(function(){c.parentNode&&c.parentNode.removeChild(c)},1400)}if(!document.documentElement.classList.contains('fx-curtain')){c.parentNode.removeChild(c);return}var mo=new MutationObserver(function(){if(!a.querySelector('.ldr'))setTimeout(go,40)});mo.observe(a,{childList:true});setTimeout(go,15000)})()</script>
 
 <script>
 (function(){
