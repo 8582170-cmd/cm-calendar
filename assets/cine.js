@@ -162,7 +162,7 @@
       var g = G[key]; g.min = Math.min(g.min, pr); g.max = Math.max(g.max, pr); g.items.push({ p: p, h: arts[i] });
     });
     order.sort(function (a, b) { return G[b].max - G[a].max });
-    var n = order.length, h = '';
+    var n = order.length, h = ''; ST._pi = 0;
     order.forEach(function (key, r) {
       var g = G[key], list = g.items, base = spanBase(r, n), plab = g.min === g.max ? pt + nf(g.min) : pt + nf(g.min) + ' עד ' + nf(g.max), nm = g.nm || plab;
       h += '<section class="cn-hall' + (base <= 3 && list.length >= 8 ? ' cn-even' : '') + '" id="cnh-' + r + '" data-nm="' + esc(nm) + '" data-ct="' + list.length + '" aria-label="' + esc(nm) + '"><div class="cn-hh"><h3>' + esc(nm) + '</h3><p>' + esc(plab) + ' <span>' + list.length + ' ' + unit + '</span></p></div><div class="cn-grid">';
@@ -171,7 +171,7 @@
         if (z === 'screen' || z === 'full') s = 12; else if (z === 'wide') s = Math.min(12, base * 2); else if (r === 0 && i === 0 && list.length > 1 && n > 1) s = 12;
         var mb = s >= 8 ? 6 : s >= 3 ? 3 : 2, noimg = !/<img /.test(it.h);
         var q = (it.p.num + ' ' + it.p.name).toLowerCase().replace(/["'״׳]/g, '');
-        h += it.h.replace(/^<article /, '<article data-span="' + s + ',' + mb + '" data-s="' + esc(q) + '" ').replace('class="prod', 'class="prod' + (noimg ? ' noimg' : '')).replace(/ loading="lazy"/g, ' decoding="async"');
+        h += it.h.replace(/^<article /, '<article data-span="' + s + ',' + mb + '" data-s="' + esc(q) + '" ').replace('class="prod', 'class="prod' + (noimg ? ' noimg' : '')).replace(/ loading="lazy"/g, ' decoding="async"').replace(/<img src="([^"]*\/assets\/auction\/[\w-]+\/\d+)\.webp"/, function (m, u) { return '<img src="' + u + '.s.webp" onerror="this.onerror=null;this.src=this.src.replace(\'.s.webp\',\'.webp\')"' + (ST._pi++ >= 12 ? ' fetchpriority="low"' : '') });
       });
       h += '</div></section>';
     });
