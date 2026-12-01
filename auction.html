@@ -220,6 +220,8 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script>/* פתיחת הווילון ברגע שהמכירה מצוירת */(function(){var c=document.getElementById('crt'),a=document.getElementById('app');if(!c||!a)return;var done=0;function go(){if(done)return;done=1;c.classList.add("op");try{if(/[?&]dbg=1/.test(location.search)){var r=performance.getEntriesByType('resource').filter(function(e){return e.name.indexOf('a=sale')>-1})[0],n=performance.getEntriesByType('navigation')[0],d=document.createElement('div');d.style.cssText='position:fixed;left:8px;bottom:8px;z-index:100000;background:#000c;color:#fff;font:12px/1.5 monospace;padding:8px 10px;border-radius:8px;direction:ltr;max-width:92vw';var f=function(x){return Math.round(x)+'ms'};d.textContent='html '+(n?f(n.responseEnd):'?')+' | api start '+(r?f(r.startTime):'?')+' | api first byte '+(r?f(r.responseStart):'?')+' | api done '+(r?f(r.responseEnd):'?')+' | server '+(r&&r.serverTiming&&r.serverTiming.length?r.serverTiming.map(function(x){return x.name+' '+Math.round(x.duration)}).join(', '):'?')+' | curtain opens '+f(performance.now());document.body.appendChild(d)}}catch(x){}try{if(window.__fxs)localStorage.setItem('auc-crt:'+window.__fxs,String(Date.now()))}catch(x){}setTimeout(function(){c.parentNode&&c.parentNode.removeChild(c)},1500)}if(!document.documentElement.classList.contains('fx-curtain')){c.parentNode.removeChild(c);return}var mo=new MutationObserver(function(){if(!a.querySelector('.ldr')){mo.disconnect();setTimeout(function(){Promise.race([window.__hero||0,new Promise(function(r){setTimeout(r,1500)})]).then(go)},40)}});mo.observe(a,{childList:true});setTimeout(go,15000)})()</script>
 
 <script>
+function setFav(u){try{if(typeof u!=='string'||!/^(https:\/\/|\/assets\/)/.test(u))return;[].forEach.call(document.querySelectorAll('link[rel="icon"],link[rel="shortcut icon"],link[rel="apple-touch-icon"]'),function(l){l.remove()});['icon','apple-touch-icon'].forEach(function(r){var l=document.createElement('link');l.rel=r;l.href=u;document.head.appendChild(l)})}catch(e){}}
+
 (function(){
 'use strict';
 var $=function(i){return document.getElementById(i)},app=$('app');
@@ -292,7 +294,7 @@ function orgView(){
   get({a:'sale',s:SLUG,preview:Q.get('preview')||''}).then(function(j){
     if(j._st===404||!j.cfg){closed('המכירה לא נמצאה');return}
     var c=j.cfg,o=c.org,L=MLOrg.tabs(o).filter(function(x){return x[2]!=='pop'}),p=Q.get('p');if(!L.some(function(x){return x[0]===p}))p=L.length?L[0][0]:'';
-    document.title=(L.filter(function(x){return x[0]===p})[0]||['',''])[1]+' · '+c.title;if(c.color)document.documentElement.style.setProperty('--navy',c.color);
+    document.title=(L.filter(function(x){return x[0]===p})[0]||['',''])[1]+' · '+c.title;setFav(c.logo);if(c.color)document.documentElement.style.setProperty('--navy',c.color);
     app.innerHTML='<header class="top"><div class="t"><div class="kick">מכירה סינית</div><h1>'+esc(c.title)+'</h1></div>'+(c.logo?'<img class="logo" src="'+esc(c.logo)+'" alt="">':'')+'</header>'+orgNav(o,p)
       +'<main id="main">'+(p?MLOrg.html(o,p):'<p class="msg">אין כאן דפים להצגה.</p>')+'<p class="msg"><a href="?s='+SLUG+'">חזרה לדף המכירה</a></p></main>';
     if(p)MLOrg.wire(app,p,function(x){x.a='orgmsg';x.s=SLUG;return post(x)});
@@ -307,7 +309,7 @@ function buyView(){
   get({a:'sale',s:SLUG,m:rep,preview:Q.get('preview')||''}).then(function(j){
     if(j._st===404||!j.products){closed('המכירה לא נמצאה');return}
     S=j;if(S.products)S.products.tb=(S.cfg&&S.cfg.tb)||null;try{if(S.rep)localStorage.setItem(RK,JSON.stringify({code:S.rep.code,at:Date.now()}));else if(rep)localStorage.removeItem(RK)}catch(e){}
-    document.title=(S.cfg.title||'מכירה סינית')+' · מכירה סינית';try{if(!Q.get('pv'))localStorage.setItem('auc-fx:'+SLUG,S.cfg.loadFx||'')}catch(e){}
+    document.title=(S.cfg.title||'מכירה סינית')+' · מכירה סינית';setFav(S.cfg.logo);try{if(!Q.get('pv'))localStorage.setItem('auc-fx:'+SLUG,S.cfg.loadFx||'')}catch(e){}
     /* תמונות הפתיחה הקולנועית מתחילות להיטען מיד, והווילון נשאר סגור עד שהתמונה הראשית מוכנה (עד 1.5 שניות), כדי שלא יתגלה מסך שחור */
     try{var CK=S.cfg&&S.cfg.cine;if(CK&&CK.on&&!EMB){var okU=function(u){return typeof u==='string'&&/^(https:\/\/|\/assets\/)/.test(u)?u:''},ul=[okU(CK.cam)||'/assets/cine/cam.webp',okU(CK.logo)||okU(S.cfg.logo)],rl=[okU(CK.rev)||okU(CK.cam)||'/assets/cine/reveal.webp',okU(CK.seal)].filter(Boolean);ul=ul.filter(Boolean);
       window.__hero=Promise.all(ul.map(function(u){return new Promise(function(r){var i=new Image();i.onload=i.onerror=function(){r()};i.src=u;if(i.decode)i.decode().then(r,r)})}));rl.forEach(function(u){new Image().src=u});
@@ -734,7 +736,7 @@ function vidHtml(u,mode){var y=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v
   return '<video src="'+esc(u)+'" '+(lp?'autoplay muted loop ':'controls ')+'preload="metadata" playsinline></video>'+(lp?'<button type="button" class="vsnd" aria-pressed="false">הפעלת קול</button>':'')}
 /* ===== תקנון ושאלות ===== */
 function termsView(){get({a:'sale',s:SLUG,preview:Q.get('preview')||''}).then(function(j){
-  if(j._st===404||!j.cfg){closed('המכירה לא נמצאה');return}var c=j.cfg;document.title='תקנון: '+c.title;
+  if(j._st===404||!j.cfg){closed('המכירה לא נמצאה');return}var c=j.cfg;document.title='תקנון: '+c.title;setFav(c.logo);
   app.innerHTML='<header class="top"><div class="t"><div class="kick">מכירה סינית</div><h1>'+esc(c.title)+'</h1><div class="sub">תקנון ושאלות</div></div>'+(c.logo?'<img class="logo" src="'+esc(c.logo)+'" alt="">':'')+'</header>'
    +'<div class="terms">'+(c.faq&&c.faq.length?'<section class="sec faq"><h2>שאלות ותשובות</h2>'+c.faq.map(function(x){return '<details><summary>'+esc(x.q)+'</summary><p>'+esc(x.a)+'</p></details>'}).join('')+'</section>':'')
    +(c.terms?'<section class="sec"><h2>תקנון המכירה</h2><div class="txt">'+esc(c.terms)+'</div></section>':'<p class="msg">לא פורסם תקנון למכירה הזאת.</p>')
