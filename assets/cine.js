@@ -184,7 +184,7 @@
     var hs = [].slice.call(grid.querySelectorAll('.cn-hall'));
     var old = tools.querySelector('input'), q = old ? old.value : '';
     tools.innerHTML = '<label class="cn-search"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">חיפוש</span><input type="search" placeholder="' + esc(k.ph || 'חפשו לפי שם או לפי המספר') + '" autocomplete="off" value="' + esc(q) + '"></label>'
-      + '<nav class="cn-nav" aria-label="אולמות">' + hs.map(function (x) { return '<a href="#' + x.id + '">' + '<bdi>' + esc(x.dataset.nm) + '</bdi><small title="מספר המוצרים באולם">(' + x.dataset.ct + ')</small></a>' }).join('') + '</nav>';
+      + '<nav class="cn-nav" aria-label="אולמות">' + hs.map(function (x) { return '<a href="#' + x.id + '">' + '<bdi>' + esc(x.dataset.nm) + '</bdi></a>' }).join('') + '</nav>';
     var emp = document.getElementById('cnempty');
     if (!emp) { emp = document.createElement('p'); emp.id = 'cnempty'; emp.className = 'cn-empty'; emp.hidden = true; emp.textContent = 'לא מצאנו מוצר כזה. נסו מילה אחרת או את המספר.'; sec.appendChild(emp) }
     var cards = [].slice.call(grid.querySelectorAll('.prod'));
