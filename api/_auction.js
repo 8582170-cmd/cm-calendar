@@ -175,8 +175,8 @@ async function markPaid(id, extra) {
     (o.lines || []).forEach(L => { for (let i = 0; i < +L.n; i++) T.push({ sale_id: o.sale_id, serial: k++, product_id: +L.p, order_id: o.id, customer_id: o.customer_id, pkg: i < (+L.pkg || 0) }); });
     for (let i = 0; i < T.length; i += 500) await db('auction_ticket', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(T.slice(i, i + 500)) });
   }
-  mailBuyer(o).catch(e => console.error('auction mail', e.message));
-  notifyPaid(o).catch(e => console.error('auction notify', e.message));
+  /* ממתינים לשליחת המיילים (עד 6 שניות): בקוד שרץ ב-Cloudflare, פעולה שלא ממתינים לה נקטעת ברגע שהתשובה חוזרת, ולכן המייל לא נשלח */
+  await Promise.race([Promise.allSettled([mailBuyer(o).catch(e => console.error('auction mail', e.message)), notifyPaid(o).catch(e => console.error('auction notify', e.message))]), new Promise(r => setTimeout(r, 6000))]);
   return { ok: true, order: o };
 }
 /* עדכון מנדרים פלוס (מנותב מ-nedarim-callback.js כש-Param1 מתחיל ב-au) */
