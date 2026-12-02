@@ -1,6 +1,6 @@
 /* גופני הקטלוג (חולצו מקטלוג אוצרותינו, ברישיון של הארגון): FbEinstein לטקסט, Lia Shaharit לכותרות */
-@font-face{font-family:"ML Einstein";src:url(/assets/fonts/ml-einstein.woff) format("woff");font-display:swap}
-@font-face{font-family:"ML Shaharit";src:url(/assets/fonts/ml-shaharit.woff) format("woff");font-display:swap;unicode-range:U+0020-002F,U+003A-0040,U+0590-05FF}
+@font-face{font-family:"ML Einstein";src:url(/assets/fonts/ml-einstein.woff) format("woff");font-display:swap;unicode-range:U+0000-0027,U+002A-10FFFF}
+@font-face{font-family:"ML Shaharit";src:url(/assets/fonts/ml-shaharit.woff) format("woff");font-display:swap;unicode-range:U+0020-0027,U+002A-002F,U+003A-0040,U+0590-05FF}
 /* סגנון קולנועי למכירה (cfg.cine): כניסה שבה המצלמה נכנסת אל המנעול בגלילה, ותצוגת מוצרים באולמות עם גריד "מייסונרי".
    כל הכללים תחת html.cn (כניסה/סרגל) או html.cnp (תצוגת מוצרים), כדי שלא ישפיעו על שאר המראות. */
 html.cn,html.cnp{--cn-rose:#b06b71;--cn-band:#be7b84;--cn-blush:#f2dad0;--cn-dusty:#d4a9a3;--cn-ink:#311f09;--cn-black:#231f20;--cn-cream:#fffef5;--cn-gut:clamp(18px,4vw,56px);--cn-ease:cubic-bezier(.22,.7,.18,1)}
