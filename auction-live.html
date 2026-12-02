@@ -36,6 +36,7 @@ h2{font-size:26px;margin-bottom:10px}
 <header id="hd"></header>
 <main id="mn"><div id="stage" aria-live="polite"><div class="wait"><b>טוען…</b></div></div><section id="rs" hidden><h2>הזוכים עד כה</h2><ul class="res" id="rl"></ul></section><section id="ps" hidden><h2>המוצרים</h2><div class="pl" id="pl"></div></section></main>
 <script src="/assets/draw-fx.js?v=1"></script>
+<script src="/assets/draw-box.js?v=1"></script>
 <script>
 (function(){
 'use strict';
@@ -60,14 +61,17 @@ function draw(j){
   if(j.rolling&&rollId!==j.rolling.id){
     rollId=j.rolling.id;if(rollEl)rollEl.stop();if(showing){showing.close();showing=null}
     var left=Math.max(500,j.rolling.revealAt-(Date.now()+delta));$('stage').innerHTML='';
-    rollEl=MLDrawFX.shuffle($('stage'),{product:j.rolling.product.num+' · '+j.rolling.product.name,ms:left});
+    var pn=j.rolling.product.num+' · '+j.rolling.product.name,rp=j.rolling.pool||[];
+    rollEl=(window.MLDrawBox&&MLDrawBox.supported()&&rp.length)?MLDrawBox.play($('stage'),{product:pn,logo:j.logo,color:j.color,pool:rp,n:j.rolling.n,ms:j.roll,elapsed:Math.max(0,(Date.now()+delta)-j.rolling.at)}):MLDrawFX.shuffle($('stage'),{product:pn,ms:left});
   }
   if(!j.rolling&&rollEl){rollEl.stop();rollEl=null}
   var fresh=R.filter(function(r){return !seen[r.id]});
   if(fresh.length){
     var r=fresh[fresh.length-1];fresh.forEach(function(x){seen[x.id]=1});
-    if(rollEl){rollEl.stop();rollEl=null}rollId=null;$('stage').innerHTML='';
-    showing=MLDrawFX.reveal($('stage'),{product:r.product.num+' · '+r.product.name,round:r.round,draws:r.product.draws,serial:r.serial,name:r.name,city:r.city},{conf:j.conf});last=r;
+    var show=function(){$('stage').innerHTML='';showing=MLDrawFX.reveal($('stage'),{product:r.product.num+' · '+r.product.name,round:r.round,draws:r.product.draws,serial:r.serial,name:r.name,city:r.city},{conf:j.conf})};
+    rollId=null;last=r;
+    if(rollEl&&rollEl.flip){var re=rollEl;rollEl=null;re.flip(r.serial,function(){re.stop();show()})}
+    else{if(rollEl){rollEl.stop();rollEl=null}show()}
   }else if(!rollEl&&!showing){
     $('stage').innerHTML=last?'':'<div class="wait"><b>'+(j.open?'המכירה עדיין פתוחה':'ממתינים להתחלת ההגרלות')+'</b>הדף מתעדכן לבד. ברגע שמגרילים, תראו את זה כאן.</div>';
     if(last&&!$('stage').firstChild)showing=MLDrawFX.reveal($('stage'),{product:last.product.num+' · '+last.product.name,round:last.round,draws:last.product.draws,serial:last.serial,name:last.name,city:last.city},{conf:false});

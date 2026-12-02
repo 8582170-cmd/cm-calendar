@@ -78,6 +78,7 @@ tr.click{cursor:pointer}tr.click:hover{background:#FAFAF6}
 <script src="/assets/auction-price.js?v=1"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
 <script src="/assets/draw-fx.js?v=1"></script>
+<script src="/assets/draw-box.js?v=1"></script>
 </head>
 <body>
 <div class="app"><nav class="side noprint" id="nav" aria-label="ניהול המכירה"></nav><main id="box"><p>טוען…</p></main></div>
@@ -1009,8 +1010,10 @@ function draw(){box.innerHTML='<h1>ביצוע ההגרלות</h1><p>טוען…<
     /* ההגרלה נרשמת בשרת מיד, והצופים בדף החי רואים את אותו ערבוב (ROLL). אחרי הערבוב חושפים את הזוכה עם קונפטי */
     call({a:'draw',product:cur.id,kind:kind}).then(function(r){
       if(!r.draw){flash(r.message||'ההגרלה לא בוצעה',1);draw();return}
-      var d=r.draw,ms=Math.max(1500,(r.roll||4000)-250),pn=cur.num+' · '+cur.name,sh=MLDrawFX.shuffle(document.body,{product:pn,ms:ms});
-      setTimeout(function(){sh.stop();MLDrawFX.reveal(document.body,{product:pn,round:d.round,draws:cur.draws||1,kind:d.kind,serial:d.serial,name:d.name||d.phone||'',city:d.city||''},{conf:(S.eff.live||{}).conf!==false,onClose:function(){draw()}})},ms)})}
+      var d=r.draw,ms=Math.max(1500,(r.roll||4000)-250),pn=cur.num+' · '+cur.name,rp=r.pool||[],useBox=window.MLDrawBox&&MLDrawBox.supported()&&rp.length,
+        sh=useBox?MLDrawBox.play(document.body,{product:pn,logo:(S.eff||{}).logo,color:(S.eff||{}).color,pool:rp.length>400?rp.slice().sort(function(){return Math.random()-.5}).slice(0,400):rp,n:rp.length,ms:ms}):MLDrawFX.shuffle(document.body,{product:pn,ms:ms});
+      var fin=function(){sh.stop();MLDrawFX.reveal(document.body,{product:pn,round:d.round,draws:cur.draws||1,kind:d.kind,serial:d.serial,name:d.name||d.phone||'',city:d.city||''},{conf:(S.eff.live||{}).conf!==false,onClose:function(){draw()}})};
+      setTimeout(function(){if(useBox)sh.flip(d.serial,fin);else fin()},ms)})}
 })}
 function winBox(w,lab){return '<div class="win"><div><div class="k">'+esc(lab)+'</div><div style="font-family:Frank Ruhl Libre,serif;font-size:24px;font-weight:700">'+esc(w.name||w.phone||'—')+'</div><small>'+esc([w.city,w.channel?'נרכש '+(w.channel==='phone'?'בטלפון':w.channel==='manual'?'ידנית':'באתר'):'',w.rep?'מגייס: '+w.rep:''].filter(Boolean).join(' · '))+'</small></div><div style="text-align:center"><small>כרטיס מספר</small><div class="s">'+w.serial+'</div></div></div>'}
 /* אנימציה של ערבוב במסך מלא, בזמן שההגרלה רצה בשרת */

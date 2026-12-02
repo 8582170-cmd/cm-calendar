@@ -84,7 +84,8 @@ function isOpen(s) { if (!s || s.status !== 'open') return false; const c = s.cf
 /* ההגדרות עם ברירות מחדל */
 /* טקסטים שהמנהל יכול לשנות בדף המכירה (ברירות המחדל נמצאות ב-assets/auction-txt.js, ויש לשמור על התאמה) */
 const PG = require('./_auction_page');
-const ROLL = 4000; /* משך הערבוב בהגרלה החיה, באלפיות שנייה: כך גם המנהל וגם הצופים רואים את אותה אנימציה */
+const RPOOL = new Map();
+const ROLL = 14000; /* משך הערבוב בהגרלה החיה, באלפיות שנייה: כך גם המנהל וגם הצופים רואים את אותה אנימציה */
 /* איך מציגים זוכה לציבור (רשימת הזוכים והצפייה החיה). short = אות ראשונה של השם הפרטי ושם משפחה (כמו עד עכשיו), first = שם פרטי ואות ראשונה של המשפחה, full = שם מלא */
 function winName(mode, x) {
   const n = String((x && x.name) || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
@@ -488,7 +489,7 @@ async function doDraw(s, u, b) {
   catch (e) { if (/duplicate|23505/.test(e.message)) return { status: 409, error: 'race', message: 'ההגרלה הזאת כבר בוצעה עכשיו ממקום אחר. רעננו את הדף' }; throw e; }
   const W1 = await withWho(s, [row]).then(L => L[0]);
   notify(s, 'הגרלה בוצעה: ' + p.num + ' ' + p.name, '<p>' + (kind === 'win' ? 'זוכה בהגרלה ' + row.round + ' מתוך ' + draws : 'זוכה חלופי ' + row.round) + ': כרטיס <b>' + row.serial + '</b> · ' + require('./_mail').escH(W1.name || W1.phone || '') + (W1.city ? ' · ' + require('./_mail').escH(W1.city) : '') + '</p><p style="font-size:13px;color:#666">' + d.pool + ' כרטיסים השתתפו · 3 ערבובים · בוצע על ידי ' + u.email + '</p>').catch(() => {});
-  return { status: 200, draw: W1, roll: ROLL, now: Date.now() };
+  return { status: 200, draw: W1, roll: ROLL, now: Date.now(), pool: E.map(t => t.serial) };
 }
 async function withWho(s, rows) {
   const cids = [...new Set(rows.map(r => r.customer_id).filter(Boolean))], tids = rows.map(r => r.ticket_id);
@@ -601,11 +602,24 @@ module.exports = async (req, res) => {
       const ids = [...new Set(shown.map(w => w.customer_id).filter(Boolean))];
       const CU = ids.length ? await db('auction_customer?id=in.(' + ids.join(',') + ')&select=id,name,city,phone').catch(() => []) : [];
       const cu = new Map((CU || []).map(x => [x.id, x]));
+      /* רשימת מספרי הכרטיסים שהשתתפו בהגרלה שמתנהלת עכשיו (מספרים בלבד, בלי שמות), לאנימציית הקופסה. נשמר בזיכרון לפי מזהה ההגרלה */
+      let rpool = null;
+      if (rolling) {
+        const ck = 'rp' + rolling.id; let hit = RPOOL.get(ck);
+        if (!hit) {
+          const pr = pm.get(rolling.product_id) || {};
+          const [T, PW] = await Promise.all([all('auction_ticket?product_id=eq.' + rolling.product_id + '&void=is.false&select=id,serial,customer_id&order=serial.asc'), db('auction_draw?product_id=eq.' + rolling.product_id + '&select=*&order=id.asc&limit=500').catch(() => [])]);
+          const prior = (PW || []).filter(w => w.id < rolling.id), E = C.eligible(T || [], prior, !!(pr.cfg || {}).repeatWin).map(t => t.serial);
+          hit = { n: E.length, pool: E.length > 400 ? E.slice().sort(() => Math.random() - .5).slice(0, 400) : E };
+          if (RPOOL.size > 20) RPOOL.clear(); RPOOL.set(ck, hit);
+        }
+        rpool = hit;
+      }
       const mode = c.winNames || c.live.names, nm = x => winName(mode, x);
       const cnt = {}; shown.forEach(w => { cnt[w.product_id] = (cnt[w.product_id] || 0) + 1; });
       const pv = id => { const p = pm.get(id) || {}; return { num: p.num, name: p.name || '', img: p.img || '', draws: +p.draws || 1 }; };
       return json(res, 200, { title: c.title, logo: c.logo, color: c.color, conf: c.live.conf, now, roll: ROLL, open: isOpen(s),
-        rolling: rolling ? { id: rolling.id, product: pv(rolling.product_id), round: rolling.round, at: Date.parse(rolling.created_at), revealAt: Date.parse(rolling.created_at) + ROLL } : null,
+        rolling: rolling ? { pool: rpool ? rpool.pool : [], n: rpool ? rpool.n : 0, id: rolling.id, product: pv(rolling.product_id), round: rolling.round, at: Date.parse(rolling.created_at), revealAt: Date.parse(rolling.created_at) + ROLL } : null,
         results: shown.slice(0, 60).map(w => ({ id: w.id, product: pv(w.product_id), round: w.round, serial: w.serial, name: nm(cu.get(w.customer_id)), city: c.winCity ? (cu.get(w.customer_id) || {}).city || '' : '', at: Date.parse(w.created_at) })),
         products: s.products.filter(p => p.active !== false).sort((x, y) => x.num - y.num).map(p => ({ ...pv(p.id), done: cnt[p.id] || 0 })) });
     }
