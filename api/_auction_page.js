@@ -73,7 +73,7 @@ function checkAnswers(F, b) {
 function answersText(F, ans) { ans = ans || {}; return F.extra.filter(x => ans[x.id] != null && ans[x.id] !== '').map(x => ({ label: x.label, value: ans[x.id] === true ? 'כן' : String(ans[x.id]) })); }
 
 /* צפייה חיה: on, names = full | short */
-function liveOf(l) { l = l && typeof l === 'object' ? l : {}; return { on: l.on === true, names: l.names === 'full' ? 'full' : 'short', conf: l.conf !== false, sound: l.sound === true }; }
+function liveOf(l) { l = l && typeof l === 'object' ? l : {}; return { on: l.on === true, names: l.names === 'full' ? 'full' : 'short', conf: l.conf !== false, sound: l.sound === true, box: ['scene', 'navy', 'sale', 'wood', 'glass'].indexOf(l.box) >= 0 ? l.box : 'scene' }; }
 
 /* הדפים המותאמים נכנסים לאובייקט org הציבורי, כדי להופיע בתפריט הדפים */
 function withPages(org, pages) { const L = (pages || []).filter(x => x.on).map(x => ({ id: x.id, title: x.title, kind: x.kind, body: x.body, h: x.h })); if (!L.length) return org; return { ...(org || {}), custom: L }; }

@@ -78,7 +78,8 @@ tr.click{cursor:pointer}tr.click:hover{background:#FAFAF6}
 <script src="/assets/auction-price.js?v=1"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
 <script src="/assets/draw-fx.js?v=1"></script>
-<script src="/assets/draw-box.js?v=1"></script>
+<script src="/assets/draw-box.js?v=2"></script>
+<script src="/assets/draw-scene.js?v=1"></script>
 </head>
 <body>
 <div class="app"><nav class="side noprint" id="nav" aria-label="ניהול המכירה"></nav><main id="box"><p>טוען…</p></main></div>
@@ -982,7 +983,7 @@ function draw(){box.innerHTML='<h1>ביצוע ההגרלות</h1><p>טוען…<
   var done=P.filter(function(p){return by(p.id,'win').length>=(p.draws||1)}).length,cur=P.filter(function(p){return p.id===SEL})[0];
   var h='<div class="hd noprint"><h1>ביצוע ההגרלות</h1><div class="acts"><button class="btn" id="fs">תצוגת מסך מלא לאירוע</button><button class="btn" id="pr">הדפסת פרוטוקול</button></div></div>';
   var LV=S.eff.live||{},LU=location.origin+'/auction-live?s='+S.slug;
-  h+='<div class="card noprint"><h2>צפייה חיה בהגרלות</h2><p class="hint" style="margin:0 0 8px">דף ציבורי שבו כל אחד יכול לצפות בהגרלות בזמן אמת: ערבוב, ואז הזוכה עם "מזל טוב" וקונפטי. כבוי כברירת מחדל.</p><label class="ck"><input type="checkbox" id="lv1"'+(LV.on?' checked':'')+'> להפעיל את דף הצפייה החיה</label><p class="hint">שמות הזוכים והצגת העיר נקבעים בהגדרות, בחלק "פרסום הזוכים".</p><label class="ck"><input type="checkbox" id="lv3"'+(LV.conf!==false?' checked':'')+'> קונפטי בחשיפת הזוכה (גם במסך שלכם)</label><div class="acts"><button class="btn pri" id="lvs">שמירה</button></div>'+(LV.on?'<div class="note" style="margin-top:10px">קישור לצפייה: <span class="mono">'+esc(LU)+'</span> <button class="btn" type="button" data-cpw="'+esc(LU)+'">העתקה</button> <a class="btn" href="'+esc(LU)+'" target="_blank" rel="noopener">פתיחה ↗</a></div>':'')+'</div>';
+  h+='<div class="card noprint"><h2>צפייה חיה בהגרלות</h2><p class="hint" style="margin:0 0 8px">דף ציבורי שבו כל אחד יכול לצפות בהגרלות בזמן אמת: ערבוב, ואז הזוכה עם "מזל טוב" וקונפטי. כבוי כברירת מחדל.</p><label class="ck"><input type="checkbox" id="lv1"'+(LV.on?' checked':'')+'> להפעיל את דף הצפייה החיה</label><p class="hint">שמות הזוכים והצגת העיר נקבעים בהגדרות, בחלק "פרסום הזוכים".</p><label class="ck"><input type="checkbox" id="lv3"'+(LV.conf!==false?' checked':'')+'> קונפטי בחשיפת הזוכה (גם במסך שלכם)</label><label class="f" for="lvb" style="margin-top:8px">סגנון ההגרלה בצפייה ובמסך שלכם<select id="lvb"><option value="scene"'+((LV.box||'scene')==='scene'?' selected':'')+'>הוויטרינה מהתמונה של המכירה (מפתח, מנעול ויד)</option><option value="sale"'+(LV.box==='sale'?' selected':'')+'>קופסה בצבעי המכירה עם חותם</option><option value="navy"'+(LV.box==='navy'?' selected':'')+'>קופסה כחולה</option><option value="wood"'+(LV.box==='wood'?' selected':'')+'>ארגז אוצר מעץ</option><option value="glass"'+(LV.box==='glass'?' selected':'')+'>צנצנת זכוכית</option></select></label><p class="hint">סגנון הוויטרינה פועל כשהתצוגה הקולנועית פעילה ותמונת הפתיחה היא התמונה הרגילה. אחרת תוצג הקופסה בצבעי המכירה.</p><div class="acts"><button class="btn pri" id="lvs">שמירה</button></div>'+(LV.on?'<div class="note" style="margin-top:10px">קישור לצפייה: <span class="mono">'+esc(LU)+'</span> <button class="btn" type="button" data-cpw="'+esc(LU)+'">העתקה</button> <a class="btn" href="'+esc(LU)+'" target="_blank" rel="noopener">פתיחה ↗</a></div>':'')+'</div>';
   if(j.open)h+='<div class="note noprint">המכירה עדיין פתוחה. כדי שרשימת הכרטיסים תינעל, סוגרים את המכירה לפני ההגרלה. <button class="btn bad" id="cl">סגירת המכירה עכשיו</button></div>';
   h+='<div class="two noprint"><div><h2 style="margin-bottom:8px">המוצרים · הושלמו '+done+' מתוך '+P.length+'</h2><div class="prodlist">'+P.map(function(p){var n=by(p.id,'win').length,d=p.draws||1;return '<button type="button" data-p="'+p.id+'" aria-pressed="'+(p.id===SEL)+'"><span><b>'+p.num+'</b> · '+esc(p.name)+'</span><span class="pill '+(n>=d?'ok':'')+'">'+(n>=d?'הוגרל':n?n+' מתוך '+d:d>1?d+' הגרלות':'ממתין')+'</span></button>'}).join('')+'</div></div>';
   if(cur){var W=by(cur.id,'win'),RS=by(cur.id,'reserve'),d=cur.draws||1,rf=(cur.cfg||{}).reserves||0;
@@ -1003,7 +1004,7 @@ function draw(){box.innerHTML='<h1>ביצוע ההגרלות</h1><p>טוען…<
   if($('cl'))$('cl').onclick=function(){if(confirm('לסגור את המכירה עכשיו?'))call({a:'close'}).then(function(){loadSale().then(function(){draw()})})};
   if($('dg'))$('dg').onclick=function(){run('win')};
   if($('dr'))$('dr').onclick=function(){run('reserve')};
-  $('lvs').onclick=function(){saveCfg({live:{on:$('lv1').checked,names:(LV.names||'short'),conf:$('lv3').checked}})};
+  $('lvs').onclick=function(){saveCfg({live:{on:$('lv1').checked,names:(LV.names||'short'),conf:$('lv3').checked,box:$('lvb').value}})};
   $('fs').onclick=function(){full(cur)};
   $('pr').onclick=function(){proto();setTimeout(print,50)};
   function run(kind){var b=$('dg')||$('dr');if(b)b.disabled=true;
@@ -1011,7 +1012,9 @@ function draw(){box.innerHTML='<h1>ביצוע ההגרלות</h1><p>טוען…<
     call({a:'draw',product:cur.id,kind:kind}).then(function(r){
       if(!r.draw){flash(r.message||'ההגרלה לא בוצעה',1);draw();return}
       var d=r.draw,ms=Math.max(1500,(r.roll||4000)-250),pn=cur.num+' · '+cur.name,rp=r.pool||[],useBox=window.MLDrawBox&&MLDrawBox.supported()&&rp.length,
-        sh=useBox?MLDrawBox.play(document.body,{product:pn,logo:(S.eff||{}).logo,color:(S.eff||{}).color,pool:rp.length>400?rp.slice().sort(function(){return Math.random()-.5}).slice(0,400):rp,n:rp.length,ms:ms}):MLDrawFX.shuffle(document.body,{product:pn,ms:ms});
+        bx=(S.eff.live||{}).box||'scene',scene=bx==='scene'&&!!(S.eff.cine&&S.eff.cine.on&&!S.eff.cine.cam)&&window.MLDrawScene&&MLDrawScene.supported(),
+        po={product:pn,logo:(S.eff||{}).logo,color:(S.eff||{}).color,pool:rp.length>400?rp.slice().sort(function(){return Math.random()-.5}).slice(0,400):rp,n:rp.length,ms:ms,theme:bx==='scene'?'sale':bx,seal:'/assets/cine/seal.webp'},
+        sh=useBox?(scene?MLDrawScene.play(document.body,po):MLDrawBox.play(document.body,po)):MLDrawFX.shuffle(document.body,{product:pn,ms:ms});
       var fin=function(){sh.stop();MLDrawFX.reveal(document.body,{product:pn,round:d.round,draws:cur.draws||1,kind:d.kind,serial:d.serial,name:d.name||d.phone||'',city:d.city||''},{conf:(S.eff.live||{}).conf!==false,onClose:function(){draw()}})};
       setTimeout(function(){if(useBox)sh.flip(d.serial,fin);else fin()},ms)})}
 })}

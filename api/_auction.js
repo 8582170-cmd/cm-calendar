@@ -85,7 +85,7 @@ function isOpen(s) { if (!s || s.status !== 'open') return false; const c = s.cf
 /* טקסטים שהמנהל יכול לשנות בדף המכירה (ברירות המחדל נמצאות ב-assets/auction-txt.js, ויש לשמור על התאמה) */
 const PG = require('./_auction_page');
 const RPOOL = new Map();
-const ROLL = 14000; /* משך הערבוב בהגרלה החיה, באלפיות שנייה: כך גם המנהל וגם הצופים רואים את אותה אנימציה */
+const ROLL = 20000; /* משך הערבוב בהגרלה החיה, באלפיות שנייה: כך גם המנהל וגם הצופים רואים את אותה אנימציה */
 /* איך מציגים זוכה לציבור (רשימת הזוכים והצפייה החיה). short = אות ראשונה של השם הפרטי ושם משפחה (כמו עד עכשיו), first = שם פרטי ואות ראשונה של המשפחה, full = שם מלא */
 function winName(mode, x) {
   const n = String((x && x.name) || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
@@ -618,7 +618,7 @@ module.exports = async (req, res) => {
       const mode = c.winNames || c.live.names, nm = x => winName(mode, x);
       const cnt = {}; shown.forEach(w => { cnt[w.product_id] = (cnt[w.product_id] || 0) + 1; });
       const pv = id => { const p = pm.get(id) || {}; return { num: p.num, name: p.name || '', img: p.img || '', draws: +p.draws || 1 }; };
-      return json(res, 200, { title: c.title, logo: c.logo, color: c.color, conf: c.live.conf, now, roll: ROLL, open: isOpen(s),
+      return json(res, 200, { title: c.title, logo: c.logo, color: c.color, conf: c.live.conf, box: c.live.box, camDefault: !!(c.cine && c.cine.on && !c.cine.cam), now, roll: ROLL, open: isOpen(s),
         rolling: rolling ? { pool: rpool ? rpool.pool : [], n: rpool ? rpool.n : 0, id: rolling.id, product: pv(rolling.product_id), round: rolling.round, at: Date.parse(rolling.created_at), revealAt: Date.parse(rolling.created_at) + ROLL } : null,
         results: shown.slice(0, 60).map(w => ({ id: w.id, product: pv(w.product_id), round: w.round, serial: w.serial, name: nm(cu.get(w.customer_id)), city: c.winCity ? (cu.get(w.customer_id) || {}).city || '' : '', at: Date.parse(w.created_at) })),
         products: s.products.filter(p => p.active !== false).sort((x, y) => x.num - y.num).map(p => ({ ...pv(p.id), done: cnt[p.id] || 0 })) });

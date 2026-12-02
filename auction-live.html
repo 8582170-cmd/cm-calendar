@@ -36,7 +36,8 @@ h2{font-size:26px;margin-bottom:10px}
 <header id="hd"></header>
 <main id="mn"><div id="stage" aria-live="polite"><div class="wait"><b>טוען…</b></div></div><section id="rs" hidden><h2>הזוכים עד כה</h2><ul class="res" id="rl"></ul></section><section id="ps" hidden><h2>המוצרים</h2><div class="pl" id="pl"></div></section></main>
 <script src="/assets/draw-fx.js?v=1"></script>
-<script src="/assets/draw-box.js?v=1"></script>
+<script src="/assets/draw-box.js?v=2"></script>
+<script src="/assets/draw-scene.js?v=1"></script>
 <script>
 (function(){
 'use strict';
@@ -62,7 +63,8 @@ function draw(j){
     rollId=j.rolling.id;if(rollEl)rollEl.stop();if(showing){showing.close();showing=null}
     var left=Math.max(500,j.rolling.revealAt-(Date.now()+delta));$('stage').innerHTML='';
     var pn=j.rolling.product.num+' · '+j.rolling.product.name,rp=j.rolling.pool||[];
-    rollEl=(window.MLDrawBox&&MLDrawBox.supported()&&rp.length)?MLDrawBox.play($('stage'),{product:pn,logo:j.logo,color:j.color,pool:rp,n:j.rolling.n,ms:j.roll,elapsed:Math.max(0,(Date.now()+delta)-j.rolling.at)}):MLDrawFX.shuffle($('stage'),{product:pn,ms:left});
+    var bx=j.box||'scene',sc=bx==='scene'&&j.camDefault&&window.MLDrawScene&&MLDrawScene.supported(),po={product:pn,logo:j.logo,color:j.color,pool:rp,n:j.rolling.n,ms:j.roll,elapsed:Math.max(0,(Date.now()+delta)-j.rolling.at),theme:bx==='scene'?'sale':bx,seal:'/assets/cine/seal.webp'};
+    rollEl=(window.MLDrawBox&&MLDrawBox.supported()&&rp.length)?(sc?MLDrawScene.play($('stage'),po):MLDrawBox.play($('stage'),po)):MLDrawFX.shuffle($('stage'),{product:pn,ms:left});
   }
   if(!j.rolling&&rollEl){rollEl.stop();rollEl=null}
   var fresh=R.filter(function(r){return !seen[r.id]});
