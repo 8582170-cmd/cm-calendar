@@ -85,7 +85,7 @@ function isOpen(s) { if (!s || s.status !== 'open') return false; const c = s.cf
 /* טקסטים שהמנהל יכול לשנות בדף המכירה (ברירות המחדל נמצאות ב-assets/auction-txt.js, ויש לשמור על התאמה) */
 const PG = require('./_auction_page');
 const RPOOL = new Map();
-const ROLL = 20000; /* משך הערבוב בהגרלה החיה, באלפיות שנייה: כך גם המנהל וגם הצופים רואים את אותה אנימציה */
+const ROLL = 26000; /* משך הערבוב בהגרלה החיה, באלפיות שנייה: כך גם המנהל וגם הצופים רואים את אותה אנימציה */
 /* איך מציגים זוכה לציבור (רשימת הזוכים והצפייה החיה). short = אות ראשונה של השם הפרטי ושם משפחה (כמו עד עכשיו), first = שם פרטי ואות ראשונה של המשפחה, full = שם מלא */
 function winName(mode, x) {
   const n = String((x && x.name) || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
