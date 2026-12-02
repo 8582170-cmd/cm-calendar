@@ -103,21 +103,6 @@
       x.beginPath(); x.arc(0, 0, 4, 0, 7); x.fillStyle = '#6e4f10'; x.fill();
       x.restore();
     }
-    function handSide(ax, ay, ox, oy, front) {
-      /* יד שאוחזת בכרטיס מהצד: שרוול וזרוע מלמטה, אגרוף מאחורי הכרטיס, ואגודל מקדימה על פני הכרטיס */
-      var skin = '#f1c9a1', ol = '#b98a60';
-      x.save(); x.translate(ax + ox, ay + oy); x.rotate(-.32); x.lineJoin = 'round'; x.fillStyle = skin; x.strokeStyle = ol; x.lineWidth = 2;
-      if (!front) {
-        var sg = x.createLinearGradient(0, 40, 0, 400); sg.addColorStop(0, '#4a3430'); sg.addColorStop(1, 'rgba(60,40,36,.9)');
-        x.fillStyle = sg; x.fillRect(-38, 96, 76, 420); x.fillStyle = '#fff'; x.fillRect(-42, 84, 84, 14);
-        x.fillStyle = skin; rr(x, -26, 20, 52, 70, 12); x.fill(); x.stroke();
-        rr(x, -32, -38, 64, 70, 16); x.fill(); x.stroke();
-        for (var i = 0; i < 4; i++) { rr(x, 8, -34 + i * 17, 34, 16, 8); x.fill(); x.stroke(); }
-      } else {
-        x.translate(-10, 6); x.rotate(-.1); rr(x, -9, -30, 18, 40, 9); x.fill(); x.stroke();
-      }
-      x.restore();
-    }
     function blit(sx, sy, w, h) { try { x.drawImage(photo, sx / W * photo.naturalWidth, sy / H * photo.naturalHeight, w / W * photo.naturalWidth, h / H * photo.naturalHeight, sx, sy, w, h); } catch (e) { } }
     function frame() {
       if (finished) return; raf = requestAnimationFrame(frame);
@@ -173,15 +158,11 @@
       var heroT = flipT ? (now - flipT) / 1300 : 0, he = ease(cl(heroT));
       if (held && !flipT) card(held, 1.15);
       if (flipT && held) {
-        /* הצגה: היד מלמעלה משחררת, ויד שניה עולה מלמטה ואוחזת את הכרטיס בצדו התחתון ומרימה אותו להצגה */
-        var e2 = ease(cl(heroT / .55)), e3 = ease(cl((heroT - .1) / .55)), csc = lerp(1.15, 2.7, he);
-        var sx0 = tip.x, sy0 = tip.y - 28 + ch * 1.15 / 2, tx = 415, ty = 212 - 12 * Math.sin(he * Math.PI);
-        held.x = lerp(sx0, tx, e2); held.y = lerp(sy0, ty, e2); held.a = 0; held.f = Math.PI + Math.PI * he;
-        var cwid = cw * csc, chei = ch * csc, ax = held.x + cwid / 2 - 4, ay = held.y + chei * .22;
-        handSide(ax, ay, (1 - e3) * 150, (1 - e3) * 330, 0);
+        /* הצגה: היד נשארת אוחזת בכרטיס מלמעלה, מורידה אותו מעט, והכרטיס מתגדל ומתהפך לפני הצופה */
+        var ty2 = tip.y + 80 * he, hs = lerp(1, 1.25, he), csc = lerp(1.15, 2.7, he);
+        held.x = tip.x; held.y = ty2 - 26 * hs + ch * csc / 2; held.a = 0; held.f = Math.PI + Math.PI * he;
         card(held, csc, he > .5 ? flipN : null);
-        handSide(ax, ay, (1 - e3) * 150, (1 - e3) * 330, 1);
-        if (e2 < 1) { x.save(); x.globalAlpha = 1 - e2; hand(tip.x, tip.y - 420 * e2, 1); x.restore(); }
+        x.save(); x.translate(tip.x, ty2); x.scale(hs, hs); x.translate(-tip.x, -ty2); hand(tip.x, ty2, 1); x.restore();
       } else if (showHand) hand(tip.x, tip.y, grip);
       /* מסגרת הוויטרינה מעל הכרטיסים: מעתיקים את פסי המסגרת מהתמונה */
       for (var bx = 250; bx < 574; bx += 5) { var tr = topRail(bx), br = rail(bx); blit(bx, tr - 4, 6, 9); blit(bx, br - 3, 6, 13); }

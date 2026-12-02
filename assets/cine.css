@@ -1,3 +1,4 @@
+@font-face{font-family:"ML Paren";src:local("Arial"),local("Helvetica"),local("Segoe UI"),local("Roboto"),local("Noto Sans Hebrew"),local("Noto Sans"),local("Liberation Sans"),local("DejaVu Sans"),local("Tahoma");unicode-range:U+0028-0029}
 /* גופני הקטלוג (חולצו מקטלוג אוצרותינו, ברישיון של הארגון): FbEinstein לטקסט, Lia Shaharit לכותרות */
 @font-face{font-family:"ML Einstein";src:url(/assets/fonts/ml-einstein.woff) format("woff");font-display:swap;unicode-range:U+0000-0027,U+002A-10FFFF}
 @font-face{font-family:"ML Shaharit";src:url(/assets/fonts/ml-shaharit.woff) format("woff");font-display:swap;unicode-range:U+0020-0027,U+002A-002F,U+003A-0040,U+0590-05FF}
@@ -196,9 +197,9 @@ html.cnp .cnx.cause:has(.cxp)>.cxp,html.cnp .cnx.hundred:has(.cxp)>.cxp{grid-row
 html.cnp .prod.screen{min-height:0}html.cnp .prod.screen .im{flex:none;height:auto;min-height:0}html.cnp .prod.screen .im img{width:100%;height:auto;object-fit:contain}
 
 /* גופנים לפי הקטלוג: הטקסט הרגיל ב־FbEinstein (גופן מסחרי, אין לנו קובץ ולכן Rubik כמו בקובץ ה־HTML), הכותרות הורודות ב־Lia Shaharit (בנפילה לסריפי) */
-html.cnp .cn-grid .prod .nm,html.cnp .cn-grid .prod .pp b,html.cnp .cn-grid .prod .cn-add,html.cn .cn-box,html.cn .cn-hint,html.cnp .cnx p,html.cnp .cnx .cxam button,html.cnp .cxo,html.cnp .cxc,html.cnp .cxcd,html.cnp .cxdisc,html.cnp .bnote,html.cnp .cn-search input,html.cnp .cn-nav a,html.cnp .cn-hh p{font-family:"ML Einstein","FbEinstein","Rubik","Arial Hebrew",sans-serif}
-html.cnp .cnx{font-family:"ML Einstein","FbEinstein","Rubik","Arial Hebrew",sans-serif}
-html.cnp .cnx h2,html.cnp .cn-hh h3,html.cn .cn-top .cn-brand,html.cn .cn-band .h,html.cn .cn-band .s,html.cn .cn-title h1.tx{font-family:"ML Shaharit","ML Einstein","Lia Shaharit","Frank Ruhl Libre",Georgia,serif}
+html.cnp .cn-grid .prod .nm,html.cnp .cn-grid .prod .pp b,html.cnp .cn-grid .prod .cn-add,html.cn .cn-box,html.cn .cn-hint,html.cnp .cnx p,html.cnp .cnx .cxam button,html.cnp .cxo,html.cnp .cxc,html.cnp .cxcd,html.cnp .cxdisc,html.cnp .bnote,html.cnp .cn-search input,html.cnp .cn-nav a,html.cnp .cn-hh p{font-family:"ML Paren","ML Einstein","FbEinstein","Rubik","Arial Hebrew",sans-serif}
+html.cnp .cnx{font-family:"ML Paren","ML Einstein","FbEinstein","Rubik","Arial Hebrew",sans-serif}
+html.cnp .cnx h2,html.cnp .cn-hh h3,html.cn .cn-top .cn-brand,html.cn .cn-band .h,html.cn .cn-band .s,html.cn .cn-title h1.tx{font-family:"ML Paren","ML Shaharit","ML Einstein","Lia Shaharit","Frank Ruhl Libre",Georgia,serif}
 
 /* תיקון: התמונה היא רוב המסך ושלמה (בלי חיתוך), הטקסט בעמודה צרה לידה */
 html.cnp .cnx:has(.cxp){grid-template-columns:minmax(0,3.2fr) minmax(210px,1fr);min-height:0;align-items:stretch;background:var(--cn-blush)}
@@ -278,11 +279,11 @@ html.cnp .cn-even .cn-grid .prod .bd{flex:1 1 auto}
 html.cnp .cn-even .cn-grid .prod .cn-row{margin-top:auto}
 
 /* כרטיסי החבילות מתחת לתמונה */
-html.cnp .pkc{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px;max-width:1240px;margin:26px auto 10px;padding:0 3vw;direction:rtl;font-family:"ML Einstein","FbEinstein","Rubik",sans-serif}
+html.cnp .pkc{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px;max-width:1240px;margin:26px auto 10px;padding:0 3vw;direction:rtl;font-family:"ML Paren","ML Einstein","FbEinstein","Rubik",sans-serif}
 html.cnp .pkc-c{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;background:#fff;border-radius:22px;padding:20px 16px 18px;box-shadow:0 10px 28px rgba(120,70,60,.13),0 2px 6px rgba(120,70,60,.08);border:1px solid rgba(176,107,113,.14);transition:transform .25s,box-shadow .25s}
 html.cnp .pkc-c:hover{transform:translateY(-4px);box-shadow:0 16px 36px rgba(120,70,60,.2)}
 html.cnp .pkc-c.on{border-color:var(--cn-rose,#b06b71);box-shadow:0 0 0 3px rgba(176,107,113,.25),0 14px 34px rgba(120,70,60,.2)}
-html.cnp .pkc-c h3{margin:0;color:var(--cn-rose,#b06b71);font-family:"ML Shaharit","ML Einstein","Lia Shaharit","Frank Ruhl Libre",serif;font-weight:400;font-size:clamp(24px,2vw,30px);line-height:1.05}
+html.cnp .pkc-c h3{margin:0;color:var(--cn-rose,#b06b71);font-family:"ML Paren","ML Shaharit","ML Einstein","Lia Shaharit","Frank Ruhl Libre",serif;font-weight:400;font-size:clamp(24px,2vw,30px);line-height:1.05}
 html.cnp .pkc-c h3 span{display:block}
 html.cnp .pkc-s{margin:0;font-size:14px;line-height:1.4;color:var(--cn-ink);opacity:.85;min-height:2.8em}
 html.cnp .pkc-p{font-size:26px;font-weight:700;color:var(--cn-ink);letter-spacing:.5px}
@@ -312,8 +313,8 @@ html.cnp .cn-grid .prod .im:hover img{transform:scale(1.04)}
 @media (prefers-reduced-motion:reduce){html.cnp .cn-grid .prod .im:hover{transform:none}}
 
 /* כל הטקסט באתר בגופני הקטלוג: אינשטיין לטקסט, שחרית לכותרות הגדולות. בלי מודגש מלאכותי (לגופנים אין משקל מודגש) */
-html.cn,html.cn *,html.cn *::before,html.cn *::after,html.cn button,html.cn input,html.cn select,html.cn textarea{font-family:"ML Einstein","FbEinstein","Rubik","Arial Hebrew",sans-serif!important;font-weight:400!important}
-html.cn .cn-reveal-t,html.cn .cnx h2,html.cn .cn-hh h3,html.cn .cn-top .cn-brand,html.cn .cn-band .h,html.cn .cn-band .s,html.cn .cn-title h1.tx,html.cn .pkc-c h3{font-family:"ML Shaharit","ML Einstein","Lia Shaharit",serif!important}
+html.cn,html.cn *,html.cn *::before,html.cn *::after,html.cn button,html.cn input,html.cn select,html.cn textarea{font-family:"ML Paren","ML Einstein","FbEinstein","Rubik","Arial Hebrew",sans-serif!important;font-weight:400!important}
+html.cn .cn-reveal-t,html.cn .cnx h2,html.cn .cn-hh h3,html.cn .cn-top .cn-brand,html.cn .cn-band .h,html.cn .cn-band .s,html.cn .cn-title h1.tx,html.cn .pkc-c h3{font-family:"ML Paren","ML Shaharit","ML Einstein","Lia Shaharit",serif!important}
 
 /* חצי הקופה והגרלת המאה: טקסט גדול פי שניים ויותר, והתמונה מצטמצמת כדי לפנות מקום */
 html.cnp .cnx.pot:has(.cxp)>.cxp,html.cnp .cnx.hundred:has(.cxp)>.cxp{flex:0 0 50%;width:50%}
