@@ -37,7 +37,7 @@
     }
     var held = null, flipT = 0, flipN = '', flipDone = null, finished = false, raf = 0, last = Date.now(), curBurst = -1, tip = { x: 450, y: -100 }, lockDrop = 0, sparkle = 0;
     /* ציר הזמן, כשבר מההגרלה כולה (26 שניות): שלושה ערבובים, מפתח, פתיחה, ערבוב ממושך ביד, שליפה */
-    var PH = { s: [[0, .115], [.131, .246], [.262, .377]], settle: .377, kIn: .395, kTurn: .455, kOff: .52, kFade: .56, lid: .59, lidEnd: .634, hIn: .622, hRum: .675, hGrab: .86 };
+    var PH = { s: [[0, .115], [.131, .246], [.262, .377]], settle: .377, kIn: .385, kTurn: .47, kOff: .535, kFade: .56, lid: .605, lidEnd: .65, hIn: .637, hRum: .685, hGrab: .86 };
     var BR = PH.s;
     function floorY(c) { var u = (c.x - 414) / 152; return rail(c.x) - 38 - c.off * .6 - 26 * (1 - u * u); }
     function burst(all) {
@@ -110,17 +110,17 @@
       ph.textContent = p < .13 ? 'ערבוב ראשון…' : p < .26 ? 'ערבוב שני…' : p < PH.kIn ? 'ערבוב שלישי…' : p < PH.lid ? 'המפתח פותח את המנעול…' : p < PH.hIn ? 'הקופסה נפתחת…' : p < PH.hGrab ? 'מערבבים בקופסה…' : p < .985 ? 'שולפים כרטיס…' : 'הכרטיס נשלף!';
       /* מצלמה: מתקרבת לוויטרינה, ובשלב היד מתרחקת כדי שייראו הזרוע והכרטיס */
       var Z1 = 1.78, Z2 = 1.22, zk = ease((p - PH.lid - .012) / .06), zi = ease(p / .07), Z = lerp(lerp(1.0, Z1, zi), Z2, zk), cx = lerp(415, 415, zk), cy = lerp(lerp(340, 392, zi), 300, zk);
-      if (flipT) { var fe = ease((now - flipT) / 1100); Z = lerp(Z, 1.5, fe); cy = lerp(cy, 235, fe); }
+      var zl = ease((p - .365) / .03) * (1 - ease((p - .585) / .035)); if (zl > 0) { Z = lerp(Z, 2.7, zl); cx = lerp(cx, 418, zl); cy = lerp(cy, 412, zl); }
+      if (flipT) { var fe = ease((now - flipT) / 1100); Z = lerp(Z, 1.15, fe); cy = lerp(cy, 235, fe); }
       /* מפתח */
       var kAl = 0, kx = 0, ky = 0, ka = 0;
-      var ks = 1, kdx = 0, kdy = 0;
+      var ks = 1;
       if (p >= PH.kIn) {
-        if (p < PH.kTurn) { var u = ease((p - PH.kIn) / (PH.kTurn - PH.kIn)); kx = lerp(KH.x + 150, KH.x + 6, u); ky = lerp(KH.y + 150, KH.y, u); ka = lerp(.5, 0, u); ks = lerp(2.1, 1, u); kAl = Math.min(1, u * 3); }
+        if (p < PH.kTurn) { var u = ease((p - PH.kIn) / (PH.kTurn - PH.kIn)); kx = lerp(KH.x + 120, KH.x + 6, u); ky = lerp(KH.y + 95, KH.y, u); ka = lerp(.45, 0, u); ks = lerp(1.9, 1, u); kAl = Math.min(1, u * 4); }
         else if (p < PH.kOff) { var v = ease((p - PH.kTurn) / (PH.kOff - PH.kTurn)); kx = KH.x + 6; ky = KH.y; ka = -1.57 * v; kAl = 1; }
         else { kx = KH.x + 6; ky = KH.y; ka = -1.57; kAl = 1; }
       }
       if (p >= PH.kOff && !lockDrop) lockDrop = now;
-      if (lockDrop) { var kl = cl((now - lockDrop) / 1700), kk = ease(kl); kdx = kk * 14; kdy = kk * kk * 230; ka = -1.57 + kk * .9; kAl = 1 - ease(cl((kl - .65) / .35)); }
       sparkle = p >= PH.kOff - .01 && p < PH.kOff + .03 ? 1 - (p - PH.kOff + .01) / .04 : 0;
       /* יד */
       var grip = 0, showHand = p >= PH.hIn;
@@ -140,7 +140,7 @@
         });
       }
       step(g, p);
-      if (held) { var w2 = ease((p - PH.hGrab) / (.99 - PH.hGrab)); held.x = tip.x; held.y = tip.y - 6 + ch * 1.15 / 2; held.a = held.sa * (1 - w2); held.f += (Math.PI * (Math.round((held.f - Math.PI) / (2 * Math.PI)) * 2 + 1) - held.f) * .2; }
+      if (held) { var w2 = ease((p - PH.hGrab) / (.99 - PH.hGrab)); held.x = tip.x; held.y = tip.y - 28 + ch * 1.15 / 2; held.a = held.sa * (1 - w2); held.f += (Math.PI * (Math.round((held.f - Math.PI) / (2 * Math.PI)) * 2 + 1) - held.f) * .2; }
       /* ציור */
       x.clearRect(0, 0, W, H); x.save(); x.translate(W / 2, H / 2); x.scale(Z, Z); x.translate(-cx, -cy);
       if (photo.complete && photo.naturalWidth) x.drawImage(photo, 0, 0, W, H); else { x.fillStyle = '#d8bf9c'; x.fillRect(0, 0, W, H); }
@@ -152,20 +152,23 @@
       /* כרטיסים, מהרחוק לקרוב */
       C.filter(function (c) { return !c.held; }).sort(function (a, b) { return a.y - b.y; }).forEach(function (c) { card(c, 1); });
       /* היד והכרטיס שנשלף */
-      var heroT = flipT ? (now - flipT) / 1100 : 0, he = ease(heroT), hsc = lerp(1.15, 2.7, he);
-      if (held) { if (flipT) { held.x = tip.x; held.y = tip.y - 6 + ch * lerp(1.15, hsc, he) / 2; held.a = 0; held.f = Math.PI + Math.PI * he; card(held, hsc, he > .5 ? flipN : null); } else card(held, 1.15); }
-      if (showHand) hand(tip.x, tip.y, flipT ? 1 : grip);
+      var heroT = flipT ? (now - flipT) / 1100 : 0, he = ease(heroT), hf = lerp(1, 1.6, he), hsc = 1.15 * hf;
+      if (held && !flipT) card(held, 1.15);
+      if (showHand) { if (flipT && held) { var ty2 = tip.y + 80 * he, hs = lerp(1, 1.25, he), csc = lerp(1.15, 2.7, he); held.x = tip.x; held.y = ty2 - 26 * hs + ch * csc / 2; held.a = 0; held.f = Math.PI + Math.PI * he; card(held, csc, he > .5 ? flipN : null); x.save(); x.translate(tip.x, ty2); x.scale(hs, hs); x.translate(-tip.x, -ty2); hand(tip.x, ty2, 1); x.restore(); } else hand(tip.x, tip.y, flipT ? 1 : grip); }
       /* מסגרת הוויטרינה מעל הכרטיסים: מעתיקים את פסי המסגרת מהתמונה */
       for (var bx = 250; bx < 574; bx += 5) { var tr = topRail(bx), br = rail(bx); blit(bx, tr - 4, 6, 9); blit(bx, br - 3, 6, 13); }
       blit(246, 300, 9, 178); blit(570, 282, 9, 214); blit(412, 300, 9, 66); if (!lockDrop) blit(LK.x, LK.y, LK.w, LK.h); else blit(412, LK.y + LK.h, 9, 22);
       x.restore();
       /* מנעול נופל ומפתח, במרחב המסך של הסצנה: מציירים שוב עם אותה מצלמה */
       x.save(); x.translate(W / 2, H / 2); x.scale(Z, Z); x.translate(-cx, -cy);
-      if (lockDrop && p < .66) {
-        var lt = cl((now - lockDrop) / 1700), ll = ease(lt);
-        if (lt < 1) { x.save(); x.translate(LK.x + LK.w / 2 + ll * 14, LK.y + LK.h / 2 + ll * ll * 230); x.rotate(ll * .9); x.globalAlpha = 1 - ease(cl((lt - .65) / .35)); try { x.drawImage(photo, LK.x / W * photo.naturalWidth, LK.y / H * photo.naturalHeight, LK.w / W * photo.naturalWidth, LK.h / H * photo.naturalHeight, -LK.w / 2, -LK.h / 2, LK.w, LK.h); } catch (e) { } x.restore(); }
-      }
-      if (kAl > 0) key(kx + kdx, ky + kdy, ka, kAl, ks);
+      var pvx = LK.x + LK.w / 2, pvy = LK.y + 8, lt = lockDrop ? cl((now - lockDrop) / 1900) : 0;
+      if (lockDrop && p < .68 && lt < 1) {
+        var sw = ease(cl(lt / .3)) * .6, dr = Math.pow(ease(cl((lt - .3) / .7)), 2) * 270, al2 = 1 - ease(cl((lt - .7) / .3));
+        x.save(); x.translate(pvx + (lt > .3 ? ease(cl((lt - .3) / .7)) * 18 : 0), pvy + dr); x.rotate(sw + (lt > .3 ? ease(cl((lt - .3) / .7)) * .5 : 0)); x.globalAlpha = al2;
+        try { x.drawImage(photo, LK.x / W * photo.naturalWidth, LK.y / H * photo.naturalHeight, LK.w / W * photo.naturalWidth, LK.h / H * photo.naturalHeight, -LK.w / 2, -8, LK.w, LK.h); } catch (e) { }
+        key(kx - pvx, ky - pvy, ka, 1, 1);
+        x.restore();
+      } else if (kAl > 0 && !lockDrop) key(kx, ky, ka, kAl, ks);
       if (sparkle > 0) { x.save(); x.globalAlpha = sparkle; x.fillStyle = '#fff6c8'; for (var si = 0; si < 8; si++) { var sa = si * Math.PI / 4 + p * 20, sr = 10 + 22 * (1 - sparkle); x.beginPath(); x.arc(KH.x + Math.cos(sa) * sr, KH.y + Math.sin(sa) * sr, 2.4, 0, 7); x.fill(); } x.restore(); }
       /* זכוכית הוויטרינה: סגורה עד הפתיחה, ואז מתרוממת ונעלמת */
       var gl = 1 - ease((p - PH.lid) / (PH.lidEnd - PH.lid)), lift = ease((p - PH.lid) / (PH.lidEnd - PH.lid)) * 150;
