@@ -357,3 +357,6 @@ html.cnp .pkc-c .pkc-img{display:block;width:calc(100% + 32px);margin:0 -16px 6p
 html.cnp .pkc-c:focus-within{border-color:var(--cn-rose,#b06b71);box-shadow:0 0 0 3px rgba(176,107,113,.25),0 14px 34px rgba(120,70,60,.2)}
 @media(max-width:760px){html.cnp .pkc-c .pkc-img{width:calc(100% + 20px);margin:0 -10px 4px}}
 @media(prefers-reduced-motion:reduce){html.cnp .pkc-c,html.cnp .pkc-c:hover{transition:none;transform:none}}
+/* מוצר רחב באולם "שווה" שומר על יחס התמונה שלו (בלי ריבוע עם רווחים) */
+html.cnp .cn-even .cn-grid .prod[data-wd] .im,html.cnp .cn-even .cn-grid .prod[data-sz="1"] .im{aspect-ratio:var(--ar,4/3)!important}
+html.cnp .cn-even .cn-grid .prod[data-wd] .im img,html.cnp .cn-even .cn-grid .prod[data-sz="1"] .im img{object-fit:cover!important}

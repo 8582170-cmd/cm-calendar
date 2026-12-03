@@ -50,7 +50,7 @@
     + '.prod .im{overflow:hidden}'
     + '.lv-want{display:none}'
     + '@media (hover:hover){.lv-want{display:flex;position:absolute;inset:auto 0 0 0;z-index:3;border:0;cursor:pointer;justify-content:center;align-items:flex-end;padding:34px 12px 12px;background:linear-gradient(transparent,rgba(10,16,36,.86));color:var(--gold2);font:700 22px "Frank Ruhl Libre",Heebo,serif;letter-spacing:.3px;opacity:0;transform:translateY(40%);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1)}'
-    + '.prod:hover .lv-want,.lv-want:focus-visible{opacity:1;transform:none}.lv-want:disabled{display:none}.lv-want em{font-style:normal;display:inline-block;transition:transform .3s}.lv-want:hover em{transform:scale(1.08)}}';
+    + '.prod:hover .lv-want,.lv-want:focus-visible{opacity:1;transform:none}.lv-want:disabled{display:none}.lv-want em{font-style:normal;display:inline-block;transition:transform .3s}.prod:hover .lv-want em{transform:scale(1.08)}}';
   var seen = {}, io = null, mo = null, W = { open: false, list: null, per: {} };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function css() { if (!document.getElementById('lv-css')) { var st = document.createElement('style'); st.id = 'lv-css'; st.textContent = CSS + WCSS; document.head.appendChild(st); } }
@@ -96,7 +96,8 @@
       if (!plus) return; var pid = card.getAttribute('data-pid'), txt = (pid && W.per && W.per[pid]) || L[i % L.length];
       var b = document.createElement('button'); b.type = 'button'; b.className = 'lv-want'; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true');
       b.innerHTML = '<em>' + esc(txt) + '</em>'; b.disabled = !!plus.disabled;
-      b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (!plus.disabled) plus.click(); }); im.appendChild(b);
+      /* המשפט הוא קישוט בלבד: לחיצה עוברת לתמונה (פרטי המוצר). הוספה לסל רק מהכפתור */
+      b.style.pointerEvents = 'none'; im.appendChild(b);
     });
   }
   /* המשפטים בלבד, בלי הסגנון החי (כשהמנהל הפעיל אותם גם באתר הפשוט) */
