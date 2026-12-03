@@ -62,6 +62,9 @@ const keep = p => { const o = {}; ['errordescription', 'providererrorcode', 'pro
 async function callback(req, res) {
   const { db, readBody, json } = require('./_lib');
   const p = readBody(req), id = String(p.id || ''), s = p.s;
+  /* יומן כל ההודעות (גם כפולות או לא תקינות), בלי פרטים אישיים, לבירורים */
+  try { const { loadSetting, saveSetting } = require('./_lib'), lg = await loadSetting('upaylog'), L = Array.isArray(lg.items) ? lg.items : [];
+    L.unshift({ at: new Date().toISOString(), method: 'CB ' + req.method, order: id.slice(0, 24), sig: !!s && ready() && /^[0-9a-f]{24}$/.test(id) && sigOk(id, s), data: keep(p) }); await saveSetting('upaylog', { items: L.slice(0, 60) }); } catch (e) {}
   try {
     if (!/^[0-9a-f]{24}$/.test(id) || !ready() || !sigOk(id, s)) return json(res, 403, { error: 'signature' });
     const rows = await db('orders?id=eq.' + id + '&select=*'); const o = rows && rows[0];
