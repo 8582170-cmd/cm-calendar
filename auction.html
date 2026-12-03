@@ -212,10 +212,11 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/live.js?v=19"></script><script src="/assets/cine.js?v=14"></script>
 <script src="/assets/live3.js?v=1"></script>
 <script src="/assets/pkgscene.js?v=13"></script>
+<script src="/assets/addr.js?v=2" defer></script>
 <script src="/assets/intro-treasure.js?v=21"></script>
 <script src="/assets/journey.js?v=2"></script>
 <script src="/assets/live2.js?v=4"></script>
-<link rel="stylesheet" href="/assets/site-styles.css?v=47"><link rel="stylesheet" href="/assets/cine.css?v=39">
+<link rel="stylesheet" href="/assets/site-styles.css?v=48"><link rel="stylesheet" href="/assets/cine.css?v=39">
 </head>
 <body>
 <div id="crt" aria-hidden="true"><i class="cl"></i><i class="cr"></i><i class="vl"></i><div class="cm"><div class="ldr-o"><i class="r1"></i><i class="r2"></i><i class="r3"></i><svg class="st" viewBox="0 0 100 100"><path d="M50 4l9 31 31-9-22 24 22 24-31-9-9 31-9-31-31 9 22-24L10 26l31 9z" fill="#E6C36F"/></svg><b class="d d1"></b><b class="d d2"></b><b class="d d3"></b><b class="d d4"></b></div><p class="ldr-t">פותחים את המכירה<span>.</span><span>.</span><span>.</span></p></div></div>
@@ -610,13 +611,13 @@ function buyView(){
       +(KH||NP?'':'<iframe class="pay" id="frame" title="טופס תשלום מאובטח" src="https://www.matara.pro/nedarimplus/iframe?language=he"></iframe>')
       +(c.terms&&c.termsAgree?'<label class="agr" for="agr"><input type="checkbox" id="agr"><span>קראתי ואני מסכים/ה ל<a href="?s='+SLUG+'&view=terms" target="_blank" rel="noopener">תקנון המכירה</a></span></label>':'')
       +'<p class="msg" id="pmsg">'+(NP?'ממלאים את הפרטים ולוחצים על ההזמנה. התשלום יתבצע מול מארגני המכירה.':KH?'בלחיצה על התשלום תעברו לדף התשלום המאובטח של קשר, ובסיום תחזרו לכאן.':'טוען טופס תשלום מאובטח…')+'</p>'+(NP?'':'<button type="button" class="go" id="go" disabled>לתשלום</button>')+(S.later?'<button type="button" class="'+(NP?'go':'ghost')+'" id="later">הזמנה ותשלום מאוחר יותר</button>':'')+'<p class="fine">'+(KH?'התשלום בכרטיס אשראי דרך קשר (קהילות).':'התשלום בכרטיס אשראי דרך נדרים פלוס.')+' מספרי הכרטיסים נשלחים במייל.</p></div>';
-    if(NP){}else if(KH){ready=true;wireKesher()}else wirePay();updGo();if(S.later)wireLater();
+    if(NP){}else if(KH){ready=true;wireKesher()}else wirePay();updGo();if(S.later)wireLater();if(window.MLAddr)MLAddr.attach($('bc'),$('ba'));
   }
   var KH=false;
   /* שדות הרכישה לפי הגדרות המנהל: עיר וכתובת (כבוי / אופציונלי / חובה), ושדות נוספים */
   function fieldsHtml(b){var F=(S.cfg&&S.cfg.fields)||{city:'opt',addr:'',extra:[]},h='';
     if(F.city)h+='<label class="f" for="bc">עיר'+(F.city==='req'?' <small>(חובה)</small>':'')+'<input id="bc" autocomplete="address-level2" value="'+esc(b.city||'')+'"></label>';
-    if(F.addr)h+='<label class="f" for="ba">כתובת'+(F.addr==='req'?' <small>(חובה)</small>':'')+'<input id="ba" autocomplete="street-address" value="'+esc(b.addr||'')+'"></label>';
+    if(F.addr)h+='<label class="f" for="ba">כתובת'+(F.addr==='req'?' <small>(חובה)</small>':'')+'<input id="ba" autocomplete="street-address" placeholder="רחוב ומספר, עיר (אפשר גם לכתוב חופשי)" value="'+esc(b.addr||'')+'"></label>';
     (F.extra||[]).forEach(function(x){var id='fx_'+x.id,req=x.req?' <small>(חובה)</small>':'',hp=x.help?'<small>'+esc(x.help)+'</small>':'';
       if(x.type==='checkbox')h+='<label class="agr" for="'+id+'"><input type="checkbox" id="'+id+'" data-fx="'+x.id+'"><span>'+esc(x.label)+req+hp+'</span></label>';
       else if(x.type==='select')h+='<label class="f" for="'+id+'">'+esc(x.label)+req+hp+'<select id="'+id+'" data-fx="'+x.id+'"><option value="">בחירה…</option>'+x.opts.map(function(o){return '<option>'+esc(o)+'</option>'}).join('')+'</select></label>';
