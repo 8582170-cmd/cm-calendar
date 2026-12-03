@@ -569,9 +569,12 @@ function buyView(){
   function items(){return Object.keys(qty).filter(function(k){return qty[k]>0}).map(function(k){return {p:+k,n:qty[k]}})}
   /* הסל נשמר בדפדפן, כדי שרענון הדף לא ימחק את הכרטיסים שנבחרו */
   var CK='auction-cart:'+SLUG;
-  function cartSave(){if(!S||!S.products)return;try{var it=items();if(!it.length&&!pkg&&!DON){localStorage.removeItem(CK);return}localStorage.setItem(CK,JSON.stringify({q:qty,k:pkg?pkg.id:null,d:DON,at:Date.now()}))}catch(e){}}
-  function cartClear(){try{localStorage.removeItem(CK)}catch(e){}}
-  function cartLoad(){try{var o=JSON.parse(localStorage.getItem(CK)||'null');if(!o||Date.now()-(o.at||0)>6048e5||Q.get('kp'))return;
+  function cartSave(){if(!S||!S.products)return;var it=items(),v=(!it.length&&!pkg&&!DON)?null:JSON.stringify({q:qty,k:pkg?pkg.id:null,d:DON,at:Date.now()});
+    [localStorage,sessionStorage].forEach(function(st){try{if(v)st.setItem(CK,v);else st.removeItem(CK)}catch(e){}})}
+  function cartClear(){[localStorage,sessionStorage].forEach(function(st){try{st.removeItem(CK)}catch(e){}})}
+  window.addEventListener('pagehide',cartSave);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')cartSave()});
+  function cartRaw(){var r=null;[localStorage,sessionStorage].forEach(function(st){try{if(!r)r=st.getItem(CK)}catch(e){}});return r}
+  function cartLoad(){try{var o=JSON.parse(cartRaw()||'null');if(!o||Date.now()-(o.at||0)>6048e5||Q.get('kp'))return;
     var ids={};(S.products||[]).forEach(function(p){ids[p.id]=1});
     Object.keys(o.q||{}).forEach(function(k){var v=Math.max(0,Math.min(999,parseInt(o.q[k],10)||0));if(v>0&&ids[k])qty[k]=v});
     if(o.k!=null&&S.pkgs)pkg=S.pkgs.filter(function(k){return String(k.id)===String(o.k)})[0]||null;
