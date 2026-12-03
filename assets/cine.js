@@ -165,7 +165,7 @@
     var n = order.length, h = ''; ST._pi = 0;
     order.forEach(function (key, r) {
       var g = G[key], list = g.items, base = spanBase(r, n), plab = g.min === g.max ? pt + nf(g.min) : pt + nf(g.min) + ' עד ' + nf(g.max), nm = g.nm || plab;
-      h += '<section class="cn-hall' + (base <= 3 && list.length >= 8 ? ' cn-even' : '') + '" id="cnh-' + r + '" data-nm="' + esc(nm) + '" data-ct="' + list.length + '" aria-label="' + esc(nm) + '"><div class="cn-hh"><h3>' + esc(nm) + '</h3><p>' + esc(plab) + ' <span>' + list.length + ' ' + unit + '</span></p></div><div class="cn-grid">';
+      h += '<section class="cn-hall' + (base <= 4 && list.length >= 8 ? ' cn-even' : '') + '" id="cnh-' + r + '" data-nm="' + esc(nm) + '" data-ct="' + list.length + '" aria-label="' + esc(nm) + '"><div class="cn-hh"><h3>' + esc(nm) + '</h3><p>' + esc(plab) + ' <span>' + list.length + ' ' + unit + '</span></p></div><div class="cn-grid">';
       list.forEach(function (it, i) {
         var s = base, z = it.p.size;
         if (z === 'screen' || z === 'full') s = 12; else if (z === 'wide') s = Math.min(12, base * 2); else if (r === 0 && i === 0 && list.length > 1 && n > 1) s = 12;
