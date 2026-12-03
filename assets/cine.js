@@ -171,7 +171,7 @@
         if (z === 'screen' || z === 'full') s = 12; else if (z === 'wide') s = Math.min(12, base * 2); else if (r === 0 && i === 0 && list.length > 1 && n > 1) s = 12;
         var mb = s >= 8 ? 6 : s >= 3 ? 3 : 2, noimg = !/<img /.test(it.h);
         var q = (it.p.num + ' ' + it.p.name).toLowerCase().replace(/["'״׳]/g, '');
-        h += it.h.replace(/^<article /, '<article data-span="' + s + ',' + mb + '" data-s="' + esc(q) + '" ').replace('class="prod', 'class="prod' + (noimg ? ' noimg' : '')).replace(/ loading="lazy"/g, ' decoding="async"').replace(/<img src="([^"]*\/assets\/auction\/[\w-]+\/\d+)\.webp"/, function (m, u) { return '<img src="' + u + '.s.webp" onerror="this.onerror=null;this.src=this.src.replace(\'.s.webp\',\'.webp\')"' + (ST._pi++ >= 12 ? ' fetchpriority="low"' : '') });
+        h += it.h.replace(/^<article /, '<article data-span="' + s + ',' + mb + '" data-sz="' + (z ? 1 : '') + '" data-s="' + esc(q) + '" ').replace('class="prod', 'class="prod' + (noimg ? ' noimg' : '')).replace(/ loading="lazy"/g, ' decoding="async"').replace(/<img src="([^"]*\/assets\/auction\/[\w-]+\/\d+)\.webp"/, function (m, u) { return '<img src="' + u + '.s.webp" onerror="this.onerror=null;this.src=this.src.replace(\'.s.webp\',\'.webp\')"' + (ST._pi++ >= 12 ? ' fetchpriority="low"' : '') });
       });
       h += '</div></section>';
     });
@@ -204,7 +204,14 @@
     ST.layout = layout;
     cards.forEach(function (c) {
       var im = c.querySelector('.im img'); if (!im) return;
-      var set = function () { if (im.naturalWidth && im.naturalHeight) { c.style.setProperty('--ar', (im.naturalWidth / im.naturalHeight).toFixed(4)); relay() } };
+      var set = function () {
+        if (im.naturalWidth && im.naturalHeight) {
+          var ar = im.naturalWidth / im.naturalHeight; c.style.setProperty('--ar', ar.toFixed(4));
+          /* תמונה רחבה (כמו כפולת עמודים) מקבלת יותר רוחב, אלא אם נקבע לה גודל בניהול */
+          if (!c.dataset.sz && ar >= 1.9 && !c.dataset.wd) { var sp = (c.dataset.span || '3,3').split(','), b = +sp[0] || 3; c.dataset.wd = 1; c.dataset.span = (ar >= 2.6 ? 12 : Math.min(12, Math.max(8, b * 2))) + ',6' }
+          relay();
+        }
+      };
       if (im.complete) set(); else im.addEventListener('load', set);
     });
     if (ST.io) ST.io.disconnect();
