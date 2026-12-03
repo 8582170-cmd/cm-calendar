@@ -211,12 +211,12 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/auction-txt.js?v=2"></script>
 <script src="/assets/live.js?v=19"></script><script src="/assets/cine.js?v=14"></script>
 <script src="/assets/live3.js?v=1"></script>
-<script src="/assets/pkgscene.js?v=14"></script>
+<script src="/assets/pkgscene.js?v=15"></script>
 <script src="/assets/addr.js?v=2" defer></script>
 <script src="/assets/intro-treasure.js?v=21"></script>
 <script src="/assets/journey.js?v=2"></script>
 <script src="/assets/live2.js?v=4"></script>
-<link rel="stylesheet" href="/assets/site-styles.css?v=48"><link rel="stylesheet" href="/assets/cine.css?v=39">
+<link rel="stylesheet" href="/assets/site-styles.css?v=48"><link rel="stylesheet" href="/assets/cine.css?v=40">
 </head>
 <body>
 <div id="crt" aria-hidden="true"><i class="cl"></i><i class="cr"></i><i class="vl"></i><div class="cm"><div class="ldr-o"><i class="r1"></i><i class="r2"></i><i class="r3"></i><svg class="st" viewBox="0 0 100 100"><path d="M50 4l9 31 31-9-22 24 22 24-31-9-9 31-9-31-31 9 22-24L10 26l31 9z" fill="#E6C36F"/></svg><b class="d d1"></b><b class="d d2"></b><b class="d d3"></b><b class="d d4"></b></div><p class="ldr-t">פותחים את המכירה<span>.</span><span>.</span><span>.</span></p></div></div>
@@ -426,10 +426,12 @@ function buyView(){
       else if(k.comp&&k.comp.length){t1='הרכב';t2='כרטיסים קבוע';sm=''}
       else {t1=q>1?q+' פעמים':'כל';t2=q>1?'כל הקטלוג':'הקטלוג';sm=q>1?q+' כרטיסים לכל מוצר בקטלוג':'כרטיס לכל מוצר בקטלוג'}
       if(k.descr)sm=k.descr;var B=k.bonus,bn=B&&B.items&&B.items.length?(B.mode==='choose'?'בונוס לבחירה: '+B.items.join(' או '):'בונוס: '+B.items.join(' + ')):'',on=sel===String(k.id);
-      return '<div class="pkc-c'+(on?' on':'')+'"><h3><span>'+esc(t1)+'</span><span>'+esc(t2)+'</span></h3>'+(sm?'<p class="pkc-s">'+esc(sm)+'</p>':'')+'<div class="pkc-p">'+nis(k.price)+'</div><button type="button" class="pkc-b" data-k="'+esc(k.id)+'" aria-pressed="'+on+'"'+(S.open?'':' disabled')+'>'+(on?'✓ נבחרה':'בחרו את '+esc(nm))+'</button>'+(bn?'<p class="pkc-bn">🎁 '+esc(bn)+'</p>':'')+'</div>'}).join('')+'</div>'}
-  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.pkc-b');if(!b||b.disabled)return;var id=b.dataset.k;var cur=pkg?String(pkg.id):'';pkg=cur===id?null:S.pkgs.filter(function(k){return String(k.id)===id})[0]||null;drawPkgs();drawGrid();drawSum();if(pkg){var t=document.querySelector('.cols');if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}});
+      var im=window.MLScene&&MLScene.cardImg?MLScene.cardImg(S.pkgs,k.id,{bg:(S.cfg.scene||{}).bg}):'';
+      return '<div class="pkc-c'+(on?' on':'')+(im?' hasimg':'')+'" data-k="'+esc(k.id)+'">'+im+'<h3><span>'+esc(t1)+'</span><span>'+esc(t2)+'</span></h3>'+(sm?'<p class="pkc-s">'+esc(sm)+'</p>':'')+'<div class="pkc-p">'+nis(k.price)+'</div><button type="button" class="pkc-b" data-k="'+esc(k.id)+'" aria-pressed="'+on+'"'+(S.open?'':' disabled')+'>'+(on?'✓ נבחרה':'בחרו את '+esc(nm))+'</button>'+(bn?'<p class="pkc-bn">🎁 '+esc(bn)+'</p>':'')+'</div>'}).join('')+'</div>'}
+  document.addEventListener('click',function(e){var b=e.target.closest&&(e.target.closest('.pkc-b')||e.target.closest('.pkc-c[data-k]'));if(!b||b.disabled||!S.open)return;var id=b.dataset.k;var cur=pkg?String(pkg.id):'';pkg=cur===id?null:S.pkgs.filter(function(k){return String(k.id)===id})[0]||null;drawPkgs();drawGrid();drawSum();if(pkg){var t=document.querySelector('.cols');if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}});
   function drawPkgs(){var el=$('pkgs');if(!el)return;
     var SC=S.cfg&&S.cfg.scene;
+    if(cnP()&&S.pkgs.length){el.style.display='block';el.innerHTML=pkCards();return}
     if(SC&&SC.on&&window.MLScene&&!EMB&&S.pkgs.length&&(SC.bg||S.treasure||SLUG==='otzroteinu')){el.style.display='block';el.innerHTML=MLScene.html(S.pkgs,pkg?pkg.id:null,S.open,{bg:SC.bg,slots:SC.slots,ar:SC.ar,noPkg:X('noPkg')});if(cnP())el.insertAdjacentHTML('beforeend',pkCards());
       MLScene.wire(el,function(id){pkg=id?S.pkgs.filter(function(k){return String(k.id)===String(id)})[0]:null;drawPkgs();drawGrid();drawSum();
         if(id){var t=document.querySelector('.cols');if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}});return}

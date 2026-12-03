@@ -349,3 +349,11 @@ html.cnp .cxbuy .cxbp{font-size:15px}html.cnp .cxbuy .cxbp b{color:var(--cn-rose
 html.cnp .cxbuy .cxadd{display:inline-flex;flex-direction:column;align-items:center;gap:1px;min-height:40px;padding:5px 16px;border:0;background:var(--cn-ink,#3a2a2a);color:var(--cn-cream,#fdf8f3);font:inherit;cursor:pointer;transition:background .25s}
 html.cnp .cxbuy .cxadd span{font-size:15px;font-weight:700}html.cnp .cxbuy .cxadd small{font-size:11px;opacity:.75;font-weight:400}
 html.cnp .cxbuy .cxadd:hover{background:var(--cn-rose,#b06b71)}
+
+/* כרטיס חבילה אחד: תמונה למעלה ופרטים למטה, כל הכרטיס נלחץ */
+html.cnp .pkc-c[data-k]{cursor:pointer;overflow:hidden}
+html.cnp .pkc-c.hasimg{padding-top:0}
+html.cnp .pkc-c .pkc-img{display:block;width:calc(100% + 32px);margin:0 -16px 6px;background-color:#efe4d8;background-repeat:no-repeat;border-bottom:1px solid rgba(176,107,113,.14)}
+html.cnp .pkc-c:focus-within{border-color:var(--cn-rose,#b06b71);box-shadow:0 0 0 3px rgba(176,107,113,.25),0 14px 34px rgba(120,70,60,.2)}
+@media(max-width:760px){html.cnp .pkc-c .pkc-img{width:calc(100% + 20px);margin:0 -10px 4px}}
+@media(prefers-reduced-motion:reduce){html.cnp .pkc-c,html.cnp .pkc-c:hover{transition:none;transform:none}}

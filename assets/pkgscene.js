@@ -222,5 +222,14 @@
   function cur(el) { var inp = el.querySelector('.cat-n'); return inp ? (parseInt(inp.value, 10) || 1) : 1 }
   function show(el, n) { el._lock = Date.now() + 1000; var p = el.querySelector('.cat-pg[data-n="' + n + '"]'); if (p) p.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }) }
   function go(el, d) { var inp = el.querySelector('.cat-n'), N = el.querySelectorAll('.cat-pg').length, n = Math.max(1, Math.min(N, cur(el) + (d === 'next' ? 1 : -1))); if (inp) inp.value = n; show(el, n) }
-  window.MLScene = { html: html, wire: wire, catalog: catalog, catSync: catSync, catWire: catWire };
+  /* תמונת חבילה בודדת לכרטיס (תצוגת קולנוע): לפי סדר המחיר, רק לתמונת ברירת המחדל */
+  function cardImg(pkgs, id, o) {
+    o = o || {}; if (/^(https:\/\/|\/assets\/)/.test(o.bg || '')) return '';
+    var P = (pkgs || []).slice().sort(function (a, b) { return a.price - b.price || a.id - b.id }), i = -1;
+    P.forEach(function (k, j) { if (String(k.id) === String(id)) i = j });
+    if (i < 0 || i >= CROPS2.length) return '';
+    var c = CROPS2[i];
+    return '<span class="pkc-img" style="background-image:url(&quot;' + CARD_BG + '&quot;);' + cropStyle([c[0] / W * 100, c[1] / H * 100, c[2] / W * 100, c[3] / H * 100], W / H) + '" role="presentation"></span>';
+  }
+  window.MLScene = { html: html, cardImg: cardImg, wire: wire, catalog: catalog, catSync: catSync, catWire: catWire };
 })();
