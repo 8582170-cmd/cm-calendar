@@ -32,6 +32,8 @@
   var prect = function (r) { return 'left:' + r[0] + '%;top:' + r[1] + '%;width:' + r[2] + '%;height:' + r[3] + '%' };
   /* כרטיסיות חבילה: כל חבילה היא כפתור אחד, ובו מעל הכרטיס נמצאת התמונה שנגזרה מתמונת האולם. הוויטרינה והכרטיס נבחרים ומודגשים יחד */
   var CROPS = [[1315, 175, 290, 470], [1015, 175, 290, 470], [615, 175, 290, 470], [325, 175, 290, 470], [30, 175, 290, 470]];
+  /* תמונת החבילות מהקטלוג הסופי (טבת תשפ"ז): ויטרינה לכל חבילה, אותה פריסה 1700x660 */
+  var CARD_BG = '/assets/otz-pkg-cards.jpg?v=1', CROPS2 = [[1330, 81, 312, 498], [1010, 81, 312, 498], [690, 81, 312, 498], [370, 81, 312, 498], [50, 81, 312, 498]];
   function cropStyle(r, imgAr) {
     /* r באחוזים מהתמונה: [x, y, רוחב, גובה]. התמונה כרקע של קופסה בגודל החיתוך בדיוק */
     var w = Math.max(1, Math.min(100, r[2])), h = Math.max(1, Math.min(100, r[3])), x = Math.max(0, Math.min(100 - w, r[0])), y = Math.max(0, Math.min(100 - h, r[1]));
@@ -88,7 +90,8 @@
     var P = (pkgs || []).slice().sort(function (a, b) { return a.price - b.price || a.id - b.id }), main = P.slice(0, SLOTS.length), extra = P.slice(SLOTS.length);
     var bg = /^(https:\/\/|\/assets\/[\w.-]+$)/.test(o.bg || '') ? o.bg : '/assets/otz-packages.jpg';
     if (o.slots && o.slots.length && /^(https:\/\/|\/assets\/[\w.-]+$)/.test(o.bg || '')) return htmlCustom(P, o.slots, selId, open, o, bg);
-    if (o.old !== true) return cards(main.map(function (k, i) { var c = CROPS[i]; return { k: k, crop: [c[0] / W * 100, c[1] / H * 100, c[2] / W * 100, c[3] / H * 100] } }), P, selId, open, o, bg, W / H);
+    var own = /^(https:\/\/|\/assets\/[\w.-]+$)/.test(o.bg || '');
+    if (o.old !== true) return cards(main.map(function (k, i) { var c = (own ? CROPS : CROPS2)[i]; return { k: k, crop: [c[0] / W * 100, c[1] / H * 100, c[2] / W * 100, c[3] / H * 100] } }), P, selId, open, o, own ? bg : CARD_BG, W / H);
     var h = '<div class="pks-wrap" dir="rtl"><div class="pks" style="aspect-ratio:' + W + '/' + H + '"><img class="pks-bg" src="' + esc(bg) + '" alt="" decoding="async">'
       + '<div class="pks-ttl" aria-hidden="true"><span class="pks-t1">העמיסו את התיבה באוצרות!</span><span class="pks-t2"><em>' + (main.length || '') + ' חבילות</em><em>האוצרות</em><em>לבחירה</em></span></div>';
     SLOTS.forEach(function (s, i) {
