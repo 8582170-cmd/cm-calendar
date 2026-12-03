@@ -150,7 +150,7 @@
   }
 
   /* ===== אולמות וגריד ===== */
-  function spanBase(r, n) { if (n === 1) return 4; if (n === 2) return r ? 3 : 6; return [6, 6, 4, 3, 2][Math.min(r, 4)] }
+  function spanBase(r, n) { if (n === 1) return 4; if (n === 2) return r ? 3 : 6; return [6, 6, 6, 4, 3][Math.min(r, 4)] }
   /* שורת אולם: "60=היכל המלכות" (מחיר אחד) או "50-60=היכל המלכות" (טווח מחירים באותו אולם) */
   function parseHalls(s) { var m = []; String(s || '').split('\n').forEach(function (l) { var i = l.indexOf('='); if (i < 1) return; var key = l.slice(0, i).trim(), nm = l.slice(i + 1).trim().slice(0, 40), q = key.split('-'), lo = parseFloat(q[0]), hi = q.length > 1 ? parseFloat(q[1]) : lo; if (nm && isFinite(lo) && isFinite(hi)) m.push({ lo: Math.min(lo, hi), hi: Math.max(lo, hi), nm: nm }) }); return m }
   function halls(P, arts, k, o) {
@@ -194,7 +194,8 @@
         var gw = g.clientWidth; if (!gw) return; var even = !!g.closest('.cn-even'); var gap = parseFloat(getComputedStyle(g).columnGap) || 0, colW = (gw - gap * (cols - 1)) / cols;
         /* סידור בשורות: שני מוצרים רחבים ברצף חולקים שורה, ושורה חלקית עם כמה מוצרים מתרחבת למלוא הרוחב (בלי חורים שמושכים מוצרים ממקומם) */
         var vis = [].filter.call(g.children, function (c) { return !c.hidden }), SP = vis.map(function (c) { var sp = (c.dataset.span || '3,3').split(','); return Math.min(cols, +sp[mobile ? 1 : 0] || 3) });
-        var row = [], fill = 0, flush = function () { if (row.length > 1 && fill < cols) { var add = cols - fill, k = 0; while (add > 0) { SP[row[k % row.length]]++; add--; k++ } } row = []; fill = 0 };
+        var ST0 = {}, row = [], fill = 0, flush = function () { if (row.length > 1 && fill < cols) { var add = cols - fill, k = 0; while (add > 0) { SP[row[k % row.length]]++; add--; k++ } } else if (row.length === 1 && fill < cols) ST0[row[0]] = Math.floor((cols - fill) / 2) + 1; row = []; fill = 0 };
+        g.style.gridAutoFlow = 'row';
         SP.forEach(function (sp, i) {
           if (row.length === 1 && fill + sp > cols && sp === SP[row[0]] && sp * 2 > cols && sp < cols) { SP[row[0]] = SP[i] = cols / 2; row.push(i); fill = cols; flush(); return }
           if (fill + sp > cols) flush();
@@ -203,7 +204,7 @@
         flush();
         vis.forEach(function (c, i) {
           var span = SP[i];
-          c.style.gridColumn = 'span ' + span; if (even) { c.style.gridRowEnd = 'auto'; return }
+          c.style.gridColumn = (ST0[i] ? ST0[i] + ' / ' : '') + 'span ' + span; if (even) { c.style.gridRowEnd = 'auto'; return }
           var w = colW * span + gap * (span - 1), ar = parseFloat(c.style.getPropertyValue('--ar')) || 4 / 3, bd = c.querySelector('.bd');
           c.style.gridRowEnd = 'span ' + Math.ceil((w / ar + (bd ? bd.offsetHeight : 90) + (mobile ? 26 : 44)) / 8);
         });
