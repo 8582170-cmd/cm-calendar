@@ -7,7 +7,7 @@
 <meta name="description" content="מכירה סינית לארגונים: מוצרים, כרטיסים וחבילות, תשלום באתר ובטלפון, מגייסים והגרלה מסודרת. בקשה לפתיחת מכירה.">
 <link rel="canonical" href="https://www.myluach.org/auction">
 <meta name="robots" content="index,follow">
-<script>/* סוג תצוגת הטעינה: נשמר מהכניסה הקודמת (המכירה עצמה עוד לא ידועה) */(function(){try{var q=new URLSearchParams(location.search),s=(q.get('s')||(location.pathname.match(/^\/auction\/([a-z0-9-]+)/)||[])[1]||'').toLowerCase(),f=localStorage.getItem('auc-fx:'+s)||'',e=document.documentElement;var o=q.get('fx');if(q.get('pv')||q.get('embed'))f='rings';else if(/^(curtain|rings|text|off)$/.test(o))f=o;else if(f==='curtain'||f===''){f='curtain';try{if(Date.now()-(+localStorage.getItem('auc-crt:'+s)||0)<6e5)f='rings'}catch(x){}}e.className+=' fx-'+f;window.__fx=f;window.__fxs=s;if(f!=='off'){var ci=localStorage.getItem('auc-cine:'+s);if(ci)ci.split('|').forEach(function(u){if(/^(https:\/\/|\/assets\/)/.test(u))new Image().src=u})}}catch(x){}})()</script>
+<script>/* סוג תצוגת הטעינה: נשמר מהכניסה הקודמת (המכירה עצמה עוד לא ידועה) */(function(){try{var q=new URLSearchParams(location.search),s=(q.get('s')||(location.pathname.match(/^\/auction\/([a-z0-9-]+)/)||[])[1]||'').toLowerCase(),f=localStorage.getItem('auc-fx:'+s)||'',e=document.documentElement;var o=q.get('fx');if(q.get('pv')||q.get('embed'))f='rings';else if(/^(curtain|rings|text|off)$/.test(o))f=o;else if(f==='curtain'||f===''){f='curtain';try{if(Date.now()-(+localStorage.getItem('auc-crt:'+s)||0)<6e5)f='rings'}catch(x){}}e.className+=' fx-'+f;window.__fx=f;window.__fxs=s;window.__crtC=function(v){var d=document.documentElement.style,H=function(h,t,k){var r=[1,3,5].map(function(i){var x=parseInt(h.substr(i,2),16);return Math.round(x+(t-x)*k)});return 'rgb('+r.join(',')+')'},P=v==='rose'?['#3A1B21','#9A4F5A','#6E323B','#A9646C','#6E3740']:/^#[0-9a-f]{6}$/i.test(v||'')?[H(v,0,.72),v,H(v,0,.38),H(v,255,.08),H(v,0,.32)]:null;['--crt-bg','--crt-c','--crt-t','--ldr-a','--ldr-b'].forEach(function(n,i){if(P)d.setProperty(n,P[i]);else d.removeProperty(n)})};try{var cc=localStorage.getItem('auc-fxc:'+s);if(cc==null)cc=({otzroteinu:'rose'})[s]||'';__crtC(cc)}catch(x){}if(f!=='off'){var ci=localStorage.getItem('auc-cine:'+s);if(ci)ci.split('|').forEach(function(u){if(/^(https:\/\/|\/assets\/)/.test(u))new Image().src=u})}}catch(x){}})()</script>
 <link rel="icon" href="/assets/logo.svg?v=2" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/icon-180.png?v=2">
 <script>/* מתחילים לטעון את נתוני המכירה כבר עכשיו, בלי לחכות לטעינת כל הסקריפטים */(function(){try{var q=new URLSearchParams(location.search),s=(q.get('s')||(location.pathname.match(/^\/auction\/([a-z0-9-]+)/)||[])[1]||'').toLowerCase();if(!s||q.get('view')||q.get('rep')||q.get('preview')||q.get('kp'))return;var m=(q.get('m')||'').replace(/\D/g,'');if(!m){try{var sr=JSON.parse(localStorage.getItem('auction-rep-'+s)||'null');if(sr&&sr.at>Date.now()-30*864e5)m=sr.code||''}catch(e){}}
 var k=new URLSearchParams({a:'sale',s:s,m:m,preview:''}).toString();window.__sale={k:k,p:fetch('/api/pricing?c=_auction&'+k).then(function(r){return r.json().then(function(j){j._st=r.status;return j})}).catch(function(){return null})}}catch(e){}})()</script>
@@ -96,7 +96,7 @@ header.top.hasbg{position:relative;overflow:hidden;min-height:280px}header.top.h
 .faq details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:0 16px}.faq summary{cursor:pointer;font-weight:700;padding:14px 0;min-height:44px}.faq details p{margin:0 0 14px;white-space:pre-line;color:#2B3349}
 .agr{display:flex;gap:8px;align-items:flex-start;font-size:14px}.agr input{width:20px;height:20px;margin-top:2px}
 .terms{max-width:820px;margin:0 auto;padding:28px 6% 56px;display:flex;flex-direction:column;gap:20px}.terms .txt{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;white-space:pre-line;line-height:1.75}
-.ldr{min-height:78vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;background:radial-gradient(circle at 50% 40%,#22325A 0,#15203B 62%);color:#fff;overflow:hidden}
+.ldr{min-height:78vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;background:radial-gradient(circle at 50% 40%,var(--ldr-a,#22325A) 0,var(--ldr-b,#15203B) 62%);color:#fff;overflow:hidden}
 .ldr-o{position:relative;width:150px;height:150px;display:grid;place-items:center}
 .ldr-o i{position:absolute;inset:0;border-radius:50%;border:3px solid transparent}
 .ldr-o .r1{border-top-color:#E6C36F;border-bottom-color:#C9A24B;animation:ldrs 1.6s linear infinite}
@@ -112,17 +112,17 @@ header.top.hasbg{position:relative;overflow:hidden;min-height:280px}header.top.h
 @keyframes ldrf{0%,100%{opacity:0;transform:translateY(8px) scale(.5)}50%{opacity:1;transform:translateY(-10px) scale(1)}}
 @keyframes ldrb{0%,100%{opacity:.2}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.ldr *{animation-duration:6s!important}}
-#crt{display:none;position:fixed;inset:0;z-index:99999;pointer-events:all;direction:ltr;overflow:hidden;background:#0B1226}
+#crt{display:none;position:fixed;inset:0;z-index:99999;pointer-events:all;direction:ltr;overflow:hidden;background:var(--crt-bg,#0B1226);transition:background .5s}
 html.fx-curtain #crt{display:block}
 #crt .cl,#crt .cr{position:absolute;top:0;bottom:0;width:52%;
 background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 22%,rgba(0,0,0,0) 60%,rgba(0,0,0,.45)),
 repeating-linear-gradient(90deg,rgba(0,0,0,.42) 0,rgba(255,255,255,.13) 19px,rgba(0,0,0,.04) 38px,rgba(0,0,0,.40) 66px),
-repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0,rgba(0,0,0,.20) 41px,rgba(255,255,255,.05) 83px),#1B2A52;
+repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0,rgba(0,0,0,.20) 41px,rgba(255,255,255,.05) 83px),var(--crt-c,#1B2A52);
 box-shadow:0 0 50px rgba(0,0,0,.55);will-change:transform,clip-path}
 #crt .cl{left:0;transform-origin:0 50%;clip-path:polygon(0 0,100% 0,100% 100%,100% 100%,0 100%);border-right:3px solid #C9A24B;box-shadow:inset -14px 0 22px -10px rgba(230,195,111,.35),0 0 50px rgba(0,0,0,.55)}
 #crt .cr{right:0;transform-origin:100% 50%;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 100%);border-left:3px solid #C9A24B;box-shadow:inset 14px 0 22px -10px rgba(230,195,111,.35),0 0 50px rgba(0,0,0,.55)}
 #crt .cl::after,#crt .cr::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:repeating-linear-gradient(90deg,#C9A24B 0 3px,transparent 3px 9px);-webkit-mask:linear-gradient(180deg,transparent,#000 40%);mask:linear-gradient(180deg,transparent,#000 40%);opacity:.8}
-#crt .vl{position:absolute;left:-2%;right:-2%;top:0;height:11vh;min-height:64px;z-index:2;background:radial-gradient(ellipse 70px 34px at 50% 100%,#1B2A52 98%,transparent 100%) 0 100%/140px 34px repeat-x,linear-gradient(180deg,#0F1A38,#1B2A52 70%,#1B2A52);border-bottom:0;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5));transition:transform .6s cubic-bezier(.5,0,.3,1) .5s}
+#crt .vl{position:absolute;left:-2%;right:-2%;top:0;height:11vh;min-height:64px;z-index:2;background:radial-gradient(ellipse 70px 34px at 50% 100%,var(--crt-c,#1B2A52) 98%,transparent 100%) 0 100%/140px 34px repeat-x,linear-gradient(180deg,var(--crt-t,#0F1A38),var(--crt-c,#1B2A52) 70%,var(--crt-c,#1B2A52));border-bottom:0;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5));transition:transform .6s cubic-bezier(.5,0,.3,1) .5s}
 #crt .vl::before{content:"";position:absolute;left:0;right:0;top:0;height:100%;background:repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0,rgba(255,255,255,.12) 22px,rgba(0,0,0,.3) 70px);-webkit-mask:linear-gradient(180deg,#000 70%,transparent);mask:linear-gradient(180deg,#000 70%,transparent)}
 #crt .vl::after{content:"";position:absolute;left:0;right:0;bottom:30px;height:3px;background:linear-gradient(90deg,transparent,#E6C36F,#C9A24B,#E6C36F,transparent)}
 #crt .cm{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;transition:opacity .3s,transform .7s}
@@ -314,7 +314,7 @@ function buyView(){
     if(j._st===404||!j.products){closed('המכירה לא נמצאה');return}
     S=j;if(S.products)S.products.tb=(S.cfg&&S.cfg.tb)||null;try{if(S.rep)localStorage.setItem(RK,JSON.stringify({code:S.rep.code,at:Date.now()}));else if(rep)localStorage.removeItem(RK)}catch(e){}
     cartLoad();
-    document.title=(S.cfg.title||'מכירה סינית')+' · מכירה סינית';setFav(S.cfg.logo);try{if(!Q.get('pv'))localStorage.setItem('auc-fx:'+SLUG,S.cfg.loadFx||'')}catch(e){}
+    document.title=(S.cfg.title||'מכירה סינית')+' · מכירה סינית';setFav(S.cfg.logo);try{if(!Q.get('pv'))localStorage.setItem('auc-fx:'+SLUG,S.cfg.loadFx||'')}catch(e){}try{if(window.__crtC)__crtC(S.cfg.loadClr||'');if(!Q.get('pv'))localStorage.setItem('auc-fxc:'+SLUG,S.cfg.loadClr||'')}catch(e){}
     /* תמונות הפתיחה הקולנועית מתחילות להיטען מיד, והווילון נשאר סגור עד שהתמונה הראשית מוכנה (עד 1.5 שניות), כדי שלא יתגלה מסך שחור */
     try{var CK=S.cfg&&S.cfg.cine;if(CK&&CK.on&&!EMB){var okU=function(u){return typeof u==='string'&&/^(https:\/\/|\/assets\/)/.test(u)?u:''},ul=[okU(CK.cam)||'/assets/cine/cam.webp',okU(CK.logo)||okU(S.cfg.logo)],rl=[okU(CK.rev)||okU(CK.cam)||'/assets/cine/reveal.webp',okU(CK.seal)].filter(Boolean);ul=ul.filter(Boolean);
       window.__hero=Promise.all(ul.map(function(u){return new Promise(function(r){var i=new Image();i.onload=i.onerror=function(){r()};i.src=u;if(i.decode)i.decode().then(r,r)})}));rl.forEach(function(u){new Image().src=u});
