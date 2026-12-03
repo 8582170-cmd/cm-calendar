@@ -192,8 +192,17 @@
       var mobile = innerWidth <= 760, cols = mobile ? 6 : 12;
       [].forEach.call(grid.querySelectorAll('.cn-grid'), function (g) {
         var gw = g.clientWidth; if (!gw) return; var even = !!g.closest('.cn-even'); var gap = parseFloat(getComputedStyle(g).columnGap) || 0, colW = (gw - gap * (cols - 1)) / cols;
-        [].forEach.call(g.children, function (c) {
-          if (c.hidden) return; var sp = (c.dataset.span || '3,3').split(','), span = +sp[mobile ? 1 : 0] || 3;
+        /* סידור בשורות: שני מוצרים רחבים ברצף חולקים שורה, ושורה חלקית עם כמה מוצרים מתרחבת למלוא הרוחב (בלי חורים שמושכים מוצרים ממקומם) */
+        var vis = [].filter.call(g.children, function (c) { return !c.hidden }), SP = vis.map(function (c) { var sp = (c.dataset.span || '3,3').split(','); return Math.min(cols, +sp[mobile ? 1 : 0] || 3) });
+        var row = [], fill = 0, flush = function () { if (row.length > 1 && fill < cols) { var add = cols - fill, k = 0; while (add > 0) { SP[row[k % row.length]]++; add--; k++ } } row = []; fill = 0 };
+        SP.forEach(function (sp, i) {
+          if (row.length === 1 && fill + sp > cols && sp === SP[row[0]] && sp * 2 > cols && sp < cols) { SP[row[0]] = SP[i] = cols / 2; row.push(i); fill = cols; flush(); return }
+          if (fill + sp > cols) flush();
+          row.push(i); fill += sp; if (fill >= cols) flush();
+        });
+        flush();
+        vis.forEach(function (c, i) {
+          var span = SP[i];
           c.style.gridColumn = 'span ' + span; if (even) { c.style.gridRowEnd = 'auto'; return }
           var w = colW * span + gap * (span - 1), ar = parseFloat(c.style.getPropertyValue('--ar')) || 4 / 3, bd = c.querySelector('.bd');
           c.style.gridRowEnd = 'span ' + Math.ceil((w / ar + (bd ? bd.offsetHeight : 90) + (mobile ? 26 : 44)) / 8);
