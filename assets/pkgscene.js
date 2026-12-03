@@ -30,10 +30,40 @@
   var num = function (v, a, b) { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : a };
   var prc = function (r) { return Array.isArray(r) && r.length === 4 ? [num(r[0], 0, 99), num(r[1], 0, 99), num(r[2], 1, 100), num(r[3], 1, 100)] : null };
   var prect = function (r) { return 'left:' + r[0] + '%;top:' + r[1] + '%;width:' + r[2] + '%;height:' + r[3] + '%' };
+  /* כרטיסיות חבילה: כל חבילה היא כפתור אחד, ובו מעל הכרטיס נמצאת התמונה שנגזרה מתמונת האולם. הוויטרינה והכרטיס נבחרים ומודגשים יחד */
+  var CROPS = [[1315, 175, 290, 470], [1015, 175, 290, 470], [615, 175, 290, 470], [325, 175, 290, 470], [30, 175, 290, 470]];
+  function cropStyle(r, imgAr) {
+    /* r באחוזים מהתמונה: [x, y, רוחב, גובה]. התמונה כרקע של קופסה בגודל החיתוך בדיוק */
+    var w = Math.max(1, Math.min(100, r[2])), h = Math.max(1, Math.min(100, r[3])), x = Math.max(0, Math.min(100 - w, r[0])), y = Math.max(0, Math.min(100 - h, r[1]));
+    return 'aspect-ratio:' + (w * imgAr / h).toFixed(4) + ';background-size:' + (10000 / w).toFixed(3) + '% ' + (10000 / h).toFixed(3) + '%;background-position:' + (w >= 100 ? 0 : (x / (100 - w) * 100).toFixed(3)) + '% ' + (h >= 100 ? 0 : (y / (100 - h) * 100).toFixed(3)) + '%';
+  }
+  function cards(items, P, selId, open, o, bg, imgAr) {
+    var shown = {}, h = '<div class="pkc-wrap" dir="rtl"><div class="pkc-row">';
+    items.forEach(function (it) {
+      var k = it.k, on = selId != null && String(selId) === String(k.id), d = k.descr || auto(k); shown[String(k.id)] = 1;
+      h += '<button type="button" class="pkc' + (on ? ' on' : '') + '" data-k="' + k.id + '" aria-pressed="' + on + '"' + (open ? '' : ' disabled') + ' aria-label="' + esc(k.name + ', ' + nis(k.price) + (d ? ', ' + String(d).replace(/\n|\|/g, ' ') : '')) + '">'
+        + '<span class="pkc-img" style="background-image:url(&quot;' + esc(bg) + '&quot;);' + cropStyle(it.crop, imgAr) + '" role="presentation"></span>'
+        + '<span class="pkc-card"><span class="pkc-nm">' + esc(k.name) + '</span><span class="pkc-d">' + descHtml(d) + '</span><span class="pkc-p">' + nis(k.price) + '</span><span class="pkc-ok" aria-hidden="true">✓ נבחרה</span></span></button>';
+    });
+    h += '</div></div><p class="pks-hint">החליקו הצידה כדי לראות את כל החבילות</p>';
+    h += '<div class="pks-more">' + (selId != null ? [{ id: null, name: o.noPkg || 'ללא חבילה', descr: 'תשלום לפי מחיר הכרטיס של כל מוצר', price: 0 }] : []).concat(P.filter(function (k) { return !shown[String(k.id)] })).map(function (k) {
+      var on = (selId == null ? null : selId) === k.id;
+      return '<button type="button" class="pkg pks-x" aria-pressed="' + on + '" data-k="' + (k.id == null ? '' : k.id) + '"' + (open ? '' : ' disabled') + '><b>' + esc(k.name) + '</b><span>' + esc(k.descr || auto(k)) + '</span>' + (k.price ? '<span class="pr">' + nis(k.price) + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+    return h;
+  }
   function htmlCustom(P, slots, selId, open, o, bg) {
     var used = {}, by = {}; P.forEach(function (k) { by[String(k.id)] = k });
     slots.forEach(function (t) { if (t && t.pid != null && by[String(t.pid)]) used[String(t.pid)] = 1 });
     var rest = P.filter(function (k) { return !used[String(k.id)] }), shown = {};
+    if (o.old !== true) {
+      var its = [];
+      slots.forEach(function (t) {
+        var hot = prc(t && t.hot); if (!hot) return; var k = t.pid != null && by[String(t.pid)] ? by[String(t.pid)] : rest.shift(); if (!k) return;
+        var px = Math.min(12, hot[2] * .12); its.push({ k: k, crop: [hot[0] - px, hot[1], hot[2] + px * 2, hot[3]] });
+      });
+      if (its.length) return cards(its, P, selId, open, o, bg, num(o.ar || 2.5, .3, 6));
+    }
     var h = '<div class="pks-wrap" dir="rtl"><div class="pks pks-c" style="aspect-ratio:' + num(o.ar || 2.5, .3, 6) + '"><img class="pks-bg" src="' + esc(bg) + '" alt="" decoding="async">';
     slots.forEach(function (t, i) {
       var hot = prc(t && t.hot); if (!hot) return;
@@ -58,6 +88,7 @@
     var P = (pkgs || []).slice().sort(function (a, b) { return a.price - b.price || a.id - b.id }), main = P.slice(0, SLOTS.length), extra = P.slice(SLOTS.length);
     var bg = /^(https:\/\/|\/assets\/[\w.-]+$)/.test(o.bg || '') ? o.bg : '/assets/otz-packages.jpg';
     if (o.slots && o.slots.length && /^(https:\/\/|\/assets\/[\w.-]+$)/.test(o.bg || '')) return htmlCustom(P, o.slots, selId, open, o, bg);
+    if (o.old !== true) return cards(main.map(function (k, i) { var c = CROPS[i]; return { k: k, crop: [c[0] / W * 100, c[1] / H * 100, c[2] / W * 100, c[3] / H * 100] } }), P, selId, open, o, bg, W / H);
     var h = '<div class="pks-wrap" dir="rtl"><div class="pks" style="aspect-ratio:' + W + '/' + H + '"><img class="pks-bg" src="' + esc(bg) + '" alt="" decoding="async">'
       + '<div class="pks-ttl" aria-hidden="true"><span class="pks-t1">העמיסו את התיבה באוצרות!</span><span class="pks-t2"><em>' + (main.length || '') + ' חבילות</em><em>האוצרות</em><em>לבחירה</em></span></div>';
     SLOTS.forEach(function (s, i) {
@@ -78,12 +109,13 @@
   }
   function wire(el, onPick) {
     el.onclick = function (e) {
-      var x = e.target.closest('.pks-x'), s = e.target.closest('.pks-s');
+      var x = e.target.closest('.pks-x'), s = e.target.closest('.pks-s'), c = e.target.closest('.pkc');
       if (x) { onPick(x.dataset.k || null); return }
+      if (c) { if (c.disabled) return; onPick(c.dataset.k); return }
       if (s) { var b = s.querySelector('.pks-h'); if (b && b.disabled) return; onPick(s.dataset.k) }
     };
     /* במסך צר, מציגים את הוויטרינה הנבחרת במרכז */
-    var sel = el.querySelector('.pks-s.on .pks-h'), w = el.querySelector('.pks-wrap');
+    var sel = el.querySelector('.pks-s.on .pks-h, .pkc.on'), w = el.querySelector('.pks-wrap, .pkc-wrap');
     if (sel && w && w.scrollWidth > w.clientWidth + 4) { try { sel.scrollIntoView({ inline: 'center', block: 'nearest' }) } catch (e) { } }
   }
   /* קטלוג מוצרים מתמונה (cfg.catalog): אזורים שכל אחד מהם מוביל למוצר (חלון פרטים עם בחירת כמות) או לחבילה (בחירת החבילה) */

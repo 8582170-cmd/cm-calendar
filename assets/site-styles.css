@@ -411,3 +411,24 @@ html.fw body{overflow-x:clip}
 .cdb2 .bnh{margin:10px 0 0;font-size:13px;font-weight:700;color:#8a6a1f}
 
 .bnote{margin:6px auto 14px;max-width:760px;padding:10px 16px;border-radius:999px;background:linear-gradient(90deg,#f6e7bd,#fff3d6);color:#6e5314;font-size:15px;text-align:center;box-shadow:0 2px 8px rgba(110,83,20,.15)}
+
+/* כרטיסיות חבילה: תמונה מעל הכרטיס, ושניהם כפתור אחד שמודגש יחד */
+.pkc-wrap{overflow-x:auto;overflow-y:visible;padding:14px 6px 16px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.pkc-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(188px,1fr);gap:14px;direction:rtl}
+.pkc{all:unset;box-sizing:border-box;display:flex;flex-direction:column;cursor:pointer;border-radius:18px;background:#fff;border:2px solid #e7dccd;box-shadow:0 6px 18px rgba(60,40,30,.12);overflow:hidden;position:relative;scroll-snap-align:center;transition:transform .15s,box-shadow .15s,border-color .15s;-webkit-tap-highlight-color:transparent;text-align:center}
+.pkc:hover,.pkc:active,.pkc:focus-visible{border-color:var(--gold,#B66A70);box-shadow:0 0 0 3px rgba(182,106,112,.32),0 12px 28px rgba(60,40,30,.2);transform:translateY(-3px)}
+.pkc:focus-visible{outline:3px solid #fff;outline-offset:1px}
+.pkc.on{border-color:var(--gold,#B66A70);box-shadow:0 0 0 4px var(--gold,#B66A70),0 14px 30px rgba(60,40,30,.24);transform:translateY(-3px);background:#fff8ee}
+.pkc[disabled]{cursor:default;opacity:.8}
+.pkc-img{display:block;width:100%;background-color:#e9dccd;background-repeat:no-repeat;border-bottom:1px solid #eadfd0}
+.pkc-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 10px 14px;flex:1}
+.pkc-nm{font:700 16px/1.25 Heebo,Arial,sans-serif;color:#5c3338}
+.pkc-d{font:400 13px/1.35 Heebo,Arial,sans-serif;color:#776D70;white-space:pre-line}
+.pkc-d b{display:block;font-weight:600;color:#6b5459;font-size:14px}
+.pkc-d i{display:block;font-style:normal}
+.pkc-p{margin-top:auto;background:var(--gold,#B66A70);color:#fff;font:700 18px/1 Heebo,Arial,sans-serif;padding:8px 18px;border-radius:999px}
+.pkc.on .pkc-p{background:#8f4850}
+.pkc-ok{display:none;font:700 12px/1 Heebo,Arial,sans-serif;color:var(--gold,#B66A70)}
+.pkc.on .pkc-ok{display:block}
+@media(max-width:760px){.pkc-row{grid-auto-columns:176px}.pks-hint{display:block}}
+@media(prefers-reduced-motion:reduce){.pkc{transition:none}.pkc:hover,.pkc.on{transform:none}}
