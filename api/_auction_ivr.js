@@ -715,7 +715,7 @@ module.exports = async (req, res) => {
     const ans = []; for (let i = 1; i <= 1500 && q['X' + i] != null; i++) ans.push(q['X' + i]);
     if (q.mode === 'rep') return await repFlow(s, q, ans, call, ph, out, bye);
     if (q.mode === 'orders') return await ordersFlow(s, ans, ph, out, bye);
-    if (q.mode === 'join') return await joinFlow(s, ans, ph, out, bye);
+    if (q.mode === 'join') return await joinFlow(s, ans, ph, out, bye, call);
     if (q.mode === 'repme') return await repMeFlow(s, ans, ph, out, bye);
     const st = replay(s, await reps(s), ans, saved, q.mode, (s.cfg || {}).cashRep ? await pubReps(s) : [], ph, q.pk), next = 'X' + (ans.length + 1);
     const pre = ans.length ? st.msg : [M(s, 'welcome')].concat(noteParts(), [M(s, 'navHint')], st.first || []);
@@ -849,9 +849,11 @@ async function ordersFlow(s, ans, ph, out, bye) {
   return rd(pre.concat(say(L[i], i), [T((i + 1 < L.length ? 'להזמנה הבאה הקישו 1. ' : 'לסיום הקישו 1. ') + 'לשמיעה חוזרת הקישו 2. מההתחלה הקישו 3. ליציאה הקישו 9')]), 1, 1, '1.2.3.9');
 }
 
+const recName = (s, call, f) => 'rep_' + crypto.createHash('sha256').update(String(call) + ':' + s.slug + ':' + f.label).digest('hex').slice(0, 14);
+const recPath = (s, call, f) => { const p = ((((s.cfg || {}).ivr || {}).path) || '').replace(/^\/+|\/+$/g, ''); return (p ? '/' + p + '/' : '/') + recName(s, call, f) + '.wav'; };
 /* mode=join: הרשמת נציג או מגייס בטלפון (רק אם המנהל איפשר בניהול).
    ההגדרות (cfg.ivr.join): name = ask (אפשר לדלג) / req (חובה) / off · how = both / stt (בקול) / kb (הקלדה) · city, addr = שאלות טקסט נוספות · grp = בחירת קבוצה מהרשימה */
-async function joinFlow(s, ans, ph, out, bye) {
+async function joinFlow(s, ans, ph, out, bye, call) {
   const iv = (s.cfg || {}).ivr || {}, J = iv.join || {}, pn = A().phoneN(ph), next = 'X' + (ans.length + 1);
   if (!iv.repJoin) return bye(T('ההרשמה בטלפון סגורה. לפרטים פנו למנהלי המכירה'));
   if (!pn) return bye(T('לא זוהה מספר הטלפון שלכם. נסו להתקשר ממספר מזוהה'));
@@ -865,6 +867,8 @@ async function joinFlow(s, ans, ph, out, bye) {
   if (J.city) steps.push({ k: 'city', lab: 'את שם העיר שלכם', short: 'העיר', req: J.city === 'req', type: 'txt' });
   if (J.addr) steps.push({ k: 'addr', lab: 'את הכתובת שלכם', short: 'הכתובת', req: J.addr === 'req', type: 'txt' });
   if (J.grp && G.length) steps.push({ k: 'grp', type: 'grp', req: J.grp === 'req' });
+  /* שדות נוספים שהמנהל הגדיר: כותרת, סוג נתון (לפי סוגי ההקלדה של ימות), חובה */
+  (Array.isArray(J.fields) ? J.fields : []).forEach(f => { if (f && f.label) steps.push({ k: 'x', f, lab: f.label, short: f.label, req: !!f.req, type: f.type === 'text' ? 'txt' : 'cf', ft: f.type }); });
   steps.push({ k: 'pin', type: 'pin' }, { k: 'goal', type: 'goal' });
   const st = { at: -1, sub: '', mth: '', pend: '', d: {}, msg: [], bye: false };
   const go = () => { st.at++; const S = steps[st.at]; st.sub = S && S.type === 'txt' ? (how === 'both' ? 'how' : 'in') : 'in'; st.mth = how === 'both' ? '' : how; };
@@ -877,11 +881,23 @@ async function joinFlow(s, ans, ph, out, bye) {
       if (st.sub === 'in') {
         if (!raw && !S.req && how !== 'both') { go(); continue; }
         if (st.mth === 'stt' && /^Digits-/.test(raw)) { st.msg.push(T('לא הובן. נסו שוב')); if (how === 'both') st.sub = 'how'; continue; }
+        if (S.ft === 'voice' && !raw && !S.req) { go(); continue; }
         const t = S.k === 'name' ? cleanName(raw) : String(raw).replace(/[<>"=&]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
         if (t.length < 2 || !/[א-תA-Za-z]/.test(t)) { st.msg.push(T(S.short + ' לא התקבל. נסו שוב')); if (how === 'both') st.sub = 'how'; continue; }
         st.pend = t; st.sub = 'ok'; continue;
       }
-      if (st.sub === 'ok') { if (v === '1') { st.d[S.k] = st.pend; go(); } else if (v === '2') st.sub = how === 'both' ? 'how' : 'in'; else st.msg.push(T('בחירה לא תקינה')); continue; }
+      if (st.sub === 'ok') { if (v === '1') { if (S.f) (st.d.extra = st.d.extra || {})[S.f.label] = st.pend; else st.d[S.k] = st.pend; go(); } else if (v === '2') st.sub = how === 'both' ? 'how' : 'in'; else st.msg.push(T('בחירה לא תקינה')); continue; }
+    }
+    if (S.type === 'cf') {
+      const f = S.f, ft = S.ft, put = x => { (st.d.extra = st.d.extra || {})[f.label] = x; go(); };
+      if (st.sub === 'cok') { if (v === '1') put(st.pend); else if (v === '2') st.sub = 'in'; else st.msg.push(T('בחירה לא תקינה')); continue; }
+      if (ft === 'choice') { const O = (f.opts || []), n = +v; if (n >= 1 && n <= O.length) put(O[n - 1]); else if (v === '0' && !S.req) go(); else st.msg.push(T('בחירה לא תקינה')); continue; }
+      if (ft === 'rec') { if (!raw || raw === 'None') { if (S.req) st.msg.push(T('לא התקבלה הקלטה')); else go(); continue; } put('הקלטה: ' + recPath(s, call, f)); continue; }
+      if (ft === 'voice') { if (/^Digits-/.test(raw)) { st.msg.push(T('לא הובן. נסו שוב')); continue; } const t = String(raw).replace(/[<>"=&]/g, ' ').trim().slice(0, 200); if (!t) { if (S.req) st.msg.push(T('לא התקבל. נסו שוב')); else go(); continue; } st.pend = t; st.sub = 'cok'; continue; }
+      const t = ['digits', 'num', 'phone', 'tz', 'price', 'digitskb'].includes(ft) ? raw.replace(/[^\d.]/g, '') : String(raw).replace(/[<>"=&]/g, ' ').trim().slice(0, 200);
+      if (!t) { if (S.req) st.msg.push(T('לא התקבל. נסו שוב')); else go(); continue; }
+      if (ft === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t)) { st.msg.push(T('כתובת המייל לא תקינה. נסו שוב')); continue; }
+      put(t); continue;
     }
     if (S.type === 'grp') { const n = +v; if (n >= 1 && n <= G.length) { st.d.grp = G[n - 1]; go(); } else if (v === '0' && !S.req) go(); else st.msg.push(T('בחירה לא תקינה')); continue; }
     if (S.type === 'pin') { if (/^\d{4}$/.test(v)) { st.d.pin = v; go(); } else st.msg.push(T('קוד הכניסה צריך להיות בן 4 ספרות')); continue; }
@@ -900,13 +916,22 @@ async function joinFlow(s, ans, ph, out, bye) {
       return st.mth === 'stt' ? mk([T('נא לומר ' + S.lab + ' בקול ברור. לסיום הקישו סולמית'), skip], [next, 'no', 'voice'])
         : mk([T('נא להקיש ' + S.lab + ' באותיות במקשי הטלפון. בסיום בחרו באפשרות סיום ההקלדה'), skip], [next, 'no', 60, 1, 30, 'HebrewKeyboard', 'no', 'no', '', '', '', '', '', '', 'no']);
     }
+    if (S.type === 'cf') {
+      const f = S.f, ft = S.ft, opt = S.req ? '' : '. לדילוג הקישו סולמית', KB = { heb: 'HebrewKeyboard', eng: 'EnglishKeyboard', email: 'EmailKeyboard', digitskb: 'DigitsKeyboard' }, PL = { digits: 'Digits', num: 'Number', phone: 'Phone', tz: 'TeudatZehut', price: 'Price' };
+      if (ft === 'choice') return rd([T(f.label)].concat((f.opts || []).map((o, i) => T('ל' + o + ' הקישו ' + (i + 1))), S.req ? [] : [T('לדילוג הקישו אפס')]), 1, 1, (f.opts || []).map((o, i) => i + 1).join('.'));
+      if (ft === 'rec') { const pth = (iv.path || '').replace(/^\/+|\/+$/g, ''); return mk([T('נא להקליט ' + f.label + '. לסיום הקישו סולמית')], [next, 'no', 'record', pth ? '/' + pth : '', recName(s, call, f), 'no', 'yes', '', '1', '60']); }
+      if (ft === 'voice') { if (st.sub === 'cok') return rd([T('התקבל ' + st.pend + '. לאישור הקישו 1. לאמירה מחדש הקישו 2')], 1, 1, '1.2'); return mk([T('נא לומר ' + f.label + ' בקול ברור. לסיום הקישו סולמית' + (S.req ? '' : '. לדילוג הקישו סולמית בלי לומר דבר'))], [next, 'no', 'voice']); }
+      if (KB[ft]) return mk([T('נא להקיש ' + f.label + (ft === 'email' ? ' במקלדת המייל' : ft === 'digitskb' ? '' : ' באותיות') + ' במקשי הטלפון. בסיום בחרו באפשרות סיום ההקלדה' + opt)], [next, 'no', 80, S.req ? 1 : 0, 40, KB[ft], 'no', 'no', '', '', '', '', '', '', '']);
+      const mx = ft === 'phone' ? 10 : ft === 'tz' ? 9 : ft === 'price' ? 7 : 12;
+      return mk([T('נא להקיש ' + f.label + ' וסולמית' + opt)], [next, 'no', mx, S.req ? 1 : 0, 15, PL[ft] || 'Digits', 'no', 'no', '', '', '', S.req ? '' : 'Ok', '', '', '']);
+    }
     if (S.type === 'grp') return rd([T('בחרו את הקבוצה שלכם')].concat(G.map((g, i) => T('ל' + g + ' הקישו ' + (i + 1))), S.req ? [] : [T('בלי קבוצה הקישו אפס')]), 1, 1, G.map((g, i) => i + 1).join('.'));
     if (S.type === 'pin') return rd([T('בחרו קוד כניסה אישי בן 4 ספרות והקישו אותו')], 4, 4);
     if (S.type === 'goal') return rd([T('אם יש לכם יעד גיוס, הקישו אותו בשקלים וסולמית. בלי יעד הקישו אפס וסולמית')], 7, 1);
   }
   const R = (await db('auction_rep?sale_id=eq.' + s.id + '&select=code&limit=10000').catch(() => [])) || [];
   const code = String(Math.max(100, ...R.map(r => +r.code).filter(n => n > 0 && n < 1e7)) + 1), d = st.d;
-  const row = { sale_id: s.id, code, name: d.name || 'נציג טלפוני ' + pn.slice(-4), phone: pn, goal: d.goal || 0, pin: d.pin, token: crypto.randomBytes(12).toString('hex'), active: true, ...(d.city ? { city: d.city } : {}), ...(d.addr ? { addr: d.addr } : {}), ...(d.grp ? { grp: d.grp } : {}) };
+  const row = { sale_id: s.id, code, name: d.name || 'נציג טלפוני ' + pn.slice(-4), phone: pn, goal: d.goal || 0, pin: d.pin, token: crypto.randomBytes(12).toString('hex'), active: true, ...(d.city ? { city: d.city } : {}), ...(d.addr ? { addr: d.addr } : {}), ...(d.grp ? { grp: d.grp } : {}), ...(d.extra ? { extra: d.extra } : {}) };
   const ok = await db('auction_rep', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) }).then(() => true).catch(e => { console.error('rep join', e.message); return false; });
   if (!ok) return bye(T('לא הצלחנו לרשום אתכם. נסו שוב מאוחר יותר'));
   REPS.delete(s.id);
