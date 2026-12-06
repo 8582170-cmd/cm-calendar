@@ -15,7 +15,7 @@ const nis = n => { n = Math.round(+n * 100) / 100; return (Number.isInteger(n) ?
 
 /* מטמון קצר של המגייסים, לבדיקת קוד נציג בלי לחכות */
 const REPS = new Map();
-async function reps(s) { const c = REPS.get(s.id); if (c && Date.now() - c.at < 20000) return c.v; const L = await db('auction_rep?sale_id=eq.' + s.id + '&active=is.true&select=id,code,name&limit=5000').catch(() => []); const v = new Map((L || []).map(r => [r.code, r])); REPS.set(s.id, { at: Date.now(), v }); return v; }
+async function reps(s) { const c = REPS.get(s.id); if (c && Date.now() - c.at < 60000) return c.v; const L = await db('auction_rep?sale_id=eq.' + s.id + '&active=is.true&select=id,code,name&limit=5000').catch(() => []); const v = new Map((L || []).map(r => [r.code, r])); REPS.set(s.id, { at: Date.now(), v }); return v; }
 
 /* הנציגים שהמנהל אישר לפרסם ללקוחות בטלפון (שם, עיר או אזור, כתובת, טלפון) */
 const PUBC = new Map();
@@ -422,15 +422,18 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
 }
 
 /* הסל השמור בטלפון. base = מצב הסל בתחילת השיחה הנוכחית, כדי שהשחזור יתחיל תמיד מאותה נקודה */
-async function cartRow(s, ph) { if (!ph) return null; const L = await db('auction_cart?sale_id=eq.' + s.id + '&phone=eq.' + ph + '&select=*&limit=1').catch(() => []); return (L && L[0]) || null; }
+/* הסל השמור לא משתנה באמצע השיחה (נכתב רק בניתוק, ביציאה או בשמירה), ולכן נשמר בזיכרון לכל השיחה: חוסך פנייה למסד בכל הקשה */
+const CROW = new Map();
+async function cartRow(s, ph, call) { if (!ph) return null; const k = s.id + ':' + ph, c = CROW.get(k); if (c && call && c.call === call && Date.now() - c.at < 30 * 60e3) return c.v;
+  const L = await db('auction_cart?sale_id=eq.' + s.id + '&phone=eq.' + ph + '&select=*&limit=1').catch(() => null); const v = (L && L[0]) || null; if (L && call) { CROW.set(k, { call, at: Date.now(), v }); if (CROW.size > 3000) CROW.delete(CROW.keys().next().value); } return v; }
 const startOf = (row, call) => !row ? null : row.call_id === call ? row.base : { pkg_id: row.pkg_id, items: row.items };
 async function saveCart(s, ph, call, row, st) {
-  if (!ph) return;
+  if (!ph) return; CROW.delete(s.id + ':' + ph);
   if (!st.cart.length && !st.pkg) return dropCart(s, ph);
   const base = row ? (row.call_id === call ? row.base : { pkg_id: row.pkg_id, items: row.items }) : null;
   await db('auction_cart', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ sale_id: s.id, phone: ph, pkg_id: st.pkg ? st.pkg.id : null, items: st.cart, base, call_id: call, updated_at: new Date().toISOString() }) });
 }
-async function dropCart(s, ph) { if (ph) await db('auction_cart?sale_id=eq.' + s.id + '&phone=eq.' + ph, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }).catch(() => {}); }
+async function dropCart(s, ph) { if (ph) CROW.delete(s.id + ':' + ph); if (ph) await db('auction_cart?sale_id=eq.' + s.id + '&phone=eq.' + ph, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }).catch(() => {}); }
 
 
 /* ===== שלוחת נציגים (mode=rep): הנציג מקיש את הרכישה של רוכש ששילם לו במזומן =====
@@ -695,10 +698,12 @@ module.exports = async (req, res) => {
   const out = t => { res.statusCode = 200; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.end(t); };
   const bye = parts => out('id_list_message=' + [].concat(parts).filter(Boolean).join('.') + '&go_to_folder=hangup');
   try {
+    const cfgP = require('./_lib').loadConfigCached().catch(() => ({})); /* במקביל לטעינת המכירה */
     const s = await A().load(q.s), iv = s && (s.cfg || {}).ivr || {};
     if (!s || !iv.key || String(q.k || '') !== iv.key || iv.on === false) return q.hangup === 'yes' ? out('') : bye(T('השלוחה לא מוגדרת'));
     const call = String(q.ApiCallId || ''), ph = String(q.ApiPhone || '').replace(/\D/g, ''), cartOn = (s.cfg || {}).phoneCart !== false;
-    const row = cartOn ? await cartRow(s, ph) : null, saved = startOf(row, call);
+    const repsP = q.hangup === 'yes' || ['orders', 'join', 'repme'].includes(q.mode) ? null : reps(s).catch(() => new Map()); /* במקביל לסל */
+    const row = cartOn ? await cartRow(s, ph, call) : null, saved = startOf(row, call);
     const orderId = 'au' + crypto.createHash('sha256').update((call || crypto.randomBytes(8).toString('hex')) + ':' + s.slug).digest('hex').slice(0, 22);
     /* ניתוק באמצע: הסל נשמר אוטומטית להתקשרות הבאה (אם לא נוצרה הזמנה בשיחה הזאת) */
     if (q.hangup === 'yes' && ['rep', 'orders', 'join', 'repme'].includes(q.mode)) return out('');
@@ -708,7 +713,7 @@ module.exports = async (req, res) => {
         if (!o0) { const st0 = replay(s, await reps(s), ans0, saved, q.mode, [], '', q.pk); await saveCart(s, ph, call, row, st0).catch(e => console.error('cart save', e.message)); } }
       return out('');
     }
-    if (await require('./_shabbat').closedNow(req, await require('./_lib').loadConfig())) return bye(M(s, 'shabbat'));
+    if (await require('./_shabbat').closedNow(req, await cfgP)) return bye(M(s, 'shabbat'));
     const c = A().cfgOf(s);
     const noteParts = () => c.notes.filter(n => n.phone && A().noteLive(n, Date.now())).map(n => T(n.phoneText || n.text.replace(/[.=&"<>-]/g, ' ')));
     if (!A().isOpen(s)) return bye([M(s, 'closed')].concat(noteParts()).join('.'));
@@ -717,7 +722,8 @@ module.exports = async (req, res) => {
     if (q.mode === 'orders') return await ordersFlow(s, ans, ph, out, bye);
     if (q.mode === 'join') return await joinFlow(s, ans, ph, out, bye, call);
     if (q.mode === 'repme') return await repMeFlow(s, ans, ph, out, bye);
-    const st = replay(s, await reps(s), ans, saved, q.mode, (s.cfg || {}).cashRep ? await pubReps(s) : [], ph, q.pk), next = 'X' + (ans.length + 1);
+    const [RR, PB] = await Promise.all([repsP || reps(s), (s.cfg || {}).cashRep ? pubReps(s) : []]);
+    const st = replay(s, RR, ans, saved, q.mode, PB, ph, q.pk), next = 'X' + (ans.length + 1);
     const pre = ans.length ? st.msg : [M(s, 'welcome')].concat(noteParts(), [M(s, 'navHint')], st.first || []);
     /* הפרמטרים של read בימות: שם, שימוש בערך קיים, מקסימום ספרות, מינימום, שניות המתנה, השמעת ההקשה, חסימת כוכבית (no = כוכבית מגיעה אלינו),
        חסימת אפס, החלפת תו, מקשים מותרים, מספר ניסיונות, קבלת הקשה ריקה (Ok = סולמית לבד או שקט מגיעים כערך ריק), הערך בריק, ... הערך ה-15: no = בלי בקשת אישור אחרי ההקשה */

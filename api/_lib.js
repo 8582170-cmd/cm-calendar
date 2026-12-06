@@ -35,6 +35,10 @@ async function loadConfig() {
   } catch (e) { console.error('config', e.message); return {}; }
 }
 
+/* אותן הגדרות, עם זיכרון של דקה: לשלוחות הטלפון ולדפים הציבוריים, שכל בקשה בהם צריכה להיות מהירה */
+let CFGC = null;
+async function loadConfigCached() { if (CFGC && Date.now() - CFGC.at < 60000) return CFGC.v; const v = await loadConfig(); CFGC = { at: Date.now(), v }; return v; }
+
 /* הגדרה כללית מטבלת settings לפי מפתח (למשל 'voice', 'content'). אין: {} */
 async function loadSetting(key) {
   try { const rows = await db('settings?key=eq.' + encodeURIComponent(key) + '&select=value'); return (rows && rows[0] && rows[0].value) || {}; }
@@ -202,4 +206,4 @@ function json(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
-module.exports = { reqMeta, cdUsable, loadSetting, saveSetting, bestPlan, planInfo, upsertProfile, getUser, PLAN_NAMES, PAID, LP, priceFor, loadConfig, publicPricing, checkCoupon, finalPrice, today, env, db, readBody, json };
+module.exports = { loadConfigCached, reqMeta, cdUsable, loadSetting, saveSetting, bestPlan, planInfo, upsertProfile, getUser, PLAN_NAMES, PAID, LP, priceFor, loadConfig, publicPricing, checkCoupon, finalPrice, today, env, db, readBody, json };
