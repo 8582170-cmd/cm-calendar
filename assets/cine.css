@@ -276,7 +276,7 @@ html.cnp .cn-even .cn-grid .prod{align-self:stretch}
 html.cnp .cn-even .cn-grid .prod .im{aspect-ratio:1/1!important}
 html.cnp .cn-even .cn-grid .prod .im img{object-fit:contain!important}
 html.cnp .cn-even .cn-grid .prod .bd{flex:1 1 auto}
-html.cnp .cn-even .cn-grid .prod .cn-row{margin-top:auto}
+html.cnp .cn-even .cn-grid .prod .cn-row{margin-top:10px}
 
 /* כרטיסי החבילות מתחת לתמונה */
 html.cnp .pkc{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px;max-width:1240px;margin:26px auto 10px;padding:0 3vw;direction:rtl;font-family:"ML Paren","ML Einstein","FbEinstein","Rubik",sans-serif}
@@ -360,3 +360,22 @@ html.cnp .pkc-c:focus-within{border-color:var(--cn-rose,#b06b71);box-shadow:0 0 
 /* מוצר רחב באולם "שווה" שומר על יחס התמונה שלו (בלי ריבוע עם רווחים) */
 html.cnp .cn-even .cn-grid .prod[data-wd] .im,html.cnp .cn-even .cn-grid .prod[data-sz="1"] .im{aspect-ratio:var(--ar,4/3)!important}
 html.cnp .cn-even .cn-grid .prod[data-wd] .im img,html.cnp .cn-even .cn-grid .prod[data-sz="1"] .im img{object-fit:cover!important}
+/* המחיר והכפתור צמודים לשם ולתיאור של המוצר (גם כשכרטיס אחר בשורה גבוה יותר) */
+html.cnp .cn-grid .prod .qty,html.cnp .cn-grid .prod .cn-row{margin-top:10px}
+/* מסך תשלום נקי */
+html.cpay #app>:not(#main),html.cpay #main>:not(.cols),html.cpay .cols>:not(#sum),html.cpay #cartfab,html.cpay .sumbar{display:none!important}
+html.cpay #main{padding-top:84px}
+html.cpay .cols{display:block}
+html.cpay aside.sum{display:flex!important;position:static;max-width:640px;margin:0 auto 60px;width:auto}
+html.cpay .paybk{display:inline-flex;align-self:flex-start;align-items:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid rgba(176,107,113,.35);background:#fff;color:var(--cn-rose,#b06b71);font:600 16px/1.2 inherit;cursor:pointer}
+html.cpay .paybk:hover,html.cpay .paybk:focus-visible{background:#f6ece2}
+/* אזור "לתשלום" במקום מוקדי המכירה */
+html.cnp .cnx.paynow{text-align:center}
+html.cnp .cnx.paynow .cxt{max-width:640px;margin:0 auto}
+html.cnp .cnx.paynow .cnpayb{font-size:20px;padding:16px 36px;margin:10px 0 4px}
+/* מוקדי המכירה בחלון */
+.cenov{position:fixed;inset:0;z-index:9000;background:rgba(40,20,25,.5);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:70px 14px 30px}
+.cenov[hidden]{display:none}
+.cenov .cnx.centers{position:relative;background:#fffaf5;border-radius:20px;max-width:900px;width:100%;margin:0;padding:28px 20px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.cenov .cenx{position:absolute;top:10px;inset-inline-end:12px;width:44px;height:44px;border-radius:50%;border:0;background:#f1e4da;font-size:18px;cursor:pointer}
+html.cenon{overflow:hidden}
