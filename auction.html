@@ -205,7 +205,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/a11y.js?v=9" defer></script>
 <script src="/assets/sitemsg.js?v=3" defer></script>
 <script src="/assets/config.js"></script>
-<script src="/assets/auction-price.js?v=1"></script>
+<script src="/assets/auction-price.js?v=2"></script>
 <script src="/assets/orgpages.js?v=3"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
@@ -473,7 +473,7 @@ function buyView(){
     else if(!(r.lines||[]).length||!r.bonus)hint=tr?'קונים '+tr[0][0]+' כרטיסים מאותו מחיר ומקבלים '+tr[0][1]+' במתנה':'קונים '+tb.per+' כרטיסים מאותו מחיר ומקבלים '+tb.add+(tb.add>1?' כרטיסים':' כרטיס')+' במתנה';
     return {rows:rows,hint:hint}}
   function cartDraw(r){var d=$('cartdr');if(!d)return;r=r||AuctionPrice.price(S.products,pkg,items());if(r.error==='empty'&&DON>0)r={amount:0,count:0,lines:[],left:null,pkgPrice:0,extra:0,bonus:0};var it=items(),P=S.products||[],h='';
-    it.forEach(function(x){var p=P.filter(function(q){return q.id===x.p})[0];if(!p)return;h+='<div class="cdl"><div><b>'+esc(X('prodNo')+' '+p.num)+'</b> · '+esc(p.name)+'<small>'+x.n+' כרטיסים × '+nis(p.price)+'</small></div><div class="cdq"><button type="button" data-cp="'+p.id+'" data-d="-1" aria-label="הפחתת כרטיס">−</button><span>'+x.n+'</span><button type="button" data-cp="'+p.id+'" data-d="1" aria-label="הוספת כרטיס">+</button></div></div>'});
+    it.forEach(function(x){var p=P.filter(function(q){return q.id===x.p})[0];if(!p)return;var L0=(r&&!r.error?r.lines||[]:[]).filter(function(l){return String(l.p)===String(p.id)})[0],inP=L0?L0.pkg:0;h+='<div class="cdl"><div><b>'+esc(X('prodNo')+' '+p.num)+'</b> · '+esc(p.name)+'<small>'+(pkg&&inP?(inP===x.n?x.n+' כרטיסים מהחבילה':inP+' מהחבילה + '+(x.n-inP)+' בתשלום × '+nis(p.price)):x.n+' כרטיסים × '+nis(p.price))+'</small></div><div class="cdq"><button type="button" data-cp="'+p.id+'" data-d="-1" aria-label="הפחתת כרטיס">−</button><span>'+x.n+'</span><button type="button" data-cp="'+p.id+'" data-d="1" aria-label="הוספת כרטיס">+</button></div></div>'});
     var bi=bnInfo(r);if(DON>0)h+='<div class="cdl bn"><div><b>תרומה</b><small>'+nis(DON)+'</small></div><div class="cdq"><button type="button" data-dx="1" aria-label="הסרת התרומה">✕</button></div></div>';h+=bi.rows+(bi.hint?'<p class="bnh">'+esc(bi.hint)+'</p>':'');d.querySelector('.cdb2').innerHTML=pkgCart(r)+(h||(pkg||DON>0?'':'<p class="cde">הסל ריק. בחרו אוצרות והם יופיעו כאן.</p>'));
     d.querySelector('.cdt2').innerHTML='<span>סה"כ '+(r.error?0:r.count)+' כרטיסים</span><b>'+nis(r.error?0:r.amount+DON)+'</b>';d.querySelector('.cdgo').disabled=!(it.length||pkg||DON>0)||!!r.error}
   function cartOpen(on){var d=$('cartdr'),o=$('cartov');if(!d)return;d.classList.toggle('on',on);o.classList.toggle('on',on);d.setAttribute('aria-hidden',on?'false':'true');document.documentElement.classList.toggle('cdlock',on);if(on){cartDraw();d.querySelector('.cdx').focus()}else{var f=$('cartfab');if(f)f.focus()}}
@@ -602,9 +602,11 @@ function buyView(){
     if(o.k!=null&&S.pkgs)pkg=S.pkgs.filter(function(k){return String(k.id)===String(o.k)})[0]||null;
     DON=Math.max(0,Math.min(50000,Math.floor(+o.d)||0))}catch(e){}}
   /* מגבלת כרטיסים למוצר (במוצר עצמו או בחבילה שנבחרה): לא מאפסים, עוצרים במקסימום ומסבירים */
-  function qMax(id){var p=(S.products||[]).filter(function(q){return String(q.id)===String(id)})[0];if(!p)return 0;var m1=+p.maxPer||0,pm=pkg?(+pkg.maxPer||+((pkg.cfg||{}).maxPer)||0):0;return m1&&pm?Math.min(m1,pm):(m1||pm)}
-  function capAll(){var msg='';Object.keys(qty).forEach(function(id){var m=qMax(id);if(m&&qty[id]>m){qty[id]=m;var i=$('q'+id);if(i)i.value=m;var d=$('dq');if(d&&d.dataset.pid===String(id))d.value=m;
-    var pm=pkg?(+pkg.maxPer||+((pkg.cfg||{}).maxPer)||0):0;msg=pm&&pm===m?'בחבילה זו אין אפשרות לבחור מוצר יותר מ־'+m+' פעמים. השארנו '+m+' כרטיסים במוצר הזה.':'אפשר לקנות עד '+m+' כרטיסים למוצר הזה.'}});return msg}
+  /* מגבלה של המוצר עצמו: עוצרים במקסימום ומסבירים. מגבלה של החבילה (למשל עד 3 לכל מוצר): מותר להוסיף, ומה שמעבר מחויב בנפרד, עם הסבר */
+  var pmWarn={};
+  function qMax(id){var p=(S.products||[]).filter(function(q){return String(q.id)===String(id)})[0];return p?(+p.maxPer||0):0}
+  function capAll(){var msg='',pm=pkg?(+pkg.maxPer||+((pkg.cfg||{}).maxPer)||0):0;Object.keys(qty).forEach(function(id){var m=qMax(id);if(m&&qty[id]>m){qty[id]=m;var i=$('q'+id);if(i)i.value=m;var d=$('dq');if(d&&d.dataset.pid===String(id))d.value=m;msg='אפשר לקנות עד '+m+' כרטיסים למוצר הזה.'}
+    if(pm&&qty[id]>pm){if(!pmWarn[id]){pmWarn[id]=1;var p=(S.products||[]).filter(function(q){return String(q.id)===String(id)})[0];msg='בחבילה זו אפשר עד '+pm+' כרטיסים לכל מוצר. הכרטיס הנוסף יחויב בנפרד'+(p?' ('+nis(p.price)+' לכרטיס)':'')+' ולא נכלל בחבילה.'}}else delete pmWarn[id]});return msg}
   function mlNote(t){var o=$('mlnote');if(!o){o=document.createElement('div');o.id='mlnote';o.className='mlnote';o.setAttribute('role','alertdialog');o.setAttribute('aria-modal','true');o.innerHTML='<div class="mln-b"><p id="mlnt"></p><button type="button" class="go">הבנתי</button></div>';document.body.appendChild(o);
     o.addEventListener('click',function(e){if(e.target===o||e.target.closest('button')){o.hidden=true;if(o._f&&o._f.focus)o._f.focus()}});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!o.hidden)o.hidden=true})}
     o._f=document.activeElement;$('mlnt').textContent=t;o.hidden=false;o.querySelector('button').focus()}

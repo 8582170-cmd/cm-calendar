@@ -20,7 +20,8 @@ function price(products, pkg, items) {
     if (want.get(id) > MAXQ) return { error: 'qty', message: 'כמות הכרטיסים גדולה מדי' };
   }
   const pm = pkg ? (+pkg.maxPer || +((pkg.cfg || {}).maxPer) || 0) : 0; /* מגבלה לכל מוצר בחבילה הזאת */
-  for (const [id, n] of want) { const m1 = +((P.get(id).cfg || {}).maxPer) || 0, mx = m1 && pm ? Math.min(m1, pm) : (m1 || pm); if (mx && n > mx) return { error: 'max', message: 'אפשר לקנות עד ' + mx + ' כרטיסים למוצר "' + P.get(id).name + '"' + (pm && mx === pm ? ' בחבילה הזאת' : ''), p: id }; }
+  /* מגבלה של המוצר עצמו: לא ניתן לקנות יותר. מגבלה של החבילה: החבילה מכסה עד pm כרטיסים לכל מוצר, ומה שמעבר בתשלום רגיל */
+  for (const [id, n] of want) { const m1 = +((P.get(id).cfg || {}).maxPer) || 0; if (m1 && n > m1) return { error: 'max', message: 'אפשר לקנות עד ' + m1 + ' כרטיסים למוצר "' + P.get(id).name + '"' }; }
   const lines = new Map(); /* id → { n, pkg } */
   const add = (id, n, fromPkg) => { const L = lines.get(id) || { n: 0, pkg: 0 }; L.n += n; if (fromPkg) L.pkg += n; lines.set(id, L); };
   let extra = 0, left = null;
@@ -31,7 +32,7 @@ function price(products, pkg, items) {
     let q = Math.max(0, Math.floor(+pkg.qty || 0));
     const order = [...want].sort((a, b) => +P.get(b[0]).price - +P.get(a[0]).price);
     for (const [id, n] of order) {
-      const c = covers(pkg, id) ? Math.min(n, q) : 0;
+      const c = covers(pkg, id) ? Math.min(n, q, pm || Infinity) : 0;
       if (c) { add(id, c, true); q -= c; }
       if (n - c) { add(id, n - c, false); extra += (n - c) * +P.get(id).price; }
     }
@@ -46,7 +47,7 @@ function price(products, pkg, items) {
     let cr = Math.max(0, +pkg.credit || 0);
     const order = [...want].sort((a, b) => +P.get(b[0]).price - +P.get(a[0]).price);
     for (const [id, n] of order) {
-      const pr = +P.get(id).price, c = covers(pkg, id) && pr > 0 ? Math.min(n, Math.floor(cr / pr + 1e-9)) : (covers(pkg, id) && !pr ? n : 0);
+      const pr = +P.get(id).price, c0 = covers(pkg, id) && pr > 0 ? Math.min(n, Math.floor(cr / pr + 1e-9)) : (covers(pkg, id) && !pr ? n : 0), c = pm ? Math.min(c0, pm) : c0;
       if (c) { add(id, c, true); cr = r2(cr - c * pr); }
       if (n - c) { add(id, n - c, false); extra += (n - c) * pr; }
     }

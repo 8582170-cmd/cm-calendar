@@ -173,10 +173,10 @@ function replay(s, R, ans, saved, mode, PUB, callerPh) {
     if (k) {
       if (k.kind === 'free') { const left = ok && q.left && q.left.tickets != null ? q.left.tickets : +k.qty || 0, tot = +k.qty || 0; out.push(T('חבילה ' + k.name + ' בחרתם ' + (tot - left) + ' מתוך ' + tk(tot) + (left ? ' נותרו ' + tk(left) + ' לחלוקה' : ' ניצלתם את כל הכרטיסים בחבילה'))); }
       else if (k.kind === 'credit') { const left = ok && q.left && q.left.credit != null ? q.left.credit : +k.credit || 0, tot = +k.credit || 0; out.push(T('חבילה ' + k.name + ' ניצלתם ' + nis(Math.round((tot - left) * 100) / 100) + ' מתוך ' + nis(tot) + (left ? ' נותרו ' + nis(left) + ' לניצול' : ' ניצלתם את כל החבילה'))); }
-      else { out.push(T('חבילה ' + k.name)); (Array.isArray(k.comp) ? k.comp : []).forEach(c => { const p = byId(c.p); if (p && +c.n > 0) out.push(T('בחבילה ' + tk(c.n) + ' למוצר ' + p.num + ' ' + p.name)); }); }
+      else { const pc = pkgCnt(k); out.push(T('חבילה ' + k.name + (pc && !(Array.isArray(k.comp) && k.comp.length) ? ' ' + tk(pc.per) + ' בכל אחד מ ' + pc.prods + ' המוצרים, סך הכל ' + tk(pc.tickets) : ''))); }
     }
     if (ok) q.lines.forEach(L => { const p = byId(L.p); if (!p) return; const paid = L.n - L.pkg - (L.bonus || 0), amt = Math.round(paid * +p.price * 100) / 100;
-      out.push(T(tk(L.n) + ' למוצר ' + p.num + ' ' + p.name + (k && L.pkg ? ' מהם ' + L.pkg + ' מהחבילה' : '') + (paid && +p.price ? (k ? ' ' + paid + ' בתשלום רגיל ' : ' ') + 'בסכום ' + nis(amt) : ''))); });
+      out.push(T('מוצר ' + p.num + ' ' + p.name + ' ' + tk(L.n) + (k && L.pkg && paid ? ' מהם ' + L.pkg + ' מהחבילה' : (k && L.pkg ? ' מהחבילה' : '')) + (paid && +p.price ? (k ? ' ו ' + paid + ' בתשלום נפרד ' : ' ') + 'בסכום ' + nis(amt) : ''))); });
     else st.cart.forEach(x => { const p = byId(x.p); if (p) out.push(T(tk(x.n) + ' למוצר ' + p.num + ' ' + p.name)); });
     if (st.don > 0) out.push(T('תרומה בסך ' + nis(st.don)));
     if (!out.length) out.push(T('הסל ריק'));
@@ -184,6 +184,15 @@ function replay(s, R, ans, saved, mode, PUB, callerPh) {
     else if (k && !st.cart.length) out.push(T('עדיין לא נבחרו כרטיסים'));
     return out; };
   st.hear = hear;
+  /* כמה כרטיסים חבילה קבועה נותנת ("כל הקטלוג"): לכל מוצר, כמה מוצרים, סך הכל */
+  const pkgCnt = k => { const q = C.price(s.products, k, []); if (q.error) return null; const L = (q.lines || []).filter(x => x.pkg); return L.length ? { per: L[0].pkg, prods: L.length, tickets: L.reduce((a, x) => a + x.pkg, 0) } : null; };
+  const pmOf = k => k && k.kind !== 'fixed' ? (+k.maxPer || +((k.cfg || {}).maxPer) || 0) : 0;
+  const bonusOfPkg = k => { const B = k && (k.cfg || {}).bonus; return B && typeof B === 'object' && Array.isArray(B.items) && B.items.length ? B : null; };
+  st.bonusOfPkg = bonusOfPkg;
+  const goSum = () => { const B = bonusOfPkg(st.pkg); if (B && B.mode === 'choose' && !st.bonus) { st.msg.push(T('לפני התשלום בחרו את מתנת הבונוס')); st.bonusNext = 'sum'; st.phase = 'bonus'; } else st.phase = 'sum'; };
+  /* שמיעת הסל בחלקים: עד 10 שורות בכל פעם, "להמשך הקישו 1" */
+  const hearStart = () => { const L = hear(); if (L.length <= 12) { st.msg.push(...L); return; } st.hq = L; st.hi = 0; st.hb = st.phase; st.phase = 'hearp'; hearChunk(); };
+  const hearChunk = () => { const L = st.hq || [], n = st.hi === 0 ? 11 : 10; st.msg.push(...L.slice(st.hi, st.hi + n)); st.hi += n; if (st.hi >= L.length) { st.phase = st.hb || 'more'; st.hq = null; } };
   const listChunk = () => {
     const n = Math.max(3, Math.min(30, +(((s.cfg || {}).ivr || {}).listChunk) || 10)), from = st.allAt || 0;
     prods.slice(from, from + n).forEach(p => st.msg.push(...prodSay(s, p)));
@@ -193,7 +202,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh) {
   if (repAsk('start')) st.phase = 'repA'; else goHome();
   st.first = st.msg; /* הודעות של הכניסה הישירה (למשל ההסבר לפני הדפדוף), מושמעות אחרי הפתיחה */
   /* אפס = שלב אחורה (סולמית לבד ושקט נשלחים מימות כאותו ערך, ולכן לא משמשים לחזרה). כוכבית = יציאה לשלוחה הראשית של הקו */
-  const BACK = { pkg: 'menu', prod: () => st.prodFrom || 'menu', prodok: 'prod', qty: () => st.fromBrw ? 'brw' : 'prodok', qtyok: 'qty', after: 'brw', more: 'menu', edit: 'more', editq: 'edit', editok: 'editq', sum: 'more', payhow: 'sum', allp: 'menu', don: 'menu', donok: 'don', repinfo: 'sum', repArea: 'repinfo', repList: 'repinfo', cashph: 'repinfo' };
+  const BACK = { hearp: () => st.hb || 'more', bonus: 'pkg', pkg: 'menu', prod: () => st.prodFrom || 'menu', prodok: 'prod', qty: () => st.fromBrw ? 'brw' : 'prodok', qtyok: 'qty', after: 'brw', more: 'menu', edit: 'more', editq: 'edit', editok: 'editq', sum: 'more', payhow: 'sum', allp: 'menu', don: 'menu', donok: 'don', repinfo: 'sum', repArea: 'repinfo', repList: 'repinfo', cashph: 'repinfo' };
   for (const v0 of ans) {
     const raw = String(v0 == null ? '' : v0).trim(), v = raw.replace(/\D/g, ''), empty = !v && !raw.includes('*'); st.msg = [];
     if (st.phase !== 'repA' && st.phase !== 'repB' && st.phase !== 'bye') {
@@ -211,7 +220,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh) {
     }
     if (st.phase === 'saved') {
       if (v === '1') st.phase = 'more';
-      else if (v === '2') st.msg.push(...hear());
+      else if (v === '2') hearStart();
       else if (v === '3') { st.cart = []; st.pkg = null; st.hadSaved = false; st.phase = 'menu'; st.msg.push(T('הסל רוקן')); }
       else st.msg.push(T('בחירה לא תקינה'));
       continue;
@@ -233,8 +242,8 @@ function replay(s, R, ans, saved, mode, PUB, callerPh) {
     if (st.phase === 'after') {
       if (v === '1') { st.bi++; if (st.bi >= prods.length) { st.msg.push(M(s, 'brwEnd')); st.phase = 'menu'; } else st.phase = 'brw'; }
       else if (v === '2') { st.bi = 0; st.phase = 'brw'; }
-      else if (v === '3') { const q = quote(); if (q.error) st.msg.push(T(q.message || 'לא נבחרו כרטיסים')); else st.phase = 'sum'; }
-      else if (v === '4' && c.hearCart && (st.cart.length || st.pkg)) st.msg.push(...hear());
+      else if (v === '3') { const q = quote(); if (q.error) st.msg.push(T(q.message || 'לא נבחרו כרטיסים')); else goSum(); }
+      else if (v === '4' && c.hearCart && (st.cart.length || st.pkg)) hearStart();
       else st.msg.push(T('בחירה לא תקינה'));
       continue;
     }
@@ -244,7 +253,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh) {
       st.donPend = n; st.msg.push(M(s, 'donSaid'), 'n-' + n, T('שקלים')); st.phase = 'donok'; continue;
     }
     if (st.phase === 'donok') {
-      if (v === '1') { st.don = st.donPend; const q = quote(); if (q.error) { st.msg.push(T(q.message || 'שגיאה')); st.phase = 'menu'; } else st.phase = 'sum'; }
+      if (v === '1') { st.don = st.donPend; const q = quote(); if (q.error) { st.msg.push(T(q.message || 'שגיאה')); st.phase = 'menu'; } else goSum(); }
       else if (v === '2') st.phase = 'don';
       else st.msg.push(T('בחירה לא תקינה'));
       continue;
@@ -260,7 +269,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh) {
         else if (r.a === 'goto') { st.goto = r.to; st.phase = 'goto'; }
       }
       else if (v === '9' && (st.cart.length || st.pkg || st.don)) st.phase = 'more';
-      else if (v === '8' && c.hearCart && (st.cart.length || st.pkg)) st.msg.push(...hear());
+      else if (v === '8' && c.hearCart && (st.cart.length || st.pkg)) hearStart();
       else st.msg.push(T('בחירה לא תקינה'));
       continue;
     }
@@ -270,17 +279,26 @@ function replay(s, R, ans, saved, mode, PUB, callerPh) {
       else if (v === mk.prod) { st.prodFrom = 'menu'; st.fromBrw = false; st.phase = 'prod'; }
       else if (mk.all && v === mk.all) entry(browse);
       else if (v === '9' && (st.cart.length || st.pkg)) st.phase = 'more';
-      else if (v === '8' && c.hearCart && (st.cart.length || st.pkg)) st.msg.push(...hear());
+      else if (v === '8' && c.hearCart && (st.cart.length || st.pkg)) hearStart();
       else st.msg.push(T('בחירה לא תקינה'));
       continue;
+    }
+    if (st.phase === 'hearp') { if (v === '1') hearChunk(); else { st.phase = st.hb || 'more'; st.hq = null; } continue; }
+    if (st.phase === 'bonus') {
+      const B = bonusOfPkg(st.pkg), i = +v - 1;
+      if (!B || !(i >= 0 && i < B.items.length)) { st.msg.push(T('בחירה לא תקינה')); continue; }
+      st.bonus = B.items[i]; st.msg.push(T('בחרתם במתנה ' + st.bonus)); st.phase = st.bonusNext || 'more'; continue;
     }
     if (st.phase === 'pkg') {
       const i = pkgs.findIndex((k, j) => pkgKey(k, j) === v);
       if (i < 0) { st.msg.push(T('בחירה לא תקינה')); continue; }
-      st.pkg = pkgs[i]; st.cart = [];
-      if (st.pkg.kind === 'fixed') { st.msg.push(T('בחרתם ' + st.pkg.name + ' אפשר להוסיף כרטיסים נוספים בתשלום רגיל')); st.phase = 'more'; }
-      else if (browse === 'auto' || browse === 'menu') { st.msg.push(T('בחרתם ' + st.pkg.name + (st.pkg.kind === 'free' ? ' יש לכם ' + st.pkg.qty + ' כרטיסים לחלוקה' : ' יש לכם ' + nis(st.pkg.credit) + ' לניצול'))); startBrowse(browse, 0); }
-      else { st.msg.push(T('בחרתם ' + st.pkg.name + (st.pkg.kind === 'free' ? ' יש לכם ' + st.pkg.qty + ' כרטיסים לחלוקה' : ' יש לכם ' + nis(st.pkg.credit) + ' לניצול'))); st.phase = 'prod'; }
+      st.pkg = pkgs[i]; st.cart = []; st.bonus = '';
+      const k = st.pkg, nm = String(k.name || '').replace(/^חבילה\s+/, ''), pm = pmOf(k), B = bonusOfPkg(k);
+      st.msg.push(T('זכיתם ב' + nm + '!'));
+      if (k.kind === 'fixed') { const pc = pkgCnt(k); if (pc && !(Array.isArray(k.comp) && k.comp.length)) st.msg.push(T('בחבילה ' + pc.per + ' כרטיסים בכל אחד מ ' + pc.prods + ' המוצרים בקטלוג, סך הכל ' + pc.tickets + ' כרטיסים')); st.msg.push(T('אפשר להוסיף כרטיסים נוספים בתשלום רגיל')); st.phase = 'more'; }
+      else { st.msg.push(T(k.kind === 'free' ? 'יש לכם ' + k.qty + ' כרטיסים לבחירה' + (pm ? ' עד ' + pm + ' כרטיסים לכל מוצר' : '') : 'יש לכם ' + nis(k.credit) + ' לניצול')); if (browse === 'auto' || browse === 'menu') startBrowse(browse, 0); else st.phase = 'prod'; }
+      if (B && B.mode === 'auto') st.msg.push(T('וקיבלתם בונוס מתנה ' + B.items.join(' ו')));
+      else if (B) { st.bonusNext = st.phase; st.phase = 'bonus'; }
       continue;
     }
     if (st.phase === 'prod') {
@@ -298,6 +316,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh) {
       const n = +v, p = st.cur, have = qtyOf(p.id), mx = +((p.cfg || {}).maxPer) || 0;
       if (!(n > 0 && n <= 999)) { st.msg.push(T('כמות לא תקינה')); continue; }
       if (mx && have + n > mx) { st.msg.push(T('אפשר לקנות עד ' + mx + ' כרטיסים למוצר הזה')); continue; }
+      { const pm = pmOf(st.pkg); if (pm && have + n > pm) { const ex = have + n - Math.max(pm, have); st.msg.push(T('בחבילה אפשר עד ' + pm + ' כרטיסים לכל מוצר. ' + (ex === 1 ? 'כרטיס אחד יחויב בנפרד ולא ייכלל' : ex + ' כרטיסים יחויבו בנפרד ולא ייכללו') + ' בחבילה, ' + nis(ex * +p.price))); } }
       st.pend = n; st.msg.push(M(s, 'qtyChosen'), 'n-' + n, M(s, 'qtyUnit', { 'מוצר': p.num + ' ' + p.name })); st.phase = 'qtyok'; continue;
     }
     if (st.phase === 'qtyok') {
@@ -305,15 +324,17 @@ function replay(s, R, ans, saved, mode, PUB, callerPh) {
       if (v === '2') { st.phase = 'qty'; continue; }
       if (v !== '1') { st.msg.push(T('בחירה לא תקינה')); continue; }
       setQty(p.id, have + n); st.phase = st.fromBrw ? 'after' : 'more';
-      const q = quote(); st.msg.push(T('נוספו ' + n + ' כרטיסים למוצר ' + p.num));
-      if (q.left && q.left.tickets != null && st.pkg) st.msg.push(T(q.left.tickets ? 'נותרו לכם ' + q.left.tickets + ' כרטיסים לחלוקה' : 'ניצלתם את כל הכרטיסים בחבילה'));
+      const q = quote(); st.msg.push(T((n === 1 ? 'נוסף כרטיס אחד' : 'נוספו ' + n + ' כרטיסים') + ' למוצר ' + p.num));
+      if (q.left && q.left.tickets != null && st.pkg) { const tot = +st.pkg.qty || 0, used = tot - q.left.tickets, L = (q.lines || []).find(x => String(x.p) === String(p.id)), paid = L ? L.n - L.pkg - (L.bonus || 0) : 0;
+        st.msg.push(T('בחרתם ' + used + ' מתוך ' + tot + ' כרטיסים בחבילה' + (q.left.tickets ? ' נותרו ' + q.left.tickets : ' ניצלתם את כל הכרטיסים בחבילה')));
+        if (paid > 0) st.msg.push(T('למוצר הזה ' + (paid === 1 ? 'כרטיס אחד' : paid + ' כרטיסים') + ' בתשלום נפרד, ' + nis(paid * +p.price))); }
       if (q.left && q.left.credit != null && st.pkg) st.msg.push(T(q.left.credit ? 'נותרו לכם ' + nis(q.left.credit) + ' לניצול' : 'ניצלתם את כל החבילה'));
       continue;
     }
     if (st.phase === 'more') {
       if (v === '1') { st.prodFrom = 'more'; st.fromBrw = false; st.phase = 'prod'; }
-      else if (v === '2') { const q = quote(); if (q.error) st.msg.push(T(q.message || 'לא נבחרו כרטיסים')); else st.phase = 'sum'; }
-      else if (v === '3') st.msg.push(...hear());
+      else if (v === '2') { const q = quote(); if (q.error) st.msg.push(T(q.message || 'לא נבחרו כרטיסים')); else goSum(); }
+      else if (v === '3') hearStart();
       else if (v === '4' && cartOn) st.phase = 'store';
       else if (v === '5' && st.cart.length) st.phase = 'edit';
       else st.msg.push(T('בחירה לא תקינה'));
@@ -687,7 +708,7 @@ module.exports = async (req, res) => {
         const id = orderId, phn = st.cashPhone || ph;
         let o = (await db('auction_order?id=eq.' + id + '&select=id,amount,status&limit=1').catch(() => []))[0];
         if (!o) {
-          const r = await A().makeOrder(s, { pkg: st.pkg ? st.pkg.id : null, items: st.cart, don: st.don || 0, repId: st.rep ? st.rep.id : null, repSrc: 'code', phone: phn, name: '' }, 'phone', null, id);
+          const r = await A().makeOrder(s, { pkg: st.pkg ? st.pkg.id : null, items: st.cart, don: st.don || 0, bonus: st.bonus || '', repId: st.rep ? st.rep.id : null, repSrc: 'code', phone: phn, name: '' }, 'phone', null, id);
           if (r.error) return bye(pre.concat(T(r.message || 'לא הצלחנו לרשום את ההזמנה')));
           o = r.order; await dropCart(s, ph);
           await db('auction_order?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { cash: true, area: st.areaName(st.area || ''), note: 'ממתין לתשלום במזומן אצל נציג' } }) }).catch(() => {});
@@ -713,6 +734,8 @@ module.exports = async (req, res) => {
       case 'prod': return rd([M(s, 'prodAsk')], 5, 1);
       case 'prodok': return rd([M(s, 'prodConfirm')], 1, 1, '1.2');
       case 'qty': return rd([M(s, 'qtyAsk')], 3, 1);
+      case 'hearp': return rd([T('להמשך הפירוט הקישו 1, לחזרה הקישו 2')], 1, 1, '1.2');
+      case 'bonus': { const B = st.bonusOfPkg(st.pkg); return rd([T(B ? 'בחרו את מתנת הבונוס' : '')].concat(B ? B.items.map((x, i) => T('ל' + x + ' הקישו ' + (i + 1))) : []), 1, 1); }
       case 'qtyok': case 'editok': return rd([M(s, 'qtyConfirm')], 1, 1, '1.2');
       case 'more': { const ed = st.cart.length > 0; return rd([M(s, 'moreMenu')].concat(cartOn ? [M(s, 'moreSave')] : [], ed ? [M(s, 'moreEdit')] : []), 1, 1, '1.2.3' + (cartOn ? '.4' : '') + (ed ? '.5' : '')); }
       case 'sum': { const Q = st.quote, dn = st.don > 0 ? T('כולל תרומה בסך ' + nis(st.don)) : ''; return rd([Q.count > 0 || st.pkg ? M(s, 'sum', { 'כרטיסים': Q.count, 'חבילה': st.pkg ? ' בחבילת ' + st.pkg.name : '', 'סכום': nis(Q.amount) }) : T('תרומה בסך ' + nis(st.don) + ' ללא כרטיסים'), dn && (Q.count > 0 || st.pkg) ? dn : '', M(s, 'sumMenu')], 1, 1, '1.2.3'); }
@@ -723,7 +746,7 @@ module.exports = async (req, res) => {
         let o = (await db('auction_order?id=eq.' + id + '&select=id,amount,status,callback,items,pkg_id&limit=1').catch(() => []))[0];
         if (!o && q.CreditCard_CODE != null) return bye(T('ההזמנה לא נמצאה'));
         if (!o) {
-          const r = await A().makeOrder(s, { pkg: st.pkg ? st.pkg.id : null, items: st.cart, don: st.don || 0, repId: st.rep ? st.rep.id : null, repSrc: 'code', phone: ph, name: '' }, 'phone', null, id);
+          const r = await A().makeOrder(s, { pkg: st.pkg ? st.pkg.id : null, items: st.cart, don: st.don || 0, bonus: st.bonus || '', repId: st.rep ? st.rep.id : null, repSrc: 'code', phone: ph, name: '' }, 'phone', null, id);
           if (r.error) return bye(pre.concat(T(r.message || 'לא הצלחנו לרשום את ההזמנה')));
           o = r.order;
           await dropCart(s, ph); /* הסל עבר להזמנה */
