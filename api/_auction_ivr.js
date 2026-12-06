@@ -849,27 +849,47 @@ async function ordersFlow(s, ans, ph, out, bye) {
   return rd(pre.concat(say(L[i], i), [T((i + 1 < L.length ? 'להזמנה הבאה הקישו 1. ' : 'לסיום הקישו 1. ') + 'לשמיעה חוזרת הקישו 2. מההתחלה הקישו 3. ליציאה הקישו 9')]), 1, 1, '1.2.3.9');
 }
 
-/* mode=join: הרשמת נציג או מגייס בטלפון (רק אם המנהל איפשר בניהול) */
+/* mode=join: הרשמת נציג או מגייס בטלפון (רק אם המנהל איפשר בניהול): שם (בקול או בהקלדה, אפשר לדלג), קוד כניסה, יעד */
 async function joinFlow(s, ans, ph, out, bye) {
-  const iv = (s.cfg || {}).ivr || {}, rd = rdOf(out, ans), pn = A().phoneN(ph);
+  const iv = (s.cfg || {}).ivr || {}, pn = A().phoneN(ph), next = 'X' + (ans.length + 1);
   if (!iv.repJoin) return bye(T('ההרשמה בטלפון סגורה. לפרטים פנו למנהלי המכירה'));
   if (!pn) return bye(T('לא זוהה מספר הטלפון שלכם. נסו להתקשר ממספר מזוהה'));
   const ex = (await db('auction_rep?sale_id=eq.' + s.id + '&phone=eq.' + encodeURIComponent(pn) + '&select=id,code,pin,active&limit=1').catch(() => []))[0];
   if (ex) return bye(ex.active === false ? [T('המספר שלכם רשום כנציג אבל החשבון לא פעיל. פנו למנהלי המכירה')] : [T('אתם כבר רשומים כנציגים במכירה. קוד הנציג שלכם'), 'd-' + ex.code].concat(ex.pin ? [T('קוד הכניסה שלכם'), 'd-' + ex.pin] : []));
-  const v = ans.map(a => String(a || '').replace(/\D/g, ''));
-  if (!v.length) return rd([T('להרשמה כנציג או מגייס במכירה הקישו 1. ליציאה הקישו 9')], 1, 1, '1.9');
-  if (v[0] !== '1') return bye(T('להתראות'));
-  if (v.length === 1) return rd([T('בחרו קוד כניסה אישי בן 4 ספרות והקישו אותו')], 4, 4);
-  if (!/^\d{4}$/.test(v[1])) return bye(T('קוד הכניסה צריך להיות בן 4 ספרות. התקשרו שוב'));
-  if (v.length === 2) return rd([T('אם יש לכם יעד גיוס, הקישו אותו בשקלים וסולמית. בלי יעד הקישו אפס וסולמית')], 7, 1);
-  const goal = Math.max(0, Math.min(1e7, Math.floor(+v[2] || 0)));
+  /* שחזור השיחה מההקשות */
+  const st = { ph: 'start', name: '', how: '', pend: '', pin: '', msg: [] };
+  for (const a0 of ans) {
+    const raw = String(a0 == null ? '' : a0).trim(), v = raw.replace(/\D/g, ''); st.msg = [];
+    if (st.ph === 'start') { if (v === '1') st.ph = 'nm'; else st.ph = 'bye'; continue; }
+    if (st.ph === 'nm') { if (v === '1') { st.how = 'stt'; st.ph = 'nmIn'; } else if (v === '2') { st.how = 'kb'; st.ph = 'nmIn'; } else if (v === '3') st.ph = 'pin'; else st.msg.push(T('בחירה לא תקינה')); continue; }
+    if (st.ph === 'nmIn') {
+      if (st.how === 'stt' && /^Digits-/.test(raw)) { st.msg.push(T('לא הובן. נסו שוב')); continue; }
+      const t = cleanName(raw); if (t.length < 2 || !/[א-תA-Za-z]/.test(t)) { st.msg.push(T('השם לא התקבל. נסו שוב')); st.ph = 'nm'; continue; }
+      st.pend = t; st.ph = 'nmOk'; continue;
+    }
+    if (st.ph === 'nmOk') { if (v === '1') { st.name = st.pend; st.ph = 'pin'; } else if (v === '2') st.ph = 'nm'; else st.msg.push(T('בחירה לא תקינה')); continue; }
+    if (st.ph === 'pin') { if (/^\d{4}$/.test(v)) { st.pin = v; st.ph = 'goal'; } else st.msg.push(T('קוד הכניסה צריך להיות בן 4 ספרות')); continue; }
+    if (st.ph === 'goal') { st.goal = Math.max(0, Math.min(1e7, Math.floor(+v || 0))); st.ph = 'done'; continue; }
+  }
+  const pre = st.msg, rd = (parts, max, min, ok) => out('read=' + pre.concat(parts).filter(Boolean).join('.') + '=' + [next, 'no', max, min, 12, 'NO', 'no', 'no', '', ok ? ok + '.0' : '', '', '', '', '', 'no'].join(','));
+  const mk = (parts, p) => out('read=' + pre.concat(parts).filter(Boolean).join('.') + '=' + p.join(','));
+  switch (st.ph) {
+    case 'bye': return bye(T('להתראות'));
+    case 'start': return rd([T('להרשמה כנציג או מגייס במכירה הקישו 1. ליציאה הקישו 9')], 1, 1, '1.9');
+    case 'nm': return rd([T('נרשום את השם שלכם. לאמירת השם בקול הקישו 1. להקלדת השם באותיות במקשי הטלפון הקישו 2. לדילוג הקישו 3')], 1, 1, '1.2.3');
+    case 'nmIn': return st.how === 'stt' ? mk([T('נא לומר את שמכם המלא בקול ברור. לסיום הקישו סולמית')], [next, 'no', 'voice'])
+      : mk([T('נא להקיש את שמכם המלא באותיות במקשי הטלפון. בסיום בחרו באפשרות סיום ההקלדה')], [next, 'no', 40, 1, 30, 'HebrewKeyboard', 'no', 'no', '', '', '', '', '', '', 'no']);
+    case 'nmOk': return rd([T('השם שהתקבל ' + st.pend + '. לאישור הקישו 1. לרישום מחדש הקישו 2')], 1, 1, '1.2');
+    case 'pin': return rd([T('בחרו קוד כניסה אישי בן 4 ספרות והקישו אותו')], 4, 4);
+    case 'goal': return rd([T('אם יש לכם יעד גיוס, הקישו אותו בשקלים וסולמית. בלי יעד הקישו אפס וסולמית')], 7, 1);
+  }
   const R = (await db('auction_rep?sale_id=eq.' + s.id + '&select=code&limit=10000').catch(() => [])) || [];
   const code = String(Math.max(100, ...R.map(r => +r.code).filter(n => n > 0 && n < 1e7)) + 1);
-  const row = { sale_id: s.id, code, name: 'נציג טלפוני ' + pn.slice(-4), phone: pn, goal, pin: v[1], token: crypto.randomBytes(12).toString('hex'), active: true };
+  const row = { sale_id: s.id, code, name: st.name || 'נציג טלפוני ' + pn.slice(-4), phone: pn, goal: st.goal || 0, pin: st.pin, token: crypto.randomBytes(12).toString('hex'), active: true };
   const ok = await db('auction_rep', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) }).then(() => true).catch(e => { console.error('rep join', e.message); return false; });
   if (!ok) return bye(T('לא הצלחנו לרשום אתכם. נסו שוב מאוחר יותר'));
   REPS.delete(s.id);
-  return bye([T('נרשמתם בהצלחה כנציגים במכירה. קוד הנציג שלכם'), 'd-' + code, T('חזרה, קוד הנציג שלכם'), 'd-' + code, T('קוד הכניסה שלכם'), 'd-' + v[1], T('רכישות שייעשו עם קוד הנציג שלכם יירשמו על שמכם. בהצלחה')]);
+  return bye([T('נרשמתם בהצלחה כנציגים במכירה' + (st.name ? ' על שם ' + st.name : '') + '. קוד הנציג שלכם'), 'd-' + code, T('חזרה, קוד הנציג שלכם'), 'd-' + code, T('קוד הכניסה שלכם'), 'd-' + st.pin, T('רכישות שייעשו עם קוד הנציג שלכם יירשמו על שמכם. בהצלחה')]);
 }
 
 /* mode=repme: כניסת נציג: ההתקדמות שלי, קביעת יעד, מצב המכירה כולה */
