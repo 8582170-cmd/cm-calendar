@@ -132,7 +132,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
   /* מה עושה "שמיעת כל המוצרים" בתפריט: list = בקבוצות (כמו קודם), auto = דפדוף אוטומטי, menu = דפדוף עם תפריט אחרי כל מוצר, none = לא מוצג.
      mode (מהכתובת של השלוחה, &mode=) = כניסה ישירה לסוג מסוים: num / list / auto / menu */
   const ivc = (s.cfg || {}).ivr || {}, browse = ['auto', 'menu', 'none'].includes(ivc.browse) ? ivc.browse : 'list';
-  mode = ['num', 'list', 'auto', 'menu'].includes(mode) ? mode : '';
+  mode = ['num', 'list', 'auto', 'menu', 'don'].includes(mode) ? mode : '';
   /* מספרי המקשים בתפריט הראשי: בלי חבילות התפריט מתחיל ב-1 */
   const menuKeys = () => { const k = pkgs.length ? { pkg: '1', prod: '2', all: '3' } : { pkg: null, prod: '1', all: '2' }; if (browse === 'none') k.all = null; return k; };
   st.menuKeys = menuKeys;
@@ -143,11 +143,16 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
   };
   const entry = m => {
     if (m === 'num') { st.prodFrom = 'menu'; st.phase = 'prod'; }
+    else if (m === 'don') donStart();
     else if (m === 'auto' || m === 'menu') startBrowse(m, 0);
     else { st.msg.push(T('המוצרים במכירה')); st.allAt = 0; st.phase = 'allp'; listChunk(); }
   };
   const goHome = () => { if (st.hadSaved) { if (forced && !st.pkg) st.pkg = forced; st.phase = 'saved'; } else if (forced) selPkg(forced); else if (mode) entry(mode); else st.phase = 'menu'; };
-  const iv0 = (s.cfg || {}).ivr || {}, MENU = Array.isArray(iv0.menu) && iv0.menu.length ? iv0.menu : null, donOn = !!(MENU && MENU.some(r => r.a === 'don'));
+  const iv0 = (s.cfg || {}).ivr || {}, MENU = Array.isArray(iv0.menu) && iv0.menu.length ? iv0.menu : null, donOn = mode === 'don' || !!(MENU && MENU.some(r => r.a === 'don'));
+  /* סכומי תרומה קבועים מראש (כמו באתר), ואחריהם "סכום אחר" */
+  const DAM = String((((s.cfg || {}).cine) || {}).donAmts || '180,360,500,1000').split(/[,\s]+/).map(x => Math.floor(+x)).filter(x => x > 0).slice(0, 6);
+  const donStart = () => { st.don = 0; st.phase = DAM.length ? 'donpick' : 'don'; };
+  st.DAM = DAM;
   st.MENU = MENU; st.don = 0;
   /* תרומה ללא כרטיסים: נוספת לסכום ונרשמת בנפרד (באותו אופן כמו באתר) */
   const quote = () => { let q = C.price(s.products, st.pkg, st.cart); if (donOn && st.don > 0) { if (q.error === 'empty') q = { amount: 0, count: 0, lines: [], left: null, pkgPrice: 0, extra: 0, bonus: 0 }; if (!q.error) q = { ...q, amount: Math.round((q.amount + st.don) * 100) / 100, don: st.don }; } return q; };
@@ -218,7 +223,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
   if (repAsk('start')) st.phase = 'repA'; else goHome();
   st.first = st.msg; /* הודעות של הכניסה הישירה (למשל ההסבר לפני הדפדוף), מושמעות אחרי הפתיחה */
   /* אפס = שלב אחורה (סולמית לבד ושקט נשלחים מימות כאותו ערך, ולכן לא משמשים לחזרה). כוכבית = יציאה לשלוחה הראשית של הקו */
-  const BACK = { bonusAsk: 'pkg', hearp: () => st.hb || 'more', bonus: 'pkg', pkg: 'menu', prod: () => st.prodFrom || 'menu', prodok: 'prod', qty: () => st.fromBrw ? 'brw' : 'prodok', qtyok: 'qty', after: 'brw', more: 'menu', edit: 'more', editq: 'edit', editok: 'editq', sum: 'more', payhow: 'sum', allp: 'menu', don: 'menu', donok: 'don', repinfo: 'sum', repArea: 'repinfo', repList: 'repinfo', cashph: 'repinfo' };
+  const BACK = { donpick: 'menu', bonusAsk: 'pkg', hearp: () => st.hb || 'more', bonus: 'pkg', pkg: 'menu', prod: () => st.prodFrom || 'menu', prodok: 'prod', qty: () => st.fromBrw ? 'brw' : 'prodok', qtyok: 'qty', after: 'brw', more: 'menu', edit: 'more', editq: 'edit', editok: 'editq', sum: 'more', payhow: 'sum', allp: 'menu', don: () => st.DAM.length ? 'donpick' : 'menu', donok: 'don', repinfo: 'sum', repArea: 'repinfo', repList: 'repinfo', cashph: 'repinfo' };
   for (const v0 of ans) {
     const raw = String(v0 == null ? '' : v0).trim(), v = raw.replace(/\D/g, ''), empty = !v && !raw.includes('*'); st.msg = [];
     if (st.phase !== 'repA' && st.phase !== 'repB' && st.phase !== 'bye') {
@@ -263,6 +268,13 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
       else st.msg.push(T('בחירה לא תקינה'));
       continue;
     }
+    if (st.phase === 'donpick') {
+      const i = +v - 1;
+      if (i >= 0 && i < DAM.length) { st.donPend = DAM[i]; st.msg.push(M(s, 'donSaid'), 'n-' + DAM[i], T('שקלים')); st.phase = 'donok'; }
+      else if (+v === DAM.length + 1) st.phase = 'don';
+      else st.msg.push(T('בחירה לא תקינה'));
+      continue;
+    }
     if (st.phase === 'don') {
       const n = Math.floor(+v);
       if (!(n >= 1 && n <= 50000)) { st.msg.push(T('סכום לא תקין')); continue; }
@@ -280,7 +292,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
         if (r.a === 'pkg') { if (pkgs.length) st.phase = 'pkg'; else st.msg.push(M(s, 'noPkg')); }
         else if (r.a === 'prod') { st.prodFrom = 'menu'; st.fromBrw = false; st.phase = 'prod'; }
         else if (r.a === 'all') entry(browse);
-        else if (r.a === 'don') { st.don = 0; st.phase = 'don'; }
+        else if (r.a === 'don') donStart();
         else if (r.a === 'info') st.msg.push(...pkgInfo());
         else if (r.a === 'goto') { st.goto = r.to; st.phase = 'goto'; }
       }
@@ -730,6 +742,7 @@ module.exports = async (req, res) => {
       }
       case 'edit': return rd([M(s, 'editAsk')], 5, 1);
       case 'editq': return rd([M(s, 'editQty')], 3, 1);
+      case 'donpick': return rd([T('לתרומה ללא השתתפות בהגרלה')].concat(st.DAM.map((a, i) => T('בסך ' + a + ' שקלים הקישו ' + (i + 1))), [T('לסכום אחר הקישו ' + (st.DAM.length + 1))]), 1, 1, st.DAM.map((a, i) => i + 1).concat(st.DAM.length + 1).join('.'));
       case 'don': return rd([M(s, 'donAsk')], 5, 1);
       case 'donok': return rd([M(s, 'donConfirm')], 1, 1, '1.2');
       case 'goto': return out('id_list_message=' + pre.concat(M(s, 'toGo')).filter(Boolean).join('.') + '&go_to_folder=/' + st.goto);
