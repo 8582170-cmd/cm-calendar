@@ -132,7 +132,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
      mode (מהכתובת של השלוחה, &mode=) = כניסה ישירה לסוג מסוים: num / list / auto / menu */
   const ivc = (s.cfg || {}).ivr || {}, browse = ['auto', 'menu', 'none'].includes(ivc.browse) ? ivc.browse : 'list';
   if (mode === 'donate') mode = 'don';
-  mode = ['num', 'list', 'auto', 'menu', 'don', 'cart', 'pay'].includes(mode) ? mode : '';
+  mode = ['num', 'list', 'auto', 'menu', 'don', 'cart', 'pay', 'pkg'].includes(mode) ? mode : '';
   st.mode = mode;
   /* מספרי המקשים בתפריט הראשי: בלי חבילות התפריט מתחיל ב-1 */
   const menuKeys = () => { const k = pkgs.length ? { pkg: '1', prod: '2', all: '3' } : { pkg: null, prod: '1', all: '2' }; if (browse === 'none') k.all = null; return k; };
@@ -151,7 +151,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
   const goHome = () => {
     if (mode === 'pay') { if (st.hadSaved) { const H = hear(); st.msg.push(...(H.length > 6 ? [H[0], H[H.length - 1]] : H)); const q = quote(); if (q.error) { st.msg.push(T(q.message || 'הסל ריק')); st.phase = 'menu'; } else goSum(); } else { st.msg.push(T('אין לכם סל שמור לתשלום. אפשר לבחור עכשיו')); st.phase = 'menu'; } return; }
     if (mode === 'cart' && !st.hadSaved) { st.msg.push(T('אין לכם סל שמור. אפשר לבחור עכשיו')); st.phase = 'menu'; return; }
-    if (st.hadSaved) { if (forced && !st.pkg) st.pkg = forced; st.phase = 'saved'; } else if (forced) { selPkg(forced); st.pkgStart = true; } else if (mode && mode !== 'cart') entry(mode); else st.phase = 'menu'; };
+    if (st.hadSaved) { if (forced && !st.pkg) st.pkg = forced; st.phase = 'saved'; } else if (forced) { selPkg(forced); st.pkgStart = true; } else if ((pkOnly.length > 1 || mode === 'pkg') && pkgs.length) { st.phase = 'pkg'; st.pkgMenu = true; } else if (mode && mode !== 'cart') entry(mode); else st.phase = 'menu'; };
   const iv0 = (s.cfg || {}).ivr || {}, MENU = Array.isArray(iv0.menu) && iv0.menu.length ? iv0.menu : null, donOn = mode === 'don' || !!(MENU && MENU.some(r => r.a === 'don'));
   /* סכומי תרומה קבועים מראש (כמו באתר), ואחריהם "סכום אחר" */
   const DAM = String((((s.cfg || {}).cine) || {}).donAmts || '180,360,500,1000').split(/[,\s]+/).map(x => Math.floor(+x)).filter(x => x > 0).slice(0, 6);
@@ -228,7 +228,9 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
   st.first = st.msg; /* הודעות של הכניסה הישירה (למשל ההסבר לפני הדפדוף), מושמעות אחרי הפתיחה */
   /* אפס = שלב אחורה (סולמית לבד ושקט נשלחים מימות כאותו ערך, ולכן לא משמשים לחזרה). כוכבית = יציאה לשלוחה הראשית של הקו */
   const BACK = { donpick: 'menu', bonusAsk: 'pkg', hearp: () => st.hb || 'more', bonus: 'pkg', pkg: 'menu', prod: () => st.prodFrom || 'menu', prodok: 'prod', qty: () => st.fromBrw ? 'brw' : 'prodok', qtyok: 'qty', after: 'brw', more: 'menu', edit: 'more', editq: 'edit', editok: 'editq', sum: 'more', payhow: 'sum', allp: 'menu', don: () => st.DAM.length ? 'donpick' : 'menu', donok: 'don', repinfo: 'sum', repArea: 'repinfo', repList: 'repinfo', cashph: 'repinfo' };
+  st.pkgList = pkgs; st.ai = 0;
   for (const v0 of ans) {
+    st.ai++;
     const raw = String(v0 == null ? '' : v0).trim(), v = raw.replace(/\D/g, ''), empty = !v && !raw.includes('*'); st.msg = [];
     if (st.phase !== 'repA' && st.phase !== 'repB' && st.phase !== 'bye') {
       if (raw.includes('*')) { st.phase = 'exit'; break; } /* כוכבית: יציאה לשלוחה הראשית של הקו בימות */
@@ -326,7 +328,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
     if (st.phase === 'pkg') {
       const i = pkgs.findIndex((k, j) => pkgKey(k, j) === v);
       if (i < 0) { st.msg.push(T('בחירה לא תקינה')); continue; }
-      selPkg(pkgs[i]);
+      selPkg(pkgs[i]); if (st.pkgMenu && !st.pkgHinted) { st.pkgStart = true; st.pkgHinted = true; st.pkgAt = st.ai; }
       continue;
     }
     if (st.phase === 'prod') {
@@ -726,8 +728,9 @@ module.exports = async (req, res) => {
     const [RR, PB] = await Promise.all([repsP || reps(s), (s.cfg || {}).cashRep ? pubReps(s) : []]);
     const st = replay(s, RR, ans, saved, q.mode, PB, ph, q.pk), next = 'X' + (ans.length + 1);
     /* שלוחה של חבילה אחת (&pk=): מיד "זכיתם ב...", אחריו בקשת המוצר, ורק בסוף ההסבר על אפס וכוכבית (וההודעות) */
-    const pkgFirst = !ans.length && !!st.pkgStart;
-    const pre = ans.length ? st.msg : pkgFirst ? (st.first || []) : [M(s, 'welcome')].concat(noteParts(), [M(s, 'navHint')], st.first || []);
+    const pkgFirst = (!ans.length && !!st.pkgStart) || (!!st.pkgStart && st.pkgMenu && st.phase !== 'pkg' && ans.length === st.pkgAt);
+    const pkgMenuFirst = !ans.length && st.pkgMenu && st.phase === 'pkg'; /* שלוחת תפריט חבילות: מיד התפריט, בלי פתיחה */
+    const pre = ans.length ? st.msg : (pkgFirst || pkgMenuFirst) ? (st.first || []) : [M(s, 'welcome')].concat(noteParts(), [M(s, 'navHint')], st.first || []);
     const post = pkgFirst ? [M(s, 'navHint')].concat(noteParts()) : [];
     /* הפרמטרים של read בימות: שם, שימוש בערך קיים, מקסימום ספרות, מינימום, שניות המתנה, השמעת ההקשה, חסימת כוכבית (no = כוכבית מגיעה אלינו),
        חסימת אפס, החלפת תו, מקשים מותרים, מספר ניסיונות, קבלת הקשה ריקה (Ok = סולמית לבד או שקט מגיעים כערך ריק), הערך בריק, ... הערך ה-15: no = בלי בקשת אישור אחרי ההקשה */
@@ -772,7 +775,7 @@ module.exports = async (req, res) => {
         if (st.bm === 'auto') return rd(say, 1, 1, '1.2.3', Math.max(1, Math.min(8, +iv.browseWait || 2)));
         return rd(say.concat(M(s, 'brwMenu')), 1, 1, '1.2.3'); }
       case 'after': { const hc = c.hearCart && (st.cart.length > 0 || !!st.pkg); return rd([M(s, 'afterBrw')].concat(hc ? [M(s, 'afterHear')] : []), 1, 1, '1.2.3' + (hc ? '.4' : '')); }
-      case 'pkg': return rd(pkgs.map((k, i) => T('ל' + k.name + ' במחיר ' + nis(k.price) + ' הקישו ' + pkgKey(k, i))), 1, 1);
+      case 'pkg': return rd((st.pkgList || pkgs).map((k, i) => T('ל' + k.name + ' במחיר ' + nis(k.price) + ' הקישו ' + pkgKey(k, i))), 1, 1);
       case 'allp': return rd([M(s, 'listMore')], 1, 1, '1.2.3');
       case 'prod': return rd([st.leftSay()].concat(pkgFirst ? [T('לבחירת מוצר')] : [], M(s, 'prodAsk')), 5, 1);
       case 'prodok': return rd([M(s, 'prodConfirm')], 1, 1, '1.2');
