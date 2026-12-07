@@ -151,7 +151,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
   const goHome = () => {
     if (mode === 'pay') { if (st.hadSaved) { const H = hear(); st.msg.push(...(H.length > 6 ? [H[0], H[H.length - 1]] : H)); const q = quote(); if (q.error) { st.msg.push(T(q.message || 'הסל ריק')); st.phase = 'menu'; } else goSum(); } else { st.msg.push(T('אין לכם סל שמור לתשלום. אפשר לבחור עכשיו')); st.phase = 'menu'; } return; }
     if (mode === 'cart' && !st.hadSaved) { st.msg.push(T('אין לכם סל שמור. אפשר לבחור עכשיו')); st.phase = 'menu'; return; }
-    if (st.hadSaved) { if (forced && !st.pkg) st.pkg = forced; st.phase = 'saved'; } else if (forced) selPkg(forced); else if (mode && mode !== 'cart') entry(mode); else st.phase = 'menu'; };
+    if (st.hadSaved) { if (forced && !st.pkg) st.pkg = forced; st.phase = 'saved'; } else if (forced) { selPkg(forced); st.pkgStart = true; } else if (mode && mode !== 'cart') entry(mode); else st.phase = 'menu'; };
   const iv0 = (s.cfg || {}).ivr || {}, MENU = Array.isArray(iv0.menu) && iv0.menu.length ? iv0.menu : null, donOn = mode === 'don' || !!(MENU && MENU.some(r => r.a === 'don'));
   /* סכומי תרומה קבועים מראש (כמו באתר), ואחריהם "סכום אחר" */
   const DAM = String((((s.cfg || {}).cine) || {}).donAmts || '180,360,500,1000').split(/[,\s]+/).map(x => Math.floor(+x)).filter(x => x > 0).slice(0, 6);
@@ -725,11 +725,14 @@ module.exports = async (req, res) => {
     if (q.mode === 'repme') return await repMeFlow(s, ans, ph, out, bye);
     const [RR, PB] = await Promise.all([repsP || reps(s), (s.cfg || {}).cashRep ? pubReps(s) : []]);
     const st = replay(s, RR, ans, saved, q.mode, PB, ph, q.pk), next = 'X' + (ans.length + 1);
-    const pre = ans.length ? st.msg : [M(s, 'welcome')].concat(noteParts(), [M(s, 'navHint')], st.first || []);
+    /* שלוחה של חבילה אחת (&pk=): מיד "זכיתם ב...", אחריו בקשת המוצר, ורק בסוף ההסבר על אפס וכוכבית (וההודעות) */
+    const pkgFirst = !ans.length && !!st.pkgStart;
+    const pre = ans.length ? st.msg : pkgFirst ? (st.first || []) : [M(s, 'welcome')].concat(noteParts(), [M(s, 'navHint')], st.first || []);
+    const post = pkgFirst ? [M(s, 'navHint')].concat(noteParts()) : [];
     /* הפרמטרים של read בימות: שם, שימוש בערך קיים, מקסימום ספרות, מינימום, שניות המתנה, השמעת ההקשה, חסימת כוכבית (no = כוכבית מגיעה אלינו),
        חסימת אפס, החלפת תו, מקשים מותרים, מספר ניסיונות, קבלת הקשה ריקה (Ok = סולמית לבד או שקט מגיעים כערך ריק), הערך בריק, ... הערך ה-15: no = בלי בקשת אישור אחרי ההקשה */
     /* wait = דפדוף אוטומטי: רק שם מותרת הקשה ריקה (שקט עד סוף ההמתנה = המוצר הבא). בשאר המסכים שקט = "לא הוקשה בחירה" והשאלה חוזרת */
-    const rd = (parts, max, min, ok, wait) => out('read=' + pre.concat(parts).filter(Boolean).join('.') + '=' + [next, 'no', max, min, wait || 10, 'NO', 'no', 'no', '', ok ? ok + '.0.*' : '', '', wait ? 'Ok' : '', wait ? 'E' : '', '', 'no'].join(','));
+    const rd = (parts, max, min, ok, wait) => out('read=' + pre.concat(parts, post).filter(Boolean).join('.') + '=' + [next, 'no', max, min, wait || 10, 'NO', 'no', 'no', '', ok ? ok + '.0.*' : '', '', wait ? 'Ok' : '', wait ? 'E' : '', '', 'no'].join(','));
     const pkgs = s.pkgs.filter(A().pkgLive);
     /* חזרה מסליקת האשראי: ההזמנה של השיחה כבר קיימת (והסל כבר עבר אליה), אז הולכים ישר לטיפול בתשלום */
     switch (q.CreditCard_CODE != null ? 'pay' : st.phase) {
@@ -771,7 +774,7 @@ module.exports = async (req, res) => {
       case 'after': { const hc = c.hearCart && (st.cart.length > 0 || !!st.pkg); return rd([M(s, 'afterBrw')].concat(hc ? [M(s, 'afterHear')] : []), 1, 1, '1.2.3' + (hc ? '.4' : '')); }
       case 'pkg': return rd(pkgs.map((k, i) => T('ל' + k.name + ' במחיר ' + nis(k.price) + ' הקישו ' + pkgKey(k, i))), 1, 1);
       case 'allp': return rd([M(s, 'listMore')], 1, 1, '1.2.3');
-      case 'prod': return rd([st.leftSay(), M(s, 'prodAsk')], 5, 1);
+      case 'prod': return rd([st.leftSay()].concat(pkgFirst ? [T('לבחירת מוצר')] : [], M(s, 'prodAsk')), 5, 1);
       case 'prodok': return rd([M(s, 'prodConfirm')], 1, 1, '1.2');
       case 'qty': return rd([M(s, 'qtyAsk')], 3, 1);
       case 'hearp': return rd([T('להמשך הפירוט הקישו 1, לחזרה הקישו 2')], 1, 1, '1.2');
