@@ -699,7 +699,7 @@ module.exports = async (req, res) => {
   const bye = parts => out('id_list_message=' + [].concat(parts).filter(Boolean).join('.') + '&go_to_folder=hangup');
   try {
     const cfgP = require('./_lib').loadConfigCached().catch(() => ({})); /* במקביל לטעינת המכירה */
-    const s = await A().load(q.s), iv = s && (s.cfg || {}).ivr || {};
+    const s = await A().load(q.s, false, 60000), iv = s && (s.cfg || {}).ivr || {}; /* בטלפון: נתוני המכירה מתעדכנים עד דקה אחרי שינוי בניהול */
     if (!s || !iv.key || String(q.k || '') !== iv.key || iv.on === false) return q.hangup === 'yes' ? out('') : bye(T('השלוחה לא מוגדרת'));
     const call = String(q.ApiCallId || ''), ph = String(q.ApiPhone || '').replace(/\D/g, ''), cartOn = (s.cfg || {}).phoneCart !== false;
     const repsP = q.hangup === 'yes' || ['orders', 'join', 'repme'].includes(q.mode) ? null : reps(s).catch(() => new Map()); /* במקביל לסל */

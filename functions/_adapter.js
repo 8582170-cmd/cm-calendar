@@ -10,6 +10,8 @@ function setEnv(env) {
 export async function run(handler, context, extraQuery) {
   const { request, env } = context;
   setEnv(env);
+  /* עבודה ברקע אחרי שהתשובה כבר נשלחה (למשל מיילים אחרי תשלום), כדי שהמתקשר/הגולש לא יחכה לה */
+  if (typeof context.waitUntil === 'function') globalThis.__waitUntil = p => { try { context.waitUntil(p); } catch (e) {} };
   /* גישה לקבצים הסטטיים של האתר מתוך השרת, בלי לצאת לאינטרנט (למשל מפת האתר) */
   if (env && env.ASSETS) globalThis.__ASSETS = env.ASSETS;
   const url = new URL(request.url);

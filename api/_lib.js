@@ -125,14 +125,24 @@ async function db(path, opts = {}) {
   if (opts.meta !== undefined) { const { meta, ...rest } = opts; opts = rest; }
   const url = env('SUPABASE_URL').replace(/\/$/, ''), key = env('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !key) throw new Error('missing SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY');
-  const r = await fetch(url + '/rest/v1/' + path, {
-    ...opts,
-    /* מפתח מהסוג החדש (sb_secret_...) עובר רק בכותרת apikey; מפתח JWT ישן עובר גם כ-Bearer */
-    headers: { apikey: key, ...(key.startsWith('sb_') ? {} : { Authorization: 'Bearer ' + key }), 'Content-Type': 'application/json', Prefer: 'return=representation', ...(opts.headers || {}) }
-  });
-  const txt = await r.text();
-  if (!r.ok) throw new Error('db ' + r.status + ' ' + txt.slice(0, 300));
-  return txt ? JSON.parse(txt) : null;
+  /* מגבלת זמן לכל פנייה (שהמתקשר לא ייתקע בשקט), וניסיון חוזר אחד בקריאה בלבד (לא בכתיבה, כדי לא לכתוב פעמיים) כשהמסד עמוס או שהחיבור נפל */
+  const read = !opts.method || opts.method === 'GET', T = read ? 4500 : 12000;
+  for (let att = 0; ; att++) {
+    const ac = typeof AbortController === 'function' ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), T) : null;
+    let r, txt;
+    try {
+      r = await fetch(url + '/rest/v1/' + path, {
+        ...opts, ...(ac ? { signal: ac.signal } : {}),
+        /* מפתח מהסוג החדש (sb_secret_...) עובר רק בכותרת apikey; מפתח JWT ישן עובר גם כ-Bearer */
+        headers: { apikey: key, ...(key.startsWith('sb_') ? {} : { Authorization: 'Bearer ' + key }), 'Content-Type': 'application/json', Prefer: 'return=representation', ...(opts.headers || {}) }
+      });
+      txt = await r.text();
+    } catch (e) { if (tm) clearTimeout(tm); if (read && att < 1) { await new Promise(z => setTimeout(z, 250)); continue; } throw new Error('db network ' + (e.name === 'AbortError' ? 'timeout' : e.message)); }
+    if (tm) clearTimeout(tm);
+    if (!r.ok && read && att < 1 && (r.status >= 500 || r.status === 429)) { await new Promise(z => setTimeout(z, 300)); continue; }
+    if (!r.ok) throw new Error('db ' + r.status + ' ' + txt.slice(0, 300));
+    return txt ? JSON.parse(txt) : null;
+  }
 }
 
 /* גוף הבקשה בכל צורה: JSON (גם בלי Content-Type), טופס, או פרמטרים בכתובת */

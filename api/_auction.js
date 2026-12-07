@@ -61,9 +61,17 @@ const PUBC = new Map(); /* תשובת "sale" הציבורית לפי כתובת,
 /* בונוס כרטיסים: על כל 'per' כרטיסים מאותו מחיר, 'add' במתנה (assets/auction-price.js) */
 const tiersOf = s => String(s || '').split(/[\n,;]+/).map(l => l.split('=').map(x => Math.floor(+x.trim()))).filter(t => t.length === 2 && t[0] >= 2 && t[0] <= 999 && t[1] >= 1 && t[1] <= 99).sort((x, y) => x[0] - y[0]).slice(0, 8);
 const tbOf = c => { const t = c && c.tb; if (!t || !t.on) return null; const tiers = tiersOf(t.tiers); if (!tiers.length && !(+t.per >= 2)) return null; return { per: Math.min(99, Math.floor(+t.per) || 0), add: Math.max(1, Math.min(20, Math.floor(+t.add) || 1)), max: Math.max(0, Math.min(999, Math.floor(+t.max) || 0)), tiers }; };
-async function load(slug, fresh) {
+const LOADING = new Map();
+async function load(slug, fresh, ttl) {
   slug = String(slug || '').toLowerCase(); if (!SLUG.test(slug)) return null;
-  const c = CACHE.get(slug); if (!fresh && c && Date.now() - c.at < 20000) return c.v;
+  const c = CACHE.get(slug); if (!fresh && c && Date.now() - c.at < (ttl || 20000)) return c.v;
+  /* כמה בקשות באותו רגע שצריכות את אותה מכירה: פנייה אחת למסד, וכולן מחכות לה */
+  if (!fresh && LOADING.has(slug)) return LOADING.get(slug);
+  const p = load0(slug, fresh); LOADING.set(slug, p);
+  /* אם המסד לא עונה: ממשיכים עם הנתונים האחרונים שבזיכרון, במקום להפיל את השיחה או הדף */
+  try { return await p; } catch (e) { if (c) { console.error('load stale', slug, e.message); return c.v; } throw e; } finally { LOADING.delete(slug); }
+}
+async function load0(slug, fresh) {
   /* שאילתה אחת במקום שלוש בשני שלבים: המסד רחוק, וכל סבב הלוך-חזור עולה זמן */
   let s = null, P = null, K = null;
   try {
@@ -177,7 +185,9 @@ async function markPaid(id, extra) {
     for (let i = 0; i < T.length; i += 500) await db('auction_ticket', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(T.slice(i, i + 500)) });
   }
   /* ממתינים לשליחת המיילים (עד 6 שניות): בקוד שרץ ב-Cloudflare, פעולה שלא ממתינים לה נקטעת ברגע שהתשובה חוזרת, ולכן המייל לא נשלח */
-  await Promise.race([Promise.allSettled([mailBuyer(o).catch(e => console.error('auction mail', e.message)), notifyPaid(o).catch(e => console.error('auction notify', e.message))]), new Promise(r => setTimeout(r, 6000))]);
+  const mails = Promise.allSettled([mailBuyer(o).catch(e => console.error('auction mail', e.message)), notifyPaid(o).catch(e => console.error('auction notify', e.message))]);
+  /* ב-Cloudflare המיילים נשלחים ברקע, והתשובה (גם למתקשר בטלפון) לא מחכה להם. במקום אחר: עד 6 שניות */
+  if (globalThis.__waitUntil) globalThis.__waitUntil(mails); else await Promise.race([mails, new Promise(r => setTimeout(r, 6000))]);
   return { ok: true, order: o };
 }
 /* עדכון מנדרים פלוס (מנותב מ-nedarim-callback.js כש-Param1 מתחיל ב-au) */
