@@ -23,7 +23,7 @@ if (!S || !K) { console.log('חסר --s או --k. דוגמה: node ivr-load-test
 /* המסלול: [הקשה, מה מצפים לראות בתשובה] */
 const STEPS = [[null, 'read='], [PROD, 'read='], ['1', 'read='], ['2', 'read='], ['1', 'read='], ['3', 'read=']];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const lat = [], errs = {}, perStep = STEPS.map(() => []);
+const lat = [], srv = [], errs = {}, perStep = STEPS.map(() => []);
 let okCalls = 0, badCalls = 0, active = 0, maxActive = 0;
 const err = k => { errs[k] = (errs[k] || 0) + 1; };
 
@@ -37,7 +37,7 @@ async function call(n) {
       const u = new URL(URL0); u.searchParams.set('s', S); u.searchParams.set('k', K); u.searchParams.set('mode', 'num'); u.searchParams.set('ApiCallId', id);
       ans.forEach((a, j) => u.searchParams.set('X' + (j + 1), a));
       const t = performance.now(); let txt = '', st = 0;
-      try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); st = r.status; txt = await r.text(); }
+      try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); st = r.status; txt = await r.text(); const sv = /app;dur=(\d+)/.exec(r.headers.get('server-timing') || ''); if (sv) srv.push(+sv[1]); }
       catch (e) { err(e.name === 'TimeoutError' ? 'timeout 20s' : 'network: ' + e.message); badCalls++; return; }
       const ms = performance.now() - t; lat.push(ms); perStep[i].push(ms);
       if (st !== 200) { err('HTTP ' + st + (txt.includes('blocked') ? ' (חסימה)' : '')); badCalls++; return; }
@@ -57,6 +57,7 @@ console.log('\n\n===== תוצאות =====');
 console.log(`זמן כולל: ${Math.round((Date.now() - t0) / 1000)} שניות · שיא שיחות במקביל: ${maxActive}`);
 console.log(`שיחות שהושלמו: ${okCalls} מתוך ${CALLS} · נכשלו: ${badCalls}`);
 console.log(`בקשות: ${lat.length} · זמן תגובה: חציון ${pct(lat, 0.5)}ms · 95% עד ${pct(lat, 0.95)}ms · 99% עד ${pct(lat, 0.99)}ms · הכי איטי ${pct(lat, 1)}ms`);
+if (srv.length) console.log(`מתוך זה זמן העבודה של השרת עצמו: חציון ${pct(srv, 0.5)}ms · 95% עד ${pct(srv, 0.95)}ms · 99% עד ${pct(srv, 0.99)}ms · הכי איטי ${pct(srv, 1)}ms (השאר: רשת והפעלת השרת)`);
 console.log('לפי שלב (חציון / 95%):', perStep.map((a, i) => `${i + 1}: ${pct(a, 0.5)}/${pct(a, 0.95)}ms`).join(' · '));
 if (Object.keys(errs).length) { console.log('שגיאות:'); for (const [k, v] of Object.entries(errs)) console.log(`  ${v} × ${k}`); }
 console.log(pct(lat, 0.95) < 1500 && !badCalls ? '\nנראה טוב: 95% מהתשובות מתחת לשנייה וחצי, בלי כישלונות.' : '\nכדאי לבדוק: יש כישלונות או תשובות איטיות. שלח לי את הפלט.');

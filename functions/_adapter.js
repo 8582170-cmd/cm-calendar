@@ -8,7 +8,7 @@ function setEnv(env) {
   for (const [k, v] of Object.entries(env || {})) if (typeof v === 'string') process.env[k] = v;
 }
 export async function run(handler, context, extraQuery) {
-  const { request, env } = context;
+  const { request, env } = context, t0 = Date.now();
   setEnv(env);
   /* עבודה ברקע אחרי שהתשובה כבר נשלחה (למשל מיילים אחרי תשלום), כדי שהמתקשר/הגולש לא יחכה לה */
   if (typeof context.waitUntil === 'function') globalThis.__waitUntil = p => { try { context.waitUntil(p); } catch (e) {} };
@@ -51,5 +51,7 @@ export async function run(handler, context, extraQuery) {
   const body2 = out.chunks.length === 1 ? out.chunks[0] : out.chunks.map(c => typeof c === 'string' ? c : new TextDecoder().decode(c)).join('');
   /* Cloudflare מחליף תשובות 502/504 בדף שגיאה משלו (ואז ההודעה האמיתית לא מגיעה לדפדפן): שולחים 500 עם אותו תוכן */
   const st = out.status === 502 || out.status === 504 ? 500 : out.status;
+  /* כמה זמן השרת עצמו עבד על הבקשה (כולל המתנה למסד), לבדיקות עומס: מפריד בין זמן השרת לזמן הרשת */
+  if (!out.headers.has('Server-Timing')) out.headers.set('Server-Timing', 'app;dur=' + (Date.now() - t0));
   return new Response(request.method === 'HEAD' ? null : body2, { status: st, headers: out.headers });
 }
