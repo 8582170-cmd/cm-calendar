@@ -730,8 +730,10 @@ module.exports = async (req, res) => {
     /* שלוחה של חבילה אחת (&pk=): מיד "זכיתם ב...", אחריו בקשת המוצר, ורק בסוף ההסבר על אפס וכוכבית (וההודעות) */
     const pkgFirst = (!ans.length && !!st.pkgStart) || (!!st.pkgStart && st.pkgMenu && st.phase !== 'pkg' && ans.length === st.pkgAt);
     const pkgMenuFirst = !ans.length && st.pkgMenu && st.phase === 'pkg'; /* שלוחת תפריט חבילות: מיד התפריט, בלי פתיחה */
-    const pre = ans.length ? st.msg : (pkgFirst || pkgMenuFirst) ? (st.first || []) : [M(s, 'welcome')].concat(noteParts(), [M(s, 'navHint')], st.first || []);
-    const post = pkgFirst ? [M(s, 'navHint')].concat(noteParts()) : [];
+    /* כלל: בכל שלוחה מיוחדת (mode= או pk=) אין הודעת פתיחה – המתקשר כבר שמע אותה בכניסה לקו. מתחילים ישר בעניין, וההסבר על אפס וכוכבית (וההודעות) בסוף */
+    const special = !!(String(q.mode || '').trim() || String(q.pk || '').trim());
+    const pre = ans.length ? st.msg : special ? (st.first || []) : [M(s, 'welcome')].concat(noteParts(), [M(s, 'navHint')], st.first || []);
+    const post = pkgFirst || (!ans.length && special && !pkgMenuFirst) ? [M(s, 'navHint')].concat(noteParts()) : [];
     /* הפרמטרים של read בימות: שם, שימוש בערך קיים, מקסימום ספרות, מינימום, שניות המתנה, השמעת ההקשה, חסימת כוכבית (no = כוכבית מגיעה אלינו),
        חסימת אפס, החלפת תו, מקשים מותרים, מספר ניסיונות, קבלת הקשה ריקה (Ok = סולמית לבד או שקט מגיעים כערך ריק), הערך בריק, ... הערך ה-15: no = בלי בקשת אישור אחרי ההקשה */
     /* wait = דפדוף אוטומטי: רק שם מותרת הקשה ריקה (שקט עד סוף ההמתנה = המוצר הבא). בשאר המסכים שקט = "לא הוקשה בחירה" והשאלה חוזרת */
