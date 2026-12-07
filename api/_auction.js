@@ -184,6 +184,8 @@ async function markPaid(id, extra) {
     (o.lines || []).forEach(L => { for (let i = 0; i < +L.n; i++) T.push({ sale_id: o.sale_id, serial: k++, product_id: +L.p, order_id: o.id, customer_id: o.customer_id, pkg: i < (+L.pkg || 0) }); });
     for (let i = 0; i < T.length; i += 500) await db('auction_ticket', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(T.slice(i, i + 500)) });
   }
+  /* מספר רכישה רץ למכירה (מתחיל ב-1220), רק להזמנות ששולמו. תקלה במספור לא מפילה את התשלום */
+  try { const no = await db('rpc/auction_order_no', { method: 'POST', body: JSON.stringify({ p_order: o.id }) }); o.no = +(Array.isArray(no) ? no[0] : no) || null; } catch (e) { console.error('order no', e.message); }
   /* ממתינים לשליחת המיילים (עד 6 שניות): בקוד שרץ ב-Cloudflare, פעולה שלא ממתינים לה נקטעת ברגע שהתשובה חוזרת, ולכן המייל לא נשלח */
   const mails = Promise.allSettled([mailBuyer(o).catch(e => console.error('auction mail', e.message)), notifyPaid(o).catch(e => console.error('auction notify', e.message))]);
   /* ב-Cloudflare המיילים נשלחים ברקע, והתשובה (גם למתקשר בטלפון) לא מחכה להם. במקום אחר: עד 6 שניות */
@@ -214,7 +216,7 @@ async function mailBuyer(o) {
   const { sendMail, frame, escH } = require('./_mail'), c = cfgOf(s), T = await ticketsOf(o, s);
   const rows = T.map(t => '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee"><b>' + t.num + '</b> · ' + escH(t.name) + '</td><td style="padding:6px 10px;border-bottom:1px solid #eee;direction:ltr;text-align:left">' + t.serials.join(', ') + '</td></tr>').join('');
   const th = ((c.txt || {}).thanks) || 'תודה על רכישת אוצרות, תזכו למצוות ולאוצרות מלאים כל טוב!', don = +o.don || 0, paidTk = T.length > 0;
-  const body = '<p><b>' + escH(th) + '</b></p><p>תודה רבה על ההשתתפות במכירה הסינית של ' + escH(c.title) + '.</p><p>סכום ששולם: <b>' + (+o.amount) + ' ₪</b>' + (don && paidTk ? ' (מתוכו תרומה ' + don + ' ₪)' : '') + ' · מספר הזמנה: ' + o.id.slice(2, 10) + '</p>'
+  const body = '<p><b>' + escH(th) + '</b></p><p>תודה רבה על ההשתתפות במכירה הסינית של ' + escH(c.title) + '.</p><p>סכום ששולם: <b>' + (+o.amount) + ' ₪</b>' + (don && paidTk ? ' (מתוכו תרומה ' + don + ' ₪)' : '') + ' · מספר רכישה: <b>' + (o.no || o.id.slice(2, 10)) + '</b></p>'
     + (paidTk ? '<p style="margin:14px 0 6px"><b>מספרי הכרטיסים שלכם:</b></p><table style="border-collapse:collapse;width:100%;font-size:15px">' + rows + '</table>' : '')
     + (don && !paidTk ? '<p>התקבלה תרומה בסך <b>' + don + ' ₪</b>, ללא השתתפות בהגרלה. יישר כוח!</p>' : '')
     + (paidTk && c.drawAt ? '<p style="margin-top:14px">ההגרלה: ' + escH(c.drawAt) + '. בהצלחה!</p>' : paidTk ? '<p style="margin-top:14px">בהצלחה בהגרלה!</p>' : '');
@@ -571,9 +573,9 @@ module.exports = async (req, res) => {
     }
     if (a === 'status') {
       const id = String(b.id || ''); if (!/^au[0-9a-f]{22}$/.test(id)) return json(res, 400, { error: 'id' });
-      const L = await db('auction_order?id=eq.' + id + '&select=id,sale_id,status,amount,don&limit=1'); const o = L && L[0]; if (!o) return json(res, 404, { error: 'no order' });
+      const L = await db('auction_order?id=eq.' + id + '&select=id,sale_id,status,amount,don,no&limit=1'); const o = L && L[0]; if (!o) return json(res, 404, { error: 'no order' });
       const S2 = await db('auction_sale?id=eq.' + o.sale_id + '&select=slug&limit=1'), s = S2 && S2[0] && await load(S2[0].slug);
-      return json(res, 200, { status: o.status, amount: +o.amount, don: +o.don || 0, tickets: o.status === 'paid' && s ? await ticketsOf(o, s) : [] });
+      return json(res, 200, { status: o.status, amount: +o.amount, don: +o.don || 0, no: o.status === 'paid' ? o.no || null : null, tickets: o.status === 'paid' && s ? await ticketsOf(o, s) : [] });
     }
     /* דף הפתיחה /auction (בלי כתובת מכירה) */
     if (a === 'home') { res.setHeader('Cache-Control', 'public, max-age=60'); const S = await site(); return json(res, 200, { canOpen: S.open, intro: S.intro, infoText: S.infoText }); }

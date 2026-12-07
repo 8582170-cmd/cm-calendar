@@ -792,7 +792,7 @@ module.exports = async (req, res) => {
         const payLater = st.phase === 'later' && q.CreditCard_CODE == null;
         /* ההזמנה נוצרת פעם אחת לכל שיחה (המזהה נגזר ממזהה השיחה, כך שבקשה חוזרת לא יוצרת כפילות) */
         const id = orderId;
-        let o = (await db('auction_order?id=eq.' + id + '&select=id,amount,status,callback,items,pkg_id&limit=1').catch(() => []))[0];
+        let o = (await db('auction_order?id=eq.' + id + '&select=id,amount,status,callback,items,pkg_id,no&limit=1').catch(() => []))[0];
         if (!o && q.CreditCard_CODE != null) return bye(T('ההזמנה לא נמצאה'));
         if (!o) {
           const r = await A().makeOrder(s, { pkg: st.pkg ? st.pkg.id : null, items: st.cart, don: st.don || 0, bonus: st.bonus || '', repId: st.rep ? st.rep.id : null, repSrc: 'code', phone: ph, name: '' }, 'phone', null, id);
@@ -801,9 +801,10 @@ module.exports = async (req, res) => {
           await dropCart(s, ph); /* הסל עבר להזמנה */
           A().notify(s, 'הזמנה חדשה בטלפון', '<p>מתקשר ' + ph + ' הזמין ' + (st.quote.count || '') + ' כרטיסים בסך ' + (+o.amount) + ' ₪.' + (iv.cc && iv.cc.on && !payLater ? ' מועבר לתשלום בטלפון.' : ' ההזמנה ממתינה לתשלום: צריך לחזור אליו ולסמן "שולם" אחרי הגבייה.') + '</p>').catch(() => {});
         }
+        const noSay = n => +n > 0 ? [T('מספר הרכישה שלכם'), 'n-' + (+n)] : [];
         const said = o2 => { const L = o2.serials || []; return !L.length ? [] : L.length === 1 ? [T('מספר הכרטיס שלכם'), 'n-' + L[0]] : [T('מספרי הכרטיסים שלכם מ'), 'n-' + L[0], T('עד'), 'n-' + L[L.length - 1]]; };
         const serials = async () => ((await db('auction_ticket?order_id=eq.' + o.id + '&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => x.serial);
-        if (o.status === 'paid') return bye(pre.concat(T('ההזמנה שולמה תודה רבה')).concat(said({ serials: await serials() })).concat(M(s, 'end')));
+        if (o.status === 'paid') return bye(pre.concat(T('ההזמנה שולמה תודה רבה')).concat(noSay(o.no), said({ serials: await serials() })).concat(M(s, 'end')));
         /* חזרה מסליקת האשראי של ימות: CreditCard_CODE */
         const cc = iv.cc || {};
         if (q.CreditCard_CODE != null && cc.on) {
@@ -813,8 +814,8 @@ module.exports = async (req, res) => {
             if (cartOn) { await saveCart(s, ph, call + ':f', null, { cart: o.items || [], pkg: o.pkg_id ? { id: o.pkg_id } : null }).catch(() => {}); return bye(M(s, 'payCancel')); }
             return bye(T('התשלום בוטל ההזמנה נשמרה ונציג המכירה יחזור אליכם')); }
           if (okL.includes(code.toLowerCase())) {
-            await A().markPaid(o.id, { txn: 'YM-' + (code + '-' + call).slice(0, 60), callback: rec });
-            return bye([M(s, 'paidOk')].concat(said({ serials: await serials() })).concat(M(s, 'end')));
+            const r = await A().markPaid(o.id, { txn: 'YM-' + (code + '-' + call).slice(0, 60), callback: rec }), no = (r && r.order && r.order.no) || o.no;
+            return bye([M(s, 'paidOk')].concat(noSay(no), said({ serials: await serials() })).concat(M(s, 'end')));
           }
           await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'failed', callback: rec }) }).catch(() => {});
           if (cartOn) { await saveCart(s, ph, call + ':f', null, { cart: o.items || [], pkg: o.pkg_id ? { id: o.pkg_id } : null }).catch(() => {}); return bye(M(s, 'payFail')); }
@@ -830,7 +831,8 @@ module.exports = async (req, res) => {
           const f = cc.type === 'nedarim_plus' ? { term: cc.terminal || P.mosad || '', pass: cc.password || '', reg: cc.register || '', user: cc.user || '' }
             : cc.type === 'kesherhk' ? { term: cc.terminal || K.userName || '', pass: cc.password || K.password || '', reg: cc.register || '', user: cc.user || '' }
             : { term: cc.terminal || '', pass: cc.password || '', reg: cc.register || '', user: cc.user || '' };
-          const v = [cc.type, sum, f.reg, '1', '1', '', f.user, f.term, f.pass, 'all', '', '', '', '', 'GoBack'].map(x => String(x).replace(/[,&=]/g, ''));
+          /* ערך 4: מקסימום תשלומים (12, המתקשר בוחר), ערך 6: עסקת תשלומים רגילה (לפי התיעוד של ימות, חובה כשמאפשרים תשלומים) */
+          const v = [cc.type, sum, f.reg, '12', '1', 'DebitPaymntsType', f.user, f.term, f.pass, 'all', '', '', '', '', 'GoBack'].map(x => String(x).replace(/[,&=]/g, ''));
           return out('id_list_message=' + pre.concat(M(s, 'toPay', { 'סכום': nis(o.amount) })).filter(Boolean).join('.') + '&credit_card=' + v.join(','));
         }
         /* מעבר לשלוחת סליקה של הארגון (אם הוגדרה). אחרת ההזמנה נשארת ממתינה, ומנהל המכירה משלים אותה */

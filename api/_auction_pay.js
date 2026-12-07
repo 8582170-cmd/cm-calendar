@@ -51,7 +51,7 @@ async function kesherLink(sale, order, desc, opt) {
   const acc = orgKesher(sale); if (!acc) throw new Error('kesher not set');
   const nm = String(order.name || '').trim().split(/\s+/);
   const req = { Total: String(order.amount), Name: clean(order.name, 60), FirstName: clean(nm[0], 40), LastName: clean(nm.slice(1).join(' '), 40), Tel: order.phone || '', Mail: order.email || '',
-    Comment: clean(desc, 120) + ' · ' + order.id.slice(2, 10), AddData: order.id, NumPayment: '1', MaxPayments: '1' };
+    Comment: clean(desc, 120) + ' · ' + order.id.slice(2, 10), AddData: order.id, NumPayment: '1', MaxPayments: '12' }; /* הלקוח בוחר בדף של קשר עד 12 תשלומים */
   if (acc.pageId) req.PaymentPageId = acc.pageId;
   const j = await kesher(acc, 'GetLinkToken', { request: req });
   const tok = j.Token || (j.Data && j.Data.Token);
