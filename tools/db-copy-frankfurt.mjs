@@ -33,7 +33,8 @@ async function req(p, path, opt = {}, tries = 3) {
     } catch (e) { if (i >= tries || /HTTP 4\d\d/.test(e.message)) throw e; await new Promise(s => setTimeout(s, 1500 * i)); }
   }
 }
-const rpc = async (p, fn, body = {}) => (await req(p, '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
+/* פונקציה שלא מחזירה כלום (void) עונה בתשובה ריקה (204), ולכן קוראים טקסט ולא json ישר */
+const rpc = async (p, fn, body = {}) => { const x = await (await req(p, '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).text(); return x ? JSON.parse(x) : null; };
 const log = (...a) => console.log(...a);
 const fail = []; const t0 = Date.now();
 
