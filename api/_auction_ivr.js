@@ -5,7 +5,7 @@
    כך שלא צריך לשמור מצב בין הבקשות, וכל תשובה מגיעה מהר (רק קריאה אחת למסד הנתונים, ששמורה במטמון). */
 'use strict';
 const crypto = require('node:crypto');
-const { db } = require('./_lib');
+const { db, shared } = require('./_lib');
 const A = () => require('./_auction'), C = require('./_auction_core');
 
 const tts = s => String(s || '').replace(/[.=&"<>,]/g, ' ').replace(/[״׳'`]/g, '').replace(/\s+/g, ' ').trim();
@@ -15,14 +15,13 @@ const nis = n => { n = Math.round(+n * 100) / 100; return (Number.isInteger(n) ?
 
 /* מטמון קצר של המגייסים, לבדיקת קוד נציג בלי לחכות */
 const REPS = new Map();
-async function reps(s) { const c = REPS.get(s.id); if (c && Date.now() - c.at < 60000) return c.v; const L = await db('auction_rep?sale_id=eq.' + s.id + '&active=is.true&select=id,code,name&limit=5000').catch(() => []); const v = new Map((L || []).map(r => [r.code, r])); REPS.set(s.id, { at: Date.now(), v }); return v; }
+async function reps(s) { const L = await shared('reps:' + s.id, 60000, () => db('auction_rep?sale_id=eq.' + s.id + '&active=is.true&select=id,code,name&limit=5000')); const c = REPS.get(s.id); if (c && c.L === L) return c.v; const v = new Map((L || []).map(r => [r.code, r])); REPS.set(s.id, { L, v }); return v; }
 
 /* הנציגים שהמנהל אישר לפרסם ללקוחות בטלפון (שם, עיר או אזור, כתובת, טלפון) */
 const PUBC = new Map();
 async function pubReps(s) {
-  const c = PUBC.get(s.id); if (c && Date.now() - c.at < 20000) return c.v;
-  const L = await db('auction_rep?sale_id=eq.' + s.id + '&active=is.true&pub=is.true&select=name,phone,city,addr&order=city.asc,name.asc&limit=300').catch(() => []);
-  const v = (L || []).filter(r => r.name || r.phone); PUBC.set(s.id, { at: Date.now(), v }); return v;
+  const L = await shared('pub:' + s.id, 60000, () => db('auction_rep?sale_id=eq.' + s.id + '&active=is.true&pub=is.true&select=name,phone,city,addr&order=city.asc,name.asc&limit=300')).catch(() => []);
+  return (L || []).filter(r => r.name || r.phone);
 }
 function prodSay(s, p, full, nameSaid) {
   const iv = (s.cfg || {}).ivr || {}, y = (p.cfg || {}).y, out = [];
@@ -699,7 +698,9 @@ module.exports = async (req, res) => {
   const bye = parts => out('id_list_message=' + [].concat(parts).filter(Boolean).join('.') + '&go_to_folder=hangup');
   try {
     const cfgP = require('./_lib').loadConfigCached().catch(() => ({})); /* במקביל לטעינת המכירה */
-    const s = await A().load(q.s, false, 60000), iv = s && (s.cfg || {}).ivr || {}; /* בטלפון: נתוני המכירה מתעדכנים עד דקה אחרי שינוי בניהול */
+    const slug = String(q.s || '').toLowerCase(), s = /^[a-z0-9-]{1,60}$/.test(slug) ? await shared('auc:' + slug, 60000, () => A().load(slug, true)) : null; /* בטלפון: נתוני המכירה מזיכרון משותף, מתעדכנים עד דקה אחרי שינוי בניהול */
+    if (s && s.products && s.products.tb === undefined) s.products.tb = A().tbOf(s.cfg); /* (לא נשמר ב-JSON) */
+    const iv = s && (s.cfg || {}).ivr || {}; /* בטלפון: נתוני המכירה מתעדכנים עד דקה אחרי שינוי בניהול */
     if (!s || !iv.key || String(q.k || '') !== iv.key || iv.on === false) return q.hangup === 'yes' ? out('') : bye(T('השלוחה לא מוגדרת'));
     const call = String(q.ApiCallId || ''), ph = String(q.ApiPhone || '').replace(/\D/g, ''), cartOn = (s.cfg || {}).phoneCart !== false;
     const repsP = q.hangup === 'yes' || ['orders', 'join', 'repme'].includes(q.mode) ? null : reps(s).catch(() => new Map()); /* במקביל לסל */

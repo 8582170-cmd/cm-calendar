@@ -37,7 +37,35 @@ async function loadConfig() {
 
 /* אותן הגדרות, עם זיכרון של דקה: לשלוחות הטלפון ולדפים הציבוריים, שכל בקשה בהם צריכה להיות מהירה */
 let CFGC = null;
-async function loadConfigCached() { if (CFGC && Date.now() - CFGC.at < 60000) return CFGC.v; const v = await loadConfig(); CFGC = { at: Date.now(), v }; return v; }
+async function loadConfigCached() { return shared('cfg', 60000, loadConfig); }
+
+/* זיכרון משותף לכל מופעי השרת באותו מרכז נתונים של Cloudflare, עם רענון ברקע.
+   מופע חדש לא צריך ללכת למסד הרחוק: הוא לוקח את הנתונים מהזיכרון המשותף תוך מילי־שניות.
+   כשהנתונים בני יותר מ-ttl, הבקשה מקבלת מיד את הגרסה הקיימת והעדכון מהמסד נעשה מאחורי הקלעים.
+   רק אם אין נתונים בכלל (או שהם בני יותר מ-15 דקות) מחכים למסד. במחשב/ורסל, בלי caches, זה פשוט זיכרון מקומי. */
+const SH = new Map(), SHL = new Map(), STALE_MAX = 15 * 60000;
+const shKey = k => 'https://shared-cache.myluach.internal/v1/' + encodeURIComponent(k);
+const shCache = () => (typeof caches !== 'undefined' && caches.default) ? caches.default : null;
+const bg = p => { if (globalThis.__waitUntil) globalThis.__waitUntil(p); };
+function shRefresh(key, fn) {
+  if (SHL.has(key)) return SHL.get(key);
+  const p = (async () => {
+    const v = await fn(), e = { at: Date.now(), v }; SH.set(key, e); if (SH.size > 300) SH.delete(SH.keys().next().value);
+    const C = shCache(); if (C) bg(C.put(shKey(key), new Response(JSON.stringify(e), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=900' } })).catch(() => {}));
+    return v;
+  })().finally(() => SHL.delete(key));
+  SHL.set(key, p); return p;
+}
+async function shared(key, ttl, fn) {
+  let e = SH.get(key); if (e && Date.now() - e.at < ttl) return e.v;
+  const C = shCache();
+  if (C) { try { const r = await C.match(shKey(key)); if (r) { const x = await r.json(); if (x && (!e || x.at > e.at)) { e = x; SH.set(key, x); } } } catch (err) {} }
+  if (e && Date.now() - e.at < ttl) return e.v;
+  if (e && Date.now() - e.at < STALE_MAX) { const p = shRefresh(key, fn).catch(err => console.error('shared refresh', key, err.message)); bg(p); return e.v; }
+  try { return await shRefresh(key, fn); } catch (err) { if (e) return e.v; throw err; }
+}
+/* אחרי שינוי בניהול: לשכוח מיד (במופע הזה ובמרכז הנתונים הזה; במקומות אחרים זה מתעדכן תוך דקה) */
+function sharedDrop(key) { SH.delete(key); const C = shCache(); if (C) bg(C.delete(shKey(key)).catch(() => {})); }
 
 /* הגדרה כללית מטבלת settings לפי מפתח (למשל 'voice', 'content'). אין: {} */
 async function loadSetting(key) {
@@ -216,4 +244,4 @@ function json(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
-module.exports = { loadConfigCached, reqMeta, cdUsable, loadSetting, saveSetting, bestPlan, planInfo, upsertProfile, getUser, PLAN_NAMES, PAID, LP, priceFor, loadConfig, publicPricing, checkCoupon, finalPrice, today, env, db, readBody, json };
+module.exports = { shared, sharedDrop, loadConfigCached, reqMeta, cdUsable, loadSetting, saveSetting, bestPlan, planInfo, upsertProfile, getUser, PLAN_NAMES, PAID, LP, priceFor, loadConfig, publicPricing, checkCoupon, finalPrice, today, env, db, readBody, json };
