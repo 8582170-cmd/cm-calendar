@@ -1,0 +1,20 @@
+# משימות תחזוקה של MyLuach (השרת עצמו בודק שבת וחג ולא עושה כלום בהם)
+name: ops
+on:
+  schedule:
+    # מניעת השהיה של מסד הנתונים: שני וחמישי (ושלישי/שישי כגיבוי, רק אם הפנייה הקודמת לא קרתה) ב-09:00 שעון ישראל בערך
+    - cron: '0 7 * * 1,2,4,5'
+    # בדיקת השימוש היומי ב-Cloudflare: כל שעה, ראשון עד שישי (מייל מעל 70%)
+    - cron: '17 * * * 0-5'
+  workflow_dispatch:
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: keep
+        if: github.event.schedule == '0 7 * * 1,2,4,5' || github.event_name == 'workflow_dispatch'
+        run: curl -fsS --max-time 60 'https://www.myluach.org/api/pricing?c=_ops&a=keep' || true
+      - name: usage
+        if: github.event.schedule == '17 * * * 0-5' || github.event_name == 'workflow_dispatch'
+        run: curl -fsS --max-time 60 'https://www.myluach.org/api/pricing?c=_ops&a=usage' || true

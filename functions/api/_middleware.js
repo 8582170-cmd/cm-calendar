@@ -3,6 +3,7 @@
    /api/admin לא נחסם כאן (יש לו הגבלת ניסיונות משלו), כדי שבעל האתר תמיד יוכל להיכנס ולפתוח חסימה. */
 import SEC from '../../api/_sec.js';
 const FREE = /^\/api\/(admin|nedarim-callback|yesh-callback|cron-reminders)(\/|$)/;
+const IVR = new Set(['_auctionivr', '_giveivr', '_ivr', '_ivrcb', '_ops']);
 const LIMIT = 240, WINDOW = 60e3, AUTO_MS = 3600e3;
 let cache = { at: 0, list: {} };
 const hits = new Map();
@@ -46,7 +47,10 @@ const page = until => new Response(JSON.stringify({ error: 'blocked', message: '
 export async function onRequest(context) {
   const { request, env, next, waitUntil } = context, path = new URL(request.url).pathname;
   const ip = request.headers.get('cf-connecting-ip') || '';
-  if (!ip || FREE.test(path) || (path === '/api/pricing' && new URL(request.url).searchParams.get('c') === '_unblock')) return next();
+  /* שלוחות הטלפון: כל השיחות מגיעות מכמה שרתים בודדים של ימות המשיח, ולכן אסור להגביל אותן לפי כתובת (200 שיחות במקביל = אלפי בקשות בדקה מאותה כתובת).
+     הן מוגנות במפתח השלוחה (k) שנבדק בקוד של כל שלוחה */
+  const cq = path === '/api/pricing' ? new URL(request.url).searchParams.get('c') : '';
+  if (!ip || FREE.test(path) || cq === '_unblock' || IVR.has(cq)) return next();
   const B = await list(env, waitUntil), b = B[ip];
   if (b && (!b.until || Date.now() < b.until)) return page(b.until);
   /* ספירת בקשות לכל כתובת (בזיכרון של השרת הזה) */
