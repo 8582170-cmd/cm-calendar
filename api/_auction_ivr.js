@@ -28,8 +28,8 @@ function prodSay(s, p, full, nameSaid, inc) {
   if (y && iv.path) out.push('f-/' + iv.path + '/' + y);
   else if (!nameSaid) out.push(T('מוצר ' + p.num + ' ' + p.name));
   /* inc: בחבילת בחירה חופשית שנשארו בה כרטיסים – גם "כלול בחבילה" וגם המחיר של כרטיס נוסף מעבר לחבילה */
-  if (full !== false && inc) out.push(T('הכרטיס כלול בחבילה'));
-  if (full !== false) out.push(T((inc ? 'מחיר כרטיס נוסף מעבר לחבילה ' : 'מחיר כרטיס ') + nis(p.price) + ((+p.draws || 1) > 1 ? ' ' + p.draws + ' הגרלות' : '')));
+  if (full !== false && inc > 0) out.push(T('הכרטיסים שתבחרו במוצר זה ייכללו בחבילה עד ' + (inc === 1 ? 'כרטיס אחד' : inc + ' כרטיסים')));
+  if (full !== false) out.push(T((inc > 0 ? 'מחיר כל כרטיס נוסף מעבר לחבילה ' : 'מחיר כרטיס ') + nis(p.price) + ((+p.draws || 1) > 1 ? ' ' + p.draws + ' הגרלות' : '')));
   return out;
 }
 /* הנוסחים שמושמעים בשיחה. מנהל המכירה יכול לשנות כל אחד בלשונית "שלוחה טלפונית" (cfg.ivrtxt). {מכירה} {סכום} {כרטיסים} {חבילה} מתמלאים */
@@ -215,7 +215,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
     else if (B) { st.bonusNext = st.phase; st.phase = 'bonusAsk'; }
   }
   /* בחבילה לבחירה חופשית: כמה כרטיסים נותרו לבחירה (מושמע בכל כניסה לבחירת מוצר ולתפריט) */
-  st.incOf = p => { const k = st.pkg; if (!k || k.kind !== 'free' || !p) return false; const q = quote(), left = !q.error && q.left && q.left.tickets != null ? q.left.tickets : (q.error === 'empty' ? +k.qty || 0 : 0); if (!(left > 0)) return false; const pm = pmOf(k), had = (st.cart.find(x => x.p === p.id) || {}).n || 0; return !pm || had < pm; };
+  st.incOf = p => { const k = st.pkg; if (!k || k.kind !== 'free' || !p) return 0; const q = quote(), left = !q.error && q.left && q.left.tickets != null ? q.left.tickets : (q.error === 'empty' ? +k.qty || 0 : 0); if (!(left > 0)) return 0; const pm = pmOf(k), had = (st.cart.find(x => x.p === p.id) || {}).n || 0; return Math.max(0, pm ? Math.min(left, pm - had) : left); }; /* כמה כרטיסים במוצר הזה עוד ייכללו בחבילה */
   st.leftSay = () => { const k = st.pkg; if (!k || k.kind !== 'free') return ''; const q = quote(), left = !q.error && q.left && q.left.tickets != null ? q.left.tickets : (q.error === 'empty' ? +k.qty || 0 : null); if (left == null) return ''; return T(left ? 'נותרו לכם ' + (left === 1 ? 'כרטיס אחד' : left + ' כרטיסים') + ' לבחירה בחבילה' + (pmOf(k) ? ' עד ' + pmOf(k) + ' כרטיסים לכל מוצר' : '') : 'ניצלתם את כל הכרטיסים בחבילה'); };
   const goSum = () => { const B = bonusOfPkg(st.pkg); if (B && B.mode === 'choose' && !st.bonus) { st.msg.push(T('לפני התשלום בחרו את מתנת הבונוס')); st.bonusNext = 'sum'; st.phase = 'bonus'; } else st.phase = 'sum'; };
   /* שמיעת הסל בחלקים: עד 10 שורות בכל פעם, "להמשך הקישו 1" */
