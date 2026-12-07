@@ -1,5 +1,5 @@
 /* משימות תחזוקה שמופעלות מבחוץ (GitHub Actions, .github/workflows/ops.yml):
-   a=keep  : פנייה קטנה למסד כדי ש-Supabase (בתוכנית החינמית) לא ישהה את הפרויקט אחרי שבוע בלי פעילות.
+   a=keep  : פנייה קטנה למסד (ולמסד השני אם הוגדרו SUPABASE_URL_2 ו-SUPABASE_SERVICE_ROLE_KEY_2) כדי ש-Supabase (בתוכנית החינמית) לא ישהה את הפרויקט אחרי שבוע בלי פעילות.
              רצה בימי שני וחמישי. בשבת ובחג לא עושה כלום, ובימי שלישי ושישי משלימה רק אם הפנייה הקודמת לא קרתה (למשל כי היה חג).
    a=usage : בדיקת כמות הבקשות היום ב-Cloudflare (המגבלה בתוכנית החינמית: 100,000 ביום). מעל 70% נשלח מייל לבעל האתר, פעם אחת ביום.
              צריך במשתני הסביבה של Cloudflare: CF_API_TOKEN (הרשאת Account Analytics: Read) ו-CF_ACCOUNT_ID. */
@@ -17,8 +17,11 @@ async function keep(req, res) {
   const main = dow === 1 || dow === 4;
   if (!main && Date.now() - last < 2.5 * 864e5) return json(res, 200, { skipped: 'recent', last: S.last });
   await db('auction_sale?select=id&limit=1').catch(() => null);
+  /* מסד שני (גיבוי/העתק), אם הוגדר: SUPABASE_URL_2 + SUPABASE_SERVICE_ROLE_KEY_2. גם הוא צריך פנייה כדי לא להיות מושהה */
+  const u2 = env('SUPABASE_URL_2').replace(/\/$/, ''), k2 = env('SUPABASE_SERVICE_ROLE_KEY_2'); let second = 'none';
+  if (u2 && k2) second = await fetch(u2 + '/rest/v1/settings?select=key&limit=1', { headers: { apikey: k2, ...(k2.startsWith('eyJ') ? { Authorization: 'Bearer ' + k2 } : {}) }, signal: AbortSignal.timeout(10000) }).then(r => r.ok ? 'ok' : 'HTTP ' + r.status).catch(e => 'error ' + e.message);
   await saveSetting('opsKeep', { last: new Date().toISOString() });
-  return json(res, 200, { ok: true });
+  return json(res, 200, { ok: true, second });
 }
 
 async function usage(req, res) {

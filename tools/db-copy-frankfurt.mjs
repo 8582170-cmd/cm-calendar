@@ -6,15 +6,21 @@
 
    הרצה (Node 18 ומעלה, בלי התקנות):
      node db-copy-frankfurt.mjs --old-key <מפתח service_role/secret של טוקיו> --new-key <מפתח service_role/secret של פרנקפורט>
+   גיבוי הפוך (רק אחרי המעבר לפרנקפורט): node db-copy-frankfurt.mjs --reverse --old-key <מפתח פרנקפורט> --new-key <מפתח טוקיו>
    המפתחות: בלוח הבקרה של Supabase, בכל פרויקט: Project Settings → API Keys (המפתח הסודי, לא ה-anon/publishable).
    אפשרויות: --old-url / --new-url (ברירת מחדל: הפרויקטים של MyLuach), --no-files (בלי קבצים), --check (רק בדיקה, בלי העתקה) */
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
 const has = n => process.argv.includes('--' + n);
-const OLD = { name: 'טוקיו', url: arg('old-url', 'https://dhawbefhdxqfmpovgnwn.supabase.co').replace(/\/$/, ''), key: arg('old-key', process.env.OLD_KEY || '') };
-const NEW = { name: 'פרנקפורט', url: arg('new-url', 'https://rvqpwtgpsmypvdhcmzct.supabase.co').replace(/\/$/, ''), key: arg('new-key', process.env.NEW_KEY || '') };
+/* --reverse: גיבוי בכיוון ההפוך (פרנקפורט → טוקיו), אחרי שהאתר יעבור לפרנקפורט. המסד החי חסום לכתיבה בתוך המסד עצמו (mig.role), כך שטעות בכיוון לא יכולה למחוק אותו */
+const TOKYO = 'https://dhawbefhdxqfmpovgnwn.supabase.co', FRA = 'https://rvqpwtgpsmypvdhcmzct.supabase.co', REV = has('reverse');
+const nm = u => u.includes('dhawbefhdxqfmpovgnwn') ? 'טוקיו' : u.includes('rvqpwtgpsmypvdhcmzct') ? 'פרנקפורט' : u;
+const OLD = { url: arg('old-url', REV ? FRA : TOKYO).replace(/\/$/, ''), key: arg('old-key', process.env.OLD_KEY || '') }; OLD.name = nm(OLD.url);
+const NEW = { url: arg('new-url', REV ? TOKYO : FRA).replace(/\/$/, ''), key: arg('new-key', process.env.NEW_KEY || '') }; NEW.name = nm(NEW.url);
+log0(`מעתיק מ${OLD.name} אל ${NEW.name}. ב${OLD.name} רק קוראים; ${NEW.name} נמחק ונכתב מחדש.`);
 if (!OLD.key || !NEW.key) { console.log('חסר --old-key או --new-key. ראה הוראות בראש הקובץ.'); process.exit(1); }
 if (OLD.url === NEW.url || OLD.key === NEW.key) { console.log('עצירה: הישן והחדש זהים. בדוק את הכתובות והמפתחות.'); process.exit(1); }
 
+function log0(s) { console.log(s); }
 const hdr = (p, extra = {}) => ({ apikey: p.key, ...(p.key.startsWith('eyJ') ? { Authorization: 'Bearer ' + p.key } : {}), ...extra });
 async function req(p, path, opt = {}, tries = 3) {
   for (let i = 1; ; i++) {
@@ -33,12 +39,13 @@ const fail = []; const t0 = Date.now();
 
 /* ---------- טבלאות ---------- */
 const T_OLD = await rpc(OLD, 'mig_tables'), T_NEW = await rpc(NEW, 'mig_tables');
-const missing = T_OLD.filter(t => !T_NEW.includes(t)); if (missing.length) { log('⚠ טבלאות שחסרות בפרנקפורט:', missing.join(', ')); fail.push('חסרות טבלאות: ' + missing.join(', ')); }
+const missing = T_OLD.filter(t => !T_NEW.includes(t)); if (missing.length) { log('⚠ טבלאות שחסרות ב' + NEW.name + ':', missing.join(', ')); fail.push('חסרות טבלאות: ' + missing.join(', ')); }
 const TABLES = T_OLD.filter(t => T_NEW.includes(t));
 
 if (!has('check')) {
-  log(`\n1) מנקה את פרנקפורט ומעתיק ${TABLES.length} טבלאות…`);
-  await rpc(NEW, 'mig_reset');
+  log(`\n1) מנקה את ${NEW.name} ומעתיק ${TABLES.length} טבלאות…`);
+  try { await rpc(NEW, 'mig_reset'); }
+  catch (e) { if (/BLOCKED/.test(e.message)) { log(`\n⛔ עצירה: ${NEW.name} מסומן כמסד החי, והוא חסום למחיקה. לא נגעתי בכלום.`); process.exit(1); } throw e; }
   for (const t of TABLES) {
     let off = 0, n = 0;
     for (;;) { const data = await rpc(OLD, 'mig_export', { tbl: t, off, lim: 200 }); if (!data.length) break; n += await rpc(NEW, 'mig_import', { tbl: t, data }); off += data.length; if (data.length < 200) break; }
@@ -71,7 +78,7 @@ let same = 0, diffRows = [];
 for (const t of TABLES) {
   const [a, b] = await Promise.all([rpc(OLD, 'mig_check', { tbl: t }), rpc(NEW, 'mig_check', { tbl: t })]);
   if (a.n === b.n && a.md5 === b.md5) same++;
-  else diffRows.push(`${t}: טוקיו ${a.n} שורות, פרנקפורט ${b.n}${a.n === b.n ? ' (תוכן שונה)' : ''}`);
+  else diffRows.push(`${t}: ${OLD.name} ${a.n} שורות, ${NEW.name} ${b.n}${a.n === b.n ? ' (תוכן שונה)' : ''}`);
 }
 log(`   זהות לגמרי: ${same}/${TABLES.length}`);
 if (diffRows.length) { log('   הבדלים (אם האתר קיבל הזמנות/כניסות בזמן ההעתקה – זה צפוי, הרץ שוב עם --check):'); diffRows.forEach(x => log('    • ' + x)); }
@@ -84,7 +91,7 @@ if (!has('no-files')) {
   }
 }
 log(`\n===== סיכום (${Math.round((Date.now() - t0) / 1000)} שניות) =====`);
-if (!fail.length && !diffRows.length) log('✔ ההעתקה הושלמה והכל זהה. האתר עדיין עובד מול טוקיו – לא שונה כלום.');
+if (!fail.length && !diffRows.length) log(`✔ ההעתקה הושלמה והכל זהה בין ${OLD.name} ל${NEW.name}.`);
 else { log('✘ יש מה לבדוק:'); fail.forEach(x => log('  • ' + x)); diffRows.length && log('  • ' + diffRows.length + ' טבלאות שונות (ראה למעלה)'); }
 log('שלח לי את כל הפלט.');
 
