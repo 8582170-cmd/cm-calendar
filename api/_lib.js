@@ -44,7 +44,8 @@ async function loadConfigCached() { return shared('cfg', 60000, loadConfig); }
    כשהנתונים בני יותר מ-ttl, הבקשה מקבלת מיד את הגרסה הקיימת והעדכון מהמסד נעשה מאחורי הקלעים.
    רק אם אין נתונים בכלל (או שהם בני יותר מ-15 דקות) מחכים למסד. במחשב/ורסל, בלי caches, זה פשוט זיכרון מקומי. */
 const SH = new Map(), SHL = new Map(), STALE_MAX = 15 * 60000;
-const shKey = k => 'https://shared-cache.myluach.internal/v1/' + encodeURIComponent(k);
+/* המפתח כולל את המסד (טוקיו / פרנקפורט), כדי שאתר בדיקה שעובד מול מסד אחר לא יקבל נתונים של האתר החי ולהפך */
+const shKey = k => 'https://shared-cache.myluach.internal/v1/' + ((env('SUPABASE_URL').match(/\/\/([^.]+)/) || [])[1] || 'db') + '/' + encodeURIComponent(k);
 const shCache = () => (typeof caches !== 'undefined' && caches.default) ? caches.default : null;
 const bg = p => { if (globalThis.__waitUntil) globalThis.__waitUntil(p); };
 function shRefresh(key, fn) {
