@@ -2,7 +2,7 @@
    נשמר באחסון של החשבון (bucket "calendars", בתיקייה של המשתמש): <uid>/greet/<id>.json ורשימה ב-<uid>/greet/index.json */
 (function(){
   'use strict';
-  var CFG = window.MYLUACH_CFG || { supabaseUrl: 'https://dhawbefhdxqfmpovgnwn.supabase.co', supabaseKey: 'sb_publishable_MfBSTwi7wc_qSHZwu4GMCw_nvckMkBR' };
+  var CFG = window.MYLUACH_CFG || { supabaseUrl: 'https://rvqpwtgpsmypvdhcmzct.supabase.co', supabaseKey: 'sb_publishable_HoLJ4lqawjFJeZeBaReOmg_mpoQ48jW' };
   var sbP = null;
   function loadScript(src){ return new Promise(function(ok, bad){ var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
   function client(){
