@@ -919,7 +919,7 @@ async function joinFlow(s, ans, ph, out, bye, call, off = 0) {
   /* שדות נוספים שהמנהל הגדיר: כותרת, סוג נתון (לפי סוגי ההקלדה של ימות), חובה */
   (Array.isArray(J.fields) ? J.fields : []).forEach(f => { if (f && f.label) steps.push({ k: 'x', f, lab: f.label, short: f.label, req: !!f.req, type: f.type === 'text' ? 'txt' : 'cf', ft: f.type }); });
   if (J.phone2 !== '') steps.push({ k: 'phone2', type: 'tel2' }); /* טלפון נוסף, למי שמתקשר משני מספרים (אפשר לדלג) */
-  steps.push({ k: 'pin', type: 'pin' }, { k: 'goal', type: 'goal' });
+  steps.push({ k: 'pin', type: 'pin' }); if (iv.repGoal !== false) steps.push({ k: 'goal', type: 'goal' }); /* שאלת היעד בהרשמה רק כשקביעת יעד מופעלת */
   const st = { at: -1, sub: '', mth: '', pend: '', d: {}, msg: [], bye: false };
   const go = () => { st.at++; const S = steps[st.at]; st.sub = S && S.type === 'txt' ? (how === 'both' ? 'how' : 'in') : 'in'; st.mth = how === 'both' ? '' : how; };
   for (const a0 of ans) {
@@ -1021,7 +1021,8 @@ async function repMeFlow(s, ans, ph, out, bye, off = 0, q = {}, call = '') {
   /* רישום רכישה במזומן מאותה שלוחה: רק לנציג שיש לו הרשאה (לפי הנציג, או לפי ברירת המחדל של המכירה) */
   const cashOk = (['off', 'pending', 'paid'].includes(r.perm) ? r.perm : c.repOrders) !== 'off';
   const catOn = !!((s.cfg || {}).ivr || {}).repCat;
-  const MENU = T('לשמיעת ההתקדמות שלכם הקישו 1, לקביעת יעד הקישו 2, למצב המכירה כולה הקישו 3, לדירוג המגייסים הקישו 4' + (cashOk ? ', לרישום רכישה של לקוח הקישו 5' : '') + (catOn ? ', לדיווח על חלוקת קטלוגים הקישו 6' : '') + ', ליציאה הקישו 9');
+  const goalOn = ((s.cfg || {}).ivr || {}).repGoal !== false; /* קביעת יעד בטלפון (אפשר לכבות בניהול) */
+  const MENU = T('לשמיעת ההתקדמות שלכם הקישו 1' + (goalOn ? ', לקביעת יעד הקישו 2' : '') + ', למצב המכירה כולה הקישו 3, לדירוג המגייסים הקישו 4' + (cashOk ? ', לרישום רכישה של לקוח הקישו 5' : '') + (catOn ? ', לדיווח על חלוקת קטלוגים הקישו 6' : '') + ', ליציאה הקישו 9');
   const catSay = n => n === 1 ? 'קטלוג אחד' : n + ' קטלוגים';
   let pre = [T('שלום' + (r.name && !/^נציג טלפוני/.test(r.name) ? ' ' + r.name : ''))], mode = 'menu';
   for (let i = 2; i < v.length; i++) {
@@ -1036,10 +1037,10 @@ async function repMeFlow(s, ans, ph, out, bye, off = 0, q = {}, call = '') {
       pre = [T('נרשמו ' + catSay(n) + ', סך הכל חילקתם ' + catSay(+r.catalogs || 0) + ', תודה')]; continue; }
     if (x === '6' && catOn) { mode = 'cat'; continue; }
     if (x === '5' && cashOk) return await repFlow(s, q, [ans[0], ans[1]].concat(ans.slice(i + 1)), call, ph, out, bye, off + i - 1); /* מעבר לרישום רכישות: הקוד וקוד הכניסה כבר הוקשו, ממשיכים מהתפריט שלו */
-    if (x === '1') pre = (await mine()).concat(catOn && +r.catalogs > 0 ? [T('וחילקתם ' + catSay(+r.catalogs))] : []); else if (x === '2') mode = 'goal'; else if (x === '3') pre = await sale(); else if (x === '4') pre = await board(); else if (x === '9') return bye(T('להתראות')); else pre = [T('בחירה לא תקינה')];
+    if (x === '1') pre = (await mine()).concat(catOn && +r.catalogs > 0 ? [T('וחילקתם ' + catSay(+r.catalogs))] : []); else if (x === '2' && goalOn) mode = 'goal'; else if (x === '3') pre = await sale(); else if (x === '4') pre = await board(); else if (x === '9') return bye(T('להתראות')); else pre = [T('בחירה לא תקינה')];
   }
   if (mode === 'goal') return rd([T('הקישו את היעד שלכם בשקלים וסולמית. לביטול היעד הקישו אפס וסולמית')], 7, 1);
   if (mode === 'cat') return rd([T('עד עכשיו דיווחתם על ' + catSay(+r.catalogs || 0)), T('כמה קטלוגים חילקתם עכשיו? הקישו את המספר וסולמית')], 6, 1);
-  return rd(pre.concat(MENU), 1, 1, '1.2.3.4' + (cashOk ? '.5' : '') + (catOn ? '.6' : '') + '.9');
+  return rd(pre.concat(MENU), 1, 1, '1' + (goalOn ? '.2' : '') + '.3.4' + (cashOk ? '.5' : '') + (catOn ? '.6' : '') + '.9');
 }
 module.exports.replay = replay; module.exports.MSG = MSG; module.exports.partsOf = partsOf;
