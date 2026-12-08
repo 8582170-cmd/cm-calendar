@@ -109,7 +109,7 @@ const wantList = l => Array.isArray(l) ? l.map(x => clean(x, 40)).filter(Boolean
 function cfgOf(s) {
   const c = s.cfg || {};
   return { title: c.title || s.name || '', sub: c.sub || '', drawAt: c.drawAt || '', drawTime: c.drawTime || '', winners: c.winners !== false, cd: { open: !(c.cd && c.cd.open === false), close: !(c.cd && c.cd.close === false), draw: !(c.cd && c.cd.draw === false) }, openAt: c.openAt || '', closeAt: c.closeAt || '', phoneLine: c.phoneLine || '', goal: +c.goal || 0,
-    repWeb: ['start', 'end', 'both', 'off'].includes(c.repWeb) ? c.repWeb : 'end', repPhone: ['start', 'pay', 'both', 'off'].includes(c.repPhone) ? c.repPhone : 'pay', repAfterWeb: !!c.repAfterWeb, repAfterPhone: !!c.repAfterPhone, /* לבקש קוד נציג גם אחרי התשלום (למי שלא הקיש לפני) */
+    repWeb: ['start', 'end', 'both', 'after', 'off'].includes(c.repWeb) ? c.repWeb : 'end', repPhone: ['start', 'pay', 'both', 'after', 'off'].includes(c.repPhone) ? c.repPhone : 'pay', repAfterWeb: !!c.repAfterWeb || c.repWeb === 'after', repAfterPhone: !!c.repAfterPhone || c.repPhone === 'after', /* לבקש קוד נציג גם אחרי התשלום (למי שלא הקיש לפני) */
     repSkip: c.repSkip !== false, priceMode: c.priceMode === 'one' ? 'one' : 'each',
     allowUnpaid: c.allowUnpaid === true, repOrders: ['pending', 'paid'].includes(c.repOrders) ? c.repOrders : 'off', cashRep: c.cashRep === true, hearCart: c.hearCart === true,
     winNames: ['first', 'full'].includes(c.winNames) ? c.winNames : '', winCity: c.winCity !== false, progress: { on: !!(c.progress && c.progress.on), amount: !(c.progress && c.progress.amount === false), reps: !(c.progress && c.progress.reps === false), groups: !(c.progress && c.progress.groups === false), products: !(c.progress && c.progress.products === false) },
@@ -162,7 +162,8 @@ async function makeOrder(s, b, channel, meta, id) {
   const R = b.repId ? { rep: { id: b.repId }, src: b.repSrc || 'line' } : await pickRep(s, b.link, b.rep);
   if (R.error) return R;
   const c = cfgOf(s);
-  if (channel === 'web' && !c.repSkip && !R.rep) return { error: 'rep', message: 'צריך להזין קוד נציג' };
+  /* קוד נציג חובה רק כשהוא נשאל לפני התשלום (לא כש"לא לשאול" או "רק אחרי התשלום") */
+  if (channel === 'web' && !c.repSkip && !R.rep && ['start', 'end', 'both'].includes(c.repWeb)) return { error: 'rep', message: 'צריך להזין קוד נציג' };
   const cu = await customer(s, b, meta);
   const row = { id: id || newId(), sale_id: s.id, customer_id: cu ? cu.id : null, rep_id: R.rep ? R.rep.id : null, rep_src: R.rep ? R.src : null, channel, pkg_id: pkg ? pkg.id : null,
     items: (b.items || []).filter(i => +i.n > 0).map(i => ({ p: +i.p, n: Math.floor(+i.n) })), lines: pr.lines, pkg_left: pr.left, amount: r2(pr.amount + don), don, status: 'pending',
