@@ -616,7 +616,7 @@ function recFx(j, call, i, s) {
   return fx;
 }
 const lineSay = l => T('מוצר ' + l.prod.num + ' ' + l.prod.name + ' ' + (l.n === 1 ? 'כרטיס אחד' : l.n + ' כרטיסים'));
-async function repFlow(s, q, ans, call, ph, out, bye) {
+async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
   const R = (await db('auction_rep?sale_id=eq.' + s.id + '&active=is.true&select=id,code,name,pin,perm&limit=5000').catch(() => [])) || [];
   const bk = badKey(s, ph), bd = BAD.get(bk);
   if (bd && bd.n >= 8 && Date.now() - bd.at < 30 * 60e3) return bye(T('נסיונות רבים מדי. נסו שוב מאוחר יותר'));
@@ -628,7 +628,7 @@ async function repFlow(s, q, ans, call, ph, out, bye) {
   }
   if (st.fail) BAD.set(bk, { n: ((bd && Date.now() - bd.at < 30 * 60e3) ? bd.n : 0) + 1, at: Date.now() });
   else if (st.phase !== 'code' && st.phase !== 'pin' && st.rep) BAD.delete(bk);
-  const next = 'X' + (ans.length + 1), pre = st.msg.filter(Boolean);
+  const next = 'X' + (off + ans.length + 1), pre = st.msg.filter(Boolean); /* off: תשובות שכבר נענו לפני הזרימה הזאת (תפריט ההרשמה) */
   const rd = (parts, max, min, ok, kb) => out('read=' + pre.concat(parts).filter(Boolean).join('.') + '=' + [next, 'no', max, min, kb ? 30 : 12, kb || 'NO', 'no', 'no', '', kb ? '' : ok ? ok + '.0' : '', '', '', '', '', 'no'].join(','));
   /* רישום ההזמנות שהושלמו (פעם אחת לכל הזמנה) */
   let last = null;
@@ -724,6 +724,16 @@ module.exports = async (req, res) => {
     const noteParts = () => c.notes.filter(n => n.phone && A().noteLive(n, Date.now())).map(n => T(n.phoneText || n.text.replace(/[.=&"<>-]/g, ' ')));
     if (!A().isOpen(s)) return bye([M(s, 'closed')].concat(noteParts()).join('.'));
     const ans = []; for (let i = 1; i <= 1500 && q['X' + i] != null; i++) ans.push(q['X' + i]);
+    /* שלוחת נציגים (rep / repme): מתקשר שהמספר שלו לא רשום כנציג, כשההרשמה העצמאית בטלפון פעילה, יכול להירשם מיד או להמשיך עם קוד נציג */
+    if ((q.mode === 'rep' || q.mode === 'repme') && ((s.cfg || {}).ivr || {}).repJoin && A().phoneN(ph)) {
+      const isRep = ((await db('auction_rep?sale_id=eq.' + s.id + '&phone=eq.' + encodeURIComponent(A().phoneN(ph)) + '&select=id&limit=1').catch(() => [{}])) || [{}]).length;
+      if (!isRep) {
+        if (!ans.length) return rdOf(out, ans)([T('המספר שלכם לא רשום כנציג במכירה'), T('להרשמה כנציג הקישו 1'), T('אם יש לכם קוד נציג הקישו 2')], 1, 1, '1.2');
+        if (ans[0] === '1') return await joinFlow(s, ans, ph, out, bye, call); /* ה-1 שהוקש כאן משמש גם כ"להרשמה הקישו 1" של זרימת ההרשמה, כך שלא שואלים פעמיים */
+        if (q.mode === 'rep') return await repFlow(s, q, ans.slice(1), call, ph, out, bye, 1);
+        return await repMeFlow(s, ans.slice(1), ph, out, bye, 1);
+      }
+    }
     if (q.mode === 'rep') return await repFlow(s, q, ans, call, ph, out, bye);
     if (q.mode === 'orders') return await ordersFlow(s, ans, ph, out, bye);
     if (q.mode === 'join') return await joinFlow(s, ans, ph, out, bye, call);
@@ -847,7 +857,7 @@ module.exports = async (req, res) => {
   } catch (e) { console.error('auction ivr', e.message); return bye(T('אירעה תקלה, נסו שוב מאוחר יותר')); }
 };
 /* ===== שלוחות נוספות ===== */
-const rdOf = (out, ans) => (parts, max, min, ok) => out('read=' + [].concat(parts).filter(Boolean).join('.') + '=' + ['X' + (ans.length + 1), 'no', max, min, 12, 'NO', 'no', 'no', '', ok ? ok + '.0' : '', '', '', '', '', 'no'].join(','));
+const rdOf = (out, ans, off = 0) => (parts, max, min, ok) => out('read=' + [].concat(parts).filter(Boolean).join('.') + '=' + ['X' + (off + ans.length + 1), 'no', max, min, 12, 'NO', 'no', 'no', '', ok ? ok + '.0' : '', '', '', '', '', 'no'].join(','));
 const tkS = n => +n === 1 ? 'כרטיס אחד' : n + ' כרטיסים';
 const dateSay = d => { const x = new Date(d); if (isNaN(x)) return ''; const z = new Date(x.toLocaleString('en-US', { timeZone: 'Asia/Jerusalem' })); return z.getDate() + ' ב' + ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'][z.getMonth()]; };
 
@@ -873,8 +883,8 @@ const recName = (s, call, f) => 'rep_' + crypto.createHash('sha256').update(Stri
 const recPath = (s, call, f) => { const p = ((((s.cfg || {}).ivr || {}).path) || '').replace(/^\/+|\/+$/g, ''); return (p ? '/' + p + '/' : '/') + recName(s, call, f) + '.wav'; };
 /* mode=join: הרשמת נציג או מגייס בטלפון (רק אם המנהל איפשר בניהול).
    ההגדרות (cfg.ivr.join): name = ask (אפשר לדלג) / req (חובה) / off · how = both / stt (בקול) / kb (הקלדה) · city, addr = שאלות טקסט נוספות · grp = בחירת קבוצה מהרשימה */
-async function joinFlow(s, ans, ph, out, bye, call) {
-  const iv = (s.cfg || {}).ivr || {}, J = iv.join || {}, pn = A().phoneN(ph), next = 'X' + (ans.length + 1);
+async function joinFlow(s, ans, ph, out, bye, call, off = 0) {
+  const iv = (s.cfg || {}).ivr || {}, J = iv.join || {}, pn = A().phoneN(ph), next = 'X' + (off + ans.length + 1);
   if (!iv.repJoin) return bye(T('ההרשמה בטלפון סגורה. לפרטים פנו למנהלי המכירה'));
   if (!pn) return bye(T('לא זוהה מספר הטלפון שלכם. נסו להתקשר ממספר מזוהה'));
   const ex = (await db('auction_rep?sale_id=eq.' + s.id + '&phone=eq.' + encodeURIComponent(pn) + '&select=id,code,pin,active&limit=1').catch(() => []))[0];
@@ -964,8 +974,8 @@ async function joinFlow(s, ans, ph, out, bye, call) {
 }
 
 /* mode=repme: כניסת נציג: ההתקדמות שלי, קביעת יעד, מצב המכירה כולה */
-async function repMeFlow(s, ans, ph, out, bye) {
-  const rd = rdOf(out, ans), v = ans.map(a => String(a || '').replace(/\D/g, ''));
+async function repMeFlow(s, ans, ph, out, bye, off = 0) {
+  const rd = rdOf(out, ans, off), v = ans.map(a => String(a || '').replace(/\D/g, ''));
   const bk = badKey(s, ph), bd = BAD.get(bk);
   if (bd && bd.n >= 8 && Date.now() - bd.at < 30 * 60e3) return bye(T('נסיונות רבים מדי. נסו שוב מאוחר יותר'));
   if (!v.length) return rd([T('כניסת נציגים. נא להקיש את קוד הנציג שלכם וסולמית')], 8, 1);
