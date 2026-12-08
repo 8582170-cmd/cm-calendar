@@ -731,7 +731,7 @@ module.exports = async (req, res) => {
       /* נציג שמזוהה לפי מספר הטלפון: לא מקיש קוד נציג, רק את קוד הכניסה שבחר. הקוד נוסף כאילו הוקש (off = -1 שומר על מספור ההקשות) */
       if (me && me.active !== false && me.pin) { const a2 = [String(me.code)].concat(ans); return q.mode === 'rep' ? await repFlow(s, q, a2, call, ph, out, bye, -1) : await repMeFlow(s, a2, ph, out, bye, -1, q, call); }
       if (!me && ((s.cfg || {}).ivr || {}).repJoin && A().phoneN(ph)) {
-        if (!ans.length) return rdOf(out, ans)([T('המספר שלכם לא רשום כנציג במכירה'), T('להרשמה כנציג הקישו 1'), T('אם יש לכם קוד נציג הקישו 2')], 1, 1, '1.2');
+        if (!ans.length) return rdOf(out, ans)([T('המספר שלכם לא רשום כנציג במכירה'), T('להרשמה כנציג הקישו 1'), T('אם יש לכם קוד נציג, או שאתם רשומים ממספר טלפון אחר, הקישו 2')], 1, 1, '1.2');
         if (ans[0] === '1') return await joinFlow(s, ans, ph, out, bye, call); /* ה-1 שהוקש כאן משמש גם כ"להרשמה הקישו 1" של זרימת ההרשמה, כך שלא שואלים פעמיים */
         if (q.mode === 'rep') return await repFlow(s, q, ans.slice(1), call, ph, out, bye, 1);
         return await repMeFlow(s, ans.slice(1), ph, out, bye, 1, q, call);
