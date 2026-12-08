@@ -15,7 +15,7 @@ const nis = n => { n = Math.round(+n * 100) / 100; return (Number.isInteger(n) ?
 
 /* מטמון קצר של המגייסים, לבדיקת קוד נציג בלי לחכות */
 const REPS = new Map();
-async function reps(s) { const L = await shared('reps:' + s.id, 60000, () => db('auction_rep?sale_id=eq.' + s.id + '&active=is.true&select=id,code,name&limit=5000')); const c = REPS.get(s.id); if (c && c.L === L) return c.v; const v = new Map((L || []).map(r => [r.code, r])); REPS.set(s.id, { L, v }); return v; }
+async function reps(s) { const L = await shared('reps:' + s.id, 60000, () => db('auction_rep?sale_id=eq.' + s.id + '&active=is.true&select=id,code,name,phone,phone2&limit=5000')); const c = REPS.get(s.id); if (c && c.L === L) return c.v; const v = new Map((L || []).map(r => [r.code, r])); /* גם לפי מספר הטלפון של הנציג (ראשי או נוסף) */ (L || []).forEach(r => { [r.phone, r.phone2].forEach(p => { if (p && !v.has(p)) v.set(p, r); }); }); REPS.set(s.id, { L, v }); return v; }
 
 /* הנציגים שהמנהל אישר לפרסם ללקוחות בטלפון (שם, עיר או אזור, כתובת, טלפון) */
 const PUBC = new Map();
@@ -37,7 +37,7 @@ const MSG = {
   welcome: ['פתיחה', 'שלום, וברוכים הבאים למכירה הסינית של {מכירה}'],
   closed: ['כשהמכירה סגורה', 'המכירה הסינית של {מכירה} סגורה כרגע'],
   shabbat: ['בשבת ובחג', 'המכירה סגורה בשבת ובחג'],
-  repAsk: ['בקשת קוד נציג', 'אם יש בידכם קוד נציג הקישו אותו וסולמית'],
+  repAsk: ['בקשת קוד נציג', 'אם יש בידכם קוד נציג, או מספר הטלפון של הנציג, הקישו אותו וסולמית'],
   repSkip: ['דילוג על קוד נציג', 'לדילוג הקישו אפס וסולמית'],
   savedHead: ['למי שיש סל שמור', 'יש לכם סל שמור מההתקשרות הקודמת'],
   savedMenu: ['תפריט הסל השמור', 'להמשך עם הסל, להוספה ולתשלום הקישו 1, לשמיעת הסל שוב הקישו 2, לריקון הסל ולהתחלה מחדש הקישו 3'],
@@ -241,7 +241,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
     }
     if (st.phase === 'repA' || st.phase === 'repB') {
       if (v === '0' || v === '') { if (c.repSkip) { afterRep(st.phase); st.tries = 0; } else st.msg.push(T('צריך להקיש קוד נציג')); continue; }
-      const r = R.get(v);
+      const r = R.get(v) || (v.length >= 9 ? R.get(A().phoneN(v)) : null);
       if (r) { st.rep = r; st.msg.push(T('תודה' + (r.name ? ' הרכישה תירשם על שם ' + r.name : ''))); afterRep(st.phase); st.tries = 0; continue; }
       st.tries++; st.msg.push(T('קוד הנציג לא נמצא'));
       if (st.tries >= 2 && c.repSkip) { st.msg.push(T('ממשיכים בלי קוד נציג')); afterRep(st.phase); st.tries = 0; }
@@ -503,7 +503,7 @@ function repReplay(s, R, ans, ph, known) {
   for (const v0 of ans) {
     const raw = String(v0 == null ? '' : v0).trim(), v = raw.replace(/\D/g, ''); st.msg = []; st.fail = '';
     if (st.phase === 'code') {
-      const r = v ? R.find(x => String(x.code) === String(+v) || String(x.code) === v) : null;
+      const pv = v.length >= 9 ? A().phoneN(v) : '', r = v ? R.find(x => String(x.code) === String(+v) || String(x.code) === v || (pv && (x.phone === pv || x.phone2 === pv))) : null;
       if (!r) { st.msg.push(T('קוד הנציג לא נמצא')); st.fail = 'code'; if (++st.tries >= 3) st.phase = 'bye'; continue; }
       st.rep = r; st.tries = 0;
       if (perm(r) === 'off') { st.msg.push(T('אין לכם הרשאה לרשום הזמנות במכירה הזאת')); st.phase = 'bye'; continue; }
@@ -617,7 +617,7 @@ function recFx(j, call, i, s) {
 }
 const lineSay = l => T('מוצר ' + l.prod.num + ' ' + l.prod.name + ' ' + (l.n === 1 ? 'כרטיס אחד' : l.n + ' כרטיסים'));
 async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
-  const R = (await db('auction_rep?sale_id=eq.' + s.id + '&active=is.true&select=id,code,name,pin,perm&limit=5000').catch(() => [])) || [];
+  const R = (await db('auction_rep?sale_id=eq.' + s.id + '&active=is.true&select=id,code,name,pin,perm,phone,phone2&limit=5000').catch(() => [])) || [];
   const bk = badKey(s, ph), bd = BAD.get(bk);
   if (bd && bd.n >= 8 && Date.now() - bd.at < 30 * 60e3) return bye(T('נסיונות רבים מדי. נסו שוב מאוחר יותר'));
   let st = repReplay(s, R, ans, ph);
@@ -653,7 +653,7 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
   }
   switch (st.phase) {
     case 'bye': return bye(pre.concat(T('להתראות')));
-    case 'code': return rd([T('נא להקיש את קוד הנציג שלכם וסולמית')], 8, 1);
+    case 'code': return rd([T('נא להקיש את קוד הנציג או את מספר הטלפון הרשום שלכם וסולמית')], 10, 1);
     case 'pin': return rd([T('נא להקיש את קוד הכניסה האישי שלכם וסולמית')], 6, 1);
     case 'menu': { const cr = !!A().cfgOf(s).cashRep; return rd([T('לרישום רשימה מהירה של מספרי מוצרים הקישו 1. להזנה מודרכת מוצר אחרי מוצר הקישו 2. לרכישה לעצמכם הקישו 3.' + (cr ? ' לאישור תשלום במזומן של לקוח שהזמין בטלפון הקישו 4.' : '') + ' לסיום הקישו אפס')], 1, 1, '1.2.3' + (cr ? '.4' : '')); }
     case 'cph': return rd([T('נא להקיש את מספר הטלפון של הלקוח וסולמית. לחזרה הקישו אפס')], 10, 1);
@@ -759,7 +759,7 @@ module.exports = async (req, res) => {
     switch (q.CreditCard_CODE != null ? 'pay' : st.phase) {
       case 'bye': return bye(pre.concat(T('להתראות')));
       case 'exit': { if (cartOn && ph && (st.cart.length || st.pkg)) await saveCart(s, ph, call, row, st).catch(e => console.error('cart save', e.message)); return out('go_to_folder=/'); }
-      case 'repA': case 'repB': return rd([M(s, 'repAsk')].concat(c.repSkip ? [M(s, 'repSkip')] : []), 8, 1);
+      case 'repA': case 'repB': return rd([M(s, 'repAsk')].concat(c.repSkip ? [M(s, 'repSkip')] : []), 10, 1);
       case 'saved': { const H = st.hear(); return rd([M(s, 'savedHead')].concat(H.length > 6 ? [H[0], H[H.length - 1]] : H).concat(M(s, 'savedMenu'), T('למעבר מיידי לתשלום הקישו 4')), 1, 1, '1.2.3.4'); }
       case 'store': await saveCart(s, ph, call, row, st); return bye(pre.concat(M(s, 'stored')));
       case 'payhow': { const o = st.payOpts(), k = [o.includes('pay') ? '1' : null, o.includes('later') ? '2' : null, o.includes('rep') ? '3' : null].filter(Boolean); return rd([M(s, 'payhow')].concat(o.includes('rep') ? [M(s, 'payhowRep')] : []), 1, 1, k.join('.')); }
@@ -822,12 +822,12 @@ module.exports = async (req, res) => {
         const serials = async () => ((await db('auction_ticket?order_id=eq.' + o.id + '&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => x.serial);
         /* קוד נציג אחרי התשלום (cfg.repAfterPhone): למי שלא הקיש קוד לפני. נשאל במשתנה RA (ניסיון שני RA2), כדי לא להזיז את מספור ההקשות */
         const wantRep = o.status === 'paid' && c.repAfterPhone && !o.rep_id;
-        const askRep = (parts, v) => out('read=' + parts.filter(Boolean).join('.') + '=' + [v, 'no', 8, 1, 15, 'NO', 'no', 'no', '', '', '', '', '', '', 'no'].join(','));
-        const repQ = T('אם יש בידכם קוד נציג או מגייס, הקישו אותו וסולמית, לדילוג הקישו אפס וסולמית');
+        const askRep = (parts, v) => out('read=' + parts.filter(Boolean).join('.') + '=' + [v, 'no', 10, 1, 15, 'NO', 'no', 'no', '', '', '', '', '', '', 'no'].join(','));
+        const repQ = T('אם יש בידכם קוד נציג או מגייס, או מספר הטלפון שלו, הקישו אותו וסולמית, לדילוג הקישו אפס וסולמית');
         if (wantRep && (q.RA != null || q.RA2 != null)) {
           const code = String(q.RA2 != null ? q.RA2 : q.RA).replace(/\D/g, '');
           if (!code || /^0+$/.test(code)) return bye(M(s, 'end'));
-          const r = (await db('auction_rep?sale_id=eq.' + s.id + '&code=eq.' + code + '&active=is.true&select=id,name&limit=1').catch(() => []))[0];
+          const pc = code.length >= 9 ? A().phoneN(code) : '', r = (await db('auction_rep?sale_id=eq.' + s.id + '&' + (pc ? 'or=(phone.eq.' + pc + ',phone2.eq.' + pc + ')' : 'code=eq.' + code) + '&active=is.true&select=id,name&limit=1').catch(() => []))[0];
           if (r) { await db('auction_order?id=eq.' + o.id + '&rep_id=is.null', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ rep_id: r.id, rep_src: 'after' }) }).catch(() => {});
             return bye([T('תודה, הרכישה נרשמה על שם ' + (r.name && !/^נציג טלפוני/.test(r.name) ? r.name : 'הנציג')), M(s, 'end')]); }
           if (q.RA2 == null) return askRep([T('קוד הנציג לא נמצא'), T('נסו שוב, או הקישו אפס וסולמית לדילוג')], 'RA2');
@@ -1000,9 +1000,9 @@ async function repMeFlow(s, ans, ph, out, bye, off = 0, q = {}, call = '') {
   const rd = rdOf(out, ans, off), v = ans.map(a => String(a || '').replace(/\D/g, ''));
   const bk = badKey(s, ph), bd = BAD.get(bk);
   if (bd && bd.n >= 8 && Date.now() - bd.at < 30 * 60e3) return bye(T('נסיונות רבים מדי. נסו שוב מאוחר יותר'));
-  if (!v.length) return rd([T('כניסת נציגים. נא להקיש את קוד הנציג שלכם וסולמית')], 8, 1);
+  if (!v.length) return rd([T('כניסת נציגים, נא להקיש את קוד הנציג או את מספר הטלפון הרשום שלכם וסולמית')], 10, 1);
   if (v.length === 1) return rd([T('נא להקיש את קוד הכניסה האישי שלכם וסולמית')], 6, 1);
-  const r = (await db('auction_rep?sale_id=eq.' + s.id + '&code=eq.' + encodeURIComponent(v[0]) + '&active=is.true&select=id,code,name,pin,goal,perm,catalogs,extra&limit=1').catch(() => []))[0];
+  const p0 = v[0].length >= 9 ? A().phoneN(v[0]) : '', r = (await db('auction_rep?sale_id=eq.' + s.id + '&' + (p0 ? 'or=(phone.eq.' + p0 + ',phone2.eq.' + p0 + ')' : 'code=eq.' + encodeURIComponent(v[0])) + '&active=is.true&select=id,code,name,pin,goal,perm,catalogs,extra&limit=1').catch(() => []))[0];
   if (!r || !r.pin || r.pin !== v[1]) { BAD.set(bk, { n: ((bd && Date.now() - bd.at < 30 * 60e3) ? bd.n : 0) + 1, at: Date.now() }); return bye(T('קוד הנציג או קוד הכניסה שגויים. התקשרו שוב')); }
   BAD.delete(bk);
   const c = A().cfgOf(s);

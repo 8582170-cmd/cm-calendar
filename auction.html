@@ -339,7 +339,7 @@ function buyView(){
       parent.postMessage({t:'mlpv-ready'},location.origin)})();
     if(Q.get('kp'))kesherBack();else if(Q.get('thxdemo')){THXD=1;orderId='DEMO12345678';amount=20;thanks()}
   }).catch(function(){closed('לא הצלחנו לטעון את המכירה. נסו לרענן.')});
-  function repField(id){return '<label class="f" for="'+id+'">קוד נציג'+(S.cfg.repSkip?' (לא חובה)':'')+'<input id="'+id+'" class="repin" inputmode="numeric" maxlength="8" value="'+esc(typed)+'" placeholder="למשל 2417"><small>אם נציג או מגייס נתן לכם קוד, הקלידו אותו כאן והרכישה תירשם על שמו</small></label>'}
+  function repField(id){return '<label class="f" for="'+id+'">קוד נציג'+(S.cfg.repSkip?' (לא חובה)':'')+'<input id="'+id+'" class="repin" inputmode="numeric" maxlength="10" value="'+esc(typed)+'" placeholder="קוד נציג או טלפון של הנציג"><small class="repnm">אם נציג או מגייס נתן לכם קוד, הקלידו אותו כאן (או את מספר הטלפון שלו), והרכישה תירשם על שמו</small></label>'}
   var XD={};(window.AUC_TXT||[]).forEach(function(t){XD[t.k]=t.d});
   function X(k){var t=(S&&S.cfg&&S.cfg.txt)||{};return t[k]||XD[k]||''}
   function embedOk(){var e=S.embed||{};if(e.mode!=='list')return true;var o='';try{o=(location.ancestorOrigins&&location.ancestorOrigins[0])||''}catch(x){}if(!o)try{o=new URL(document.referrer).origin}catch(x){}if(!o)return false;if(o===location.origin)return true;var h;try{h=new URL(o).hostname.toLowerCase().replace(/^www\./,'')}catch(x){return false}return (e.sites||[]).some(function(d){return h===d||h.slice(-d.length-1)==='.'+d})}
@@ -417,6 +417,10 @@ function buyView(){
     if(c.look&&window.MLLive)MLLive.start({kind:c.look,open:S.open,names:S.cfg.noStrip?[]:(S.products||[]).map(function(p){return p.name}),badge:X('badge'),mid:X('badgeMid'),want:wOn,list:wL,per:per});
     else if(wOn&&window.MLLive)MLLive.wantOnly({open:S.open,list:wL,per:per});
     app.addEventListener('change',function(e){if(e.target&&e.target.name==='bonus'&&pkg){bonusSel[pkg.id]=e.target.value;updGo()}});
+    /* אחרי הקלדת קוד או טלפון של נציג: מציגים את שם הנציג, כדי שהקונה יראה על שם מי הרכישה תירשם */
+    var rnT=0;app.addEventListener('input',function(e){if(!e.target.classList.contains('repin'))return;var el=e.target,lab=el.parentNode.querySelector('.repnm'),c=el.value.replace(/\D/g,'');clearTimeout(rnT);if(!lab)return;
+      if(c.length<2){lab.textContent='אם נציג או מגייס נתן לכם קוד, הקלידו אותו כאן (או את מספר הטלפון שלו), והרכישה תירשם על שמו';return}
+      rnT=setTimeout(function(){get({a:'repname',s:S.slug,code:c}).then(function(j){if(el.value.replace(/\D/g,'')!==c)return;lab.innerHTML=j&&j.code?'✓ הרכישה תירשם על שם <b>'+esc(j.name||('נציג '+j.code))+'</b>':'לא נמצא נציג עם הקוד או הטלפון הזה'}).catch(function(){})},500)});
     app.addEventListener('input',function(e){if(e.target.classList.contains('repin')){typed=e.target.value.replace(/\D/g,'');[].forEach.call(document.querySelectorAll('.repin'),function(x){if(x!==e.target)x.value=typed})}
       if(e.target.dataset.q){var v=Math.max(0,Math.min(999,parseInt(e.target.value,10)||0));qty[e.target.dataset.q]=v;drawSum(true)}});
   }
@@ -757,7 +761,7 @@ function buyView(){
       if(j.no&&$('ono'))$('ono').innerHTML='מספר הרכישה: <b>'+esc(String(j.no))+'</b>';
       /* קוד נציג אחרי התשלום (cfg.repAfterWeb): למי שלא הזין קוד ולא הגיע מקישור של מגייס */
       if(j.status==='paid'&&S.cfg&&S.cfg.repAfterWeb&&!j.rep&&!S.rep&&!THXD&&!$('rpa')){var dn2=document.querySelector('.done'),ra=document.createElement('div');ra.id='rpa';ra.className='rpa';
-        ra.innerHTML='<p><b>יש לכם קוד נציג או מגייס?</b> הקלידו אותו, והרכישה תירשם על שמו.</p><div class="rpar"><input id="rpai" inputmode="numeric" maxlength="8" placeholder="קוד נציג" aria-label="קוד נציג"><button type="button" class="btn" id="rpab">שמירה</button></div><p id="rpam" class="msg" role="status"></p>';
+        ra.innerHTML='<p><b>יש לכם קוד נציג או מגייס?</b> הקלידו אותו, והרכישה תירשם על שמו.</p><div class="rpar"><input id="rpai" inputmode="numeric" maxlength="10" placeholder="קוד נציג או טלפון של הנציג" aria-label="קוד נציג"><button type="button" class="btn" id="rpab">שמירה</button></div><p id="rpam" class="msg" role="status"></p>';
         dn2.insertBefore(ra,$('tk'));$('rpab').onclick=function(){var c=($('rpai').value||'').replace(/\D/g,'');if(!c){$('rpam').textContent='הקלידו את הקוד';return}$('rpab').disabled=true;
           post({a:'setrep',id:orderId,code:c}).then(function(r){if(r.ok){ra.innerHTML='<p><b>תודה!</b> הרכישה נרשמה על שם '+esc(r.name||'הנציג')+'.</p>'}else{$('rpab').disabled=false;$('rpam').textContent=r.message||'לא הצלחנו לשמור, נסו שוב'}}).catch(function(){$('rpab').disabled=false;$('rpam').textContent='לא הצלחנו לשמור, נסו שוב'})}}
       if(j.status==='paid'&&j.tickets&&j.tickets.length){$('tk').innerHTML='<p><b>מספרי הכרטיסים שלכם:</b></p><table>'+j.tickets.map(function(t){return '<tr><td><b>'+t.num+'</b> · <bdi>'+esc(t.name)+'</bdi></td><td class="s">'+t.serials.join(', ')+'</td></tr>'}).join('')+'</table><p class="msg">שלחנו אותם גם למייל, אם מילאתם כתובת.</p><p class="np"><button type="button" class="go" id="tkp" style="width:auto;padding:0 22px">הדפסת הכרטיסים</button></p>';
@@ -818,7 +822,7 @@ function pinOf(){try{return sessionStorage.getItem('arpin-'+Q.get('rep'))||''}ca
 function repLogin(){
   document.title='כניסת נציגים';
   app.innerHTML='<header class="top"><div class="t"><div class="kick">מכירה סינית</div><h1>כניסת נציגים</h1><div class="sub">הדף האישי: רישום הזמנות לרוכשים ומעקב אחרי מה שגייסת</div></div></header>'
-   +'<div class="repw"><section class="card"><div class="fields"><label class="f" for="lc">קוד הנציג<input id="lc" inputmode="numeric" dir="ltr"></label><label class="f" for="lp">קוד כניסה<input id="lp" inputmode="numeric" type="password" dir="ltr" maxlength="6"></label></div><p class="msg" id="lm" aria-live="polite">את קוד הכניסה מקבלים ממנהל המכירה.</p><button type="button" class="go" id="lg">כניסה</button></section></div>';
+   +'<div class="repw"><section class="card"><div class="fields"><label class="f" for="lc">קוד הנציג או מספר הטלפון שלכם<input id="lc" inputmode="numeric" dir="ltr" maxlength="10"></label><label class="f" for="lp">קוד כניסה<input id="lp" inputmode="numeric" type="password" dir="ltr" maxlength="6"></label></div><p class="msg" id="lm" aria-live="polite">את קוד הכניסה מקבלים ממנהל המכירה.</p><button type="button" class="go" id="lg">כניסה</button></section></div>';
   $('lg').onclick=function(){var b=this,m=$('lm');b.disabled=true;
     post({a:'repLogin',s:SLUG,code:$('lc').value,pin:$('lp').value}).then(function(x){b.disabled=false;
       if(!x.t){m.textContent=x.message||'הפרטים שגויים';m.className='msg bad';return}

@@ -121,7 +121,9 @@ const pubProd = p => ({ id: p.id, num: p.num, name: p.name, descr: p.descr || ''
 const pubPkg = k => ({ id: k.id, name: k.name, descr: k.descr || '', kind: k.kind, price: +k.price, qty: +k.qty || 0, credit: +k.credit || 0, products: Array.isArray(k.products) && k.products.length ? k.products : null, comp: Array.isArray(k.comp) && k.comp.length ? k.comp : null, until: (k.cfg || {}).until || '', maxPer: +((k.cfg || {}).maxPer) || 0, bonus: (k.cfg || {}).bonus || null });
 const pkgLive = k => k.active !== false && (!(k.cfg || {}).until || (k.cfg.until + 'T23:59:59+02:00') >= new Date().toISOString());
 
-async function repBy(saleId, code) { code = String(code || '').replace(/\D/g, ''); if (!code) return null; const L = await db('auction_rep?sale_id=eq.' + saleId + '&code=eq.' + code + '&active=is.true&select=id,code,name,grp&limit=1').catch(() => []); return (L && L[0]) || null; }
+/* נציג לפי קוד נציג (2 עד 8 ספרות) או לפי מספר טלפון רשום, ראשי או נוסף (9 עד 10 ספרות) */
+const repQ = code => { code = String(code || '').replace(/\D/g, ''); if (!code) return ''; if (code.length >= 9) { const p = phoneN(code); return p ? 'or=(phone.eq.' + p + ',phone2.eq.' + p + ')' : ''; } return 'code=eq.' + code; };
+async function repBy(saleId, code) { const f = repQ(code); if (!f) return null; const L = await db('auction_rep?sale_id=eq.' + saleId + '&' + f + '&active=is.true&select=id,code,name,grp&limit=1').catch(() => []); return (L && L[0]) || null; }
 /* מי מקבל את הרכישה: מי שהגיע מקישור של מגייס, הרכישה שלו בכל מקרה (אי אפשר להחליף בקוד אחר). אחרת: הקוד שהוקש */
 async function pickRep(s, link, typed) {
   const a = link ? await repBy(s.id, link) : null;
@@ -580,6 +582,11 @@ module.exports = async (req, res) => {
       const S2 = await db('auction_sale?id=eq.' + o.sale_id + '&select=slug&limit=1'), s = S2 && S2[0] && await load(S2[0].slug);
       return json(res, 200, { status: o.status, amount: +o.amount, don: +o.don || 0, no: o.status === 'paid' ? o.no || null : null, rep: !!o.rep_id, tickets: o.status === 'paid' && s ? await ticketsOf(o, s) : [] });
     }
+    /* בדיקת קוד נציג (או טלפון של נציג) בזמן ההקלדה: מחזיר רק את שם הנציג, כדי שהקונה יראה על שם מי הרכישה תירשם */
+    if (a === 'repname') {
+      const s = await load(b.s); if (!s) return json(res, 404, { error: 'no sale' });
+      const r = await repBy(s.id, b.code); return json(res, r ? 200 : 404, r ? { name: r.name || '', code: r.code } : { error: 'rep' });
+    }
     /* קוד נציג אחרי התשלום (cfg.repAfterWeb): רק להזמנה ששולמה, שאין לה נציג, ועד 3 שעות אחרי התשלום. נציג שכבר נרשם על ההזמנה לא מוחלף */
     if (a === 'setrep') {
       const id = String(b.id || ''); if (!/^au[0-9a-f]{22}$/.test(id)) return json(res, 400, { error: 'id' });
@@ -695,7 +702,7 @@ module.exports = async (req, res) => {
       if (req.method !== 'POST') return json(res, 405, {});
       const s = await load(b.s); if (!s) return json(res, 404, { error: 'no sale' });
       const code = String(b.code || '').replace(/\D/g, ''), pin = String(b.pin || '').replace(/\D/g, '');
-      const L = code && pin ? await db('auction_rep?sale_id=eq.' + s.id + '&code=eq.' + code + '&active=is.true&select=token,pin&limit=1').catch(() => []) : [];
+      const L = code && pin && repQ(code) ? await db('auction_rep?sale_id=eq.' + s.id + '&' + repQ(code) + '&active=is.true&select=token,pin&limit=1').catch(() => []) : [];
       const r = L && L[0]; if (!r || !r.pin || r.pin !== pin) return json(res, 403, { error: 'bad', message: 'קוד הנציג או קוד הכניסה שגויים' });
       return json(res, 200, { t: r.token });
     }
