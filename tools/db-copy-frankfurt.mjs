@@ -8,7 +8,8 @@
      node db-copy-frankfurt.mjs --old-key <מפתח service_role/secret של טוקיו> --new-key <מפתח service_role/secret של פרנקפורט>
    גיבוי הפוך (רק אחרי המעבר לפרנקפורט): node db-copy-frankfurt.mjs --reverse --old-key <מפתח פרנקפורט> --new-key <מפתח טוקיו>
    המפתחות: בלוח הבקרה של Supabase, בכל פרויקט: Project Settings → API Keys (המפתח הסודי, לא ה-anon/publishable).
-   אפשרויות: --old-url / --new-url (ברירת מחדל: הפרויקטים של MyLuach), --no-files (בלי קבצים), --check (רק בדיקה, בלי העתקה) */
+   אפשרויות: --old-url / --new-url (ברירת מחדל: הפרויקטים של MyLuach), --no-files (בלי קבצים), --check (רק בדיקה, בלי העתקה),
+   --delta (אחרי המעבר: מוסיף רק מה שחסר, בלי למחוק), --sync-files (רק קבצים חסרים) */
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
 const has = n => process.argv.includes('--' + n);
 /* --reverse: גיבוי בכיוון ההפוך (פרנקפורט → טוקיו), אחרי שהאתר יעבור לפרנקפורט. המסד החי חסום לכתיבה בתוך המסד עצמו (mig.role), כך שטעות בכיוון לא יכולה למחוק אותו */
@@ -43,6 +44,23 @@ const T_OLD = await rpc(OLD, 'mig_tables'), T_NEW = await rpc(NEW, 'mig_tables')
 const missing = T_OLD.filter(t => !T_NEW.includes(t)); if (missing.length) { log('⚠ טבלאות שחסרות ב' + NEW.name + ':', missing.join(', ')); fail.push('חסרות טבלאות: ' + missing.join(', ')); }
 const TABLES = T_OLD.filter(t => T_NEW.includes(t));
 
+/* --delta: העתקה משלימה אחרי המעבר. מוסיף לחדש רק שורות שחסרות בו (לפי המפתח), בלי למחוק ובלי לשנות שורות קיימות,
+   מקדם מונים, מסנכרן קבצים חסרים, ומדווח על שורות שהשתנו בישן אחרי ההעתקה (אותן בודקים ומעבירים ידנית) */
+if (has('delta')) {
+  log('\nהעתקה משלימה: מוסיף רק מה שחסר, בלי למחוק…'); let add = 0; const changed = [];
+  const all = async (p, t) => { const out = []; for (let off = 0; ; off += 500) { const d = await rpc(p, 'mig_export', { tbl: t, off, lim: 500 }); out.push(...d); if (d.length < 500) break; } return out; };
+  for (const t of TABLES) {
+    const A = await all(OLD, t); if (!A.length) continue;
+    let n = 0; for (let i = 0; i < A.length; i += 200) n += await rpc(NEW, 'mig_merge', { tbl: t, data: A.slice(i, i + 200) });
+    if (n) { log(`   ${t}: נוספו ${n}`); add += n; }
+    const B = new Set((await all(NEW, t)).map(r => JSON.stringify(r))), diff = A.filter(r => !B.has(JSON.stringify(r)));
+    if (diff.length) changed.push(`${t}: ${diff.length} שורות שונות (${diff.slice(0, 5).map(r => r.id || r.key || r.slug || r.user_id || r.phone || '?').join(', ')})`);
+  }
+  log(`   מונים שקודמו: ${await rpc(NEW, 'mig_seqfix')}`);
+  log(`\nנוספו בסך הכל ${add} שורות.`);
+  if (changed.length) { log('שורות ששונות בין הישן לחדש (שלח לי, אבדוק כל אחת):'); changed.forEach(x => log('  • ' + x)); } else log('אין שורות ששונו בישן אחרי ההעתקה.');
+  log('\nעכשיו מריצים גם: node db-copy-frankfurt.mjs --sync-files'); process.exit(0);
+}
 /* --sync-files: רק קבצים שחסרים בצד השני או שונים בגודל, בלי למחוק ובלי לגעת בטבלאות (לשימוש אחרי המעבר, לקבצים שנשמרו בדקות המעבר) */
 if (has('sync-files')) {
   log('\nמסנכרן קבצים חסרים בלבד (בלי מחיקה)…'); let n = 0;
