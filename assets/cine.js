@@ -55,13 +55,16 @@
     (function () {
       var im = $('.cn-title h1 img'), tt = $('.cn-title'); if (!im || !tt) return;
       if (num(k.lt, 0)) tt.style.marginTop = num(k.lt, 0) + 'px';
+      /* חיתוך שנמדד בכניסה קודמת נשמר בדפדפן ומוחל מיד, בלי לחכות לטעינת התמונה */
+      var KEY = 'cn-trim:' + im.src, ap = function (a) { im.style.marginTop = a[0]; im.style.marginBottom = a[1]; tt.style.marginTop = '0px'; tt.dataset.trim = '1' };
+      try { var sv = JSON.parse(localStorage.getItem(KEY) || 'null'); if (sv && sv.length === 2) ap(sv) } catch (e) {}
       var t = new Image(); t.crossOrigin = 'anonymous';
       t.onload = function () { try {
         var W = 300, H = Math.max(1, Math.round(W * t.naturalHeight / t.naturalWidth)), c = document.createElement('canvas'); c.width = W; c.height = H;
         var g = c.getContext('2d'); g.drawImage(t, 0, 0, W, H); var d = g.getImageData(0, 0, W, H).data, top = H, bot = -1, lf = W, rt = -1;
         for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 24) { if (y < top) top = y; if (y > bot) bot = y; if (x < lf) lf = x; if (x > rt) rt = x }
-        if (bot < 0 || top > H * .9) return; var st = im.style;
-        st.marginTop = (-top / W * 100) + '%'; st.marginBottom = (-(H - 1 - bot) / W * 100) + '%'; tt.style.marginTop = '0px'; tt.dataset.trim = '1';
+        if (bot < 0 || top > H * .9) return; var a = [(-top / W * 100) + '%', (-(H - 1 - bot) / W * 100) + '%'];
+        ap(a); try { localStorage.setItem(KEY, JSON.stringify(a)) } catch (e) {}
       } catch (e) {} };
       t.src = im.src;
     })();
