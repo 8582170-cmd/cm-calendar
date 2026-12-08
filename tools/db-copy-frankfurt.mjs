@@ -43,6 +43,18 @@ const T_OLD = await rpc(OLD, 'mig_tables'), T_NEW = await rpc(NEW, 'mig_tables')
 const missing = T_OLD.filter(t => !T_NEW.includes(t)); if (missing.length) { log('⚠ טבלאות שחסרות ב' + NEW.name + ':', missing.join(', ')); fail.push('חסרות טבלאות: ' + missing.join(', ')); }
 const TABLES = T_OLD.filter(t => T_NEW.includes(t));
 
+/* --sync-files: רק קבצים שחסרים בצד השני או שונים בגודל, בלי למחוק ובלי לגעת בטבלאות (לשימוש אחרי המעבר, לקבצים שנשמרו בדקות המעבר) */
+if (has('sync-files')) {
+  log('\nמסנכרן קבצים חסרים בלבד (בלי מחיקה)…'); let n = 0;
+  for (const b of await (await req(OLD, '/storage/v1/bucket')).json()) {
+    const A = await listAll(OLD, b.id), B = new Map((await listAll(NEW, b.id).catch(() => [])).map(f => [f.name, f]));
+    for (const f of A.filter(f => !B.has(f.name) || +((B.get(f.name).metadata || {}).size) !== +((f.metadata || {}).size))) {
+      const body = Buffer.from(await (await req(OLD, '/storage/v1/object/' + b.id + '/' + encPath(f.name))).arrayBuffer()), m = f.metadata || {};
+      await req(NEW, '/storage/v1/object/' + b.id + '/' + encPath(f.name), { method: 'POST', headers: { 'Content-Type': m.mimetype || 'application/octet-stream', 'x-upsert': 'true' }, body }); n++; log('   ' + b.id + '/' + f.name);
+    }
+  }
+  log(`הועתקו ${n} קבצים.`); process.exit(0);
+}
 if (!has('check')) {
   log(`\n1) מנקה את ${NEW.name} ומעתיק ${TABLES.length} טבלאות…`);
   try { await rpc(NEW, 'mig_reset'); }
