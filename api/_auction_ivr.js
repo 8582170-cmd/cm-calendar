@@ -805,7 +805,7 @@ module.exports = async (req, res) => {
         const payLater = st.phase === 'later' && q.CreditCard_CODE == null;
         /* ההזמנה נוצרת פעם אחת לכל שיחה (המזהה נגזר ממזהה השיחה, כך שבקשה חוזרת לא יוצרת כפילות) */
         const id = orderId;
-        let o = (await db('auction_order?id=eq.' + id + '&select=id,amount,status,callback,items,pkg_id,no&limit=1').catch(() => []))[0];
+        let o = (await db('auction_order?id=eq.' + id + '&select=id,amount,status,callback,items,pkg_id,no,rep_id&limit=1').catch(() => []))[0];
         if (!o && q.CreditCard_CODE != null) return bye(T('ההזמנה לא נמצאה'));
         if (!o) {
           const r = await A().makeOrder(s, { pkg: st.pkg ? st.pkg.id : null, items: st.cart, don: st.don || 0, bonus: st.bonus || '', repId: st.rep ? st.rep.id : null, repSrc: 'code', phone: ph, name: '' }, 'phone', null, id);
@@ -817,7 +817,20 @@ module.exports = async (req, res) => {
         const noSay = n => +n > 0 ? [T('מספר הרכישה שלכם'), 'n-' + (+n)] : [];
         const said = o2 => { const L = o2.serials || []; return !L.length ? [] : L.length === 1 ? [T('מספר הכרטיס שלכם'), 'n-' + L[0]] : [T('מספרי הכרטיסים שלכם מ'), 'n-' + L[0], T('עד'), 'n-' + L[L.length - 1]]; };
         const serials = async () => ((await db('auction_ticket?order_id=eq.' + o.id + '&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => x.serial);
-        if (o.status === 'paid') return bye(pre.concat(T('ההזמנה שולמה, תודה רבה')).concat(noSay(o.no), said({ serials: await serials() })).concat(M(s, 'end')));
+        /* קוד נציג אחרי התשלום (cfg.repAfterPhone): למי שלא הקיש קוד לפני. נשאל במשתנה RA (ניסיון שני RA2), כדי לא להזיז את מספור ההקשות */
+        const wantRep = o.status === 'paid' && c.repAfterPhone && !o.rep_id;
+        const askRep = (parts, v) => out('read=' + parts.filter(Boolean).join('.') + '=' + [v, 'no', 8, 1, 15, 'NO', 'no', 'no', '', '', '', '', '', '', 'no'].join(','));
+        const repQ = T('אם יש בידכם קוד נציג או מגייס, הקישו אותו וסולמית, לדילוג הקישו אפס וסולמית');
+        if (wantRep && (q.RA != null || q.RA2 != null)) {
+          const code = String(q.RA2 != null ? q.RA2 : q.RA).replace(/\D/g, '');
+          if (!code || /^0+$/.test(code)) return bye(M(s, 'end'));
+          const r = (await db('auction_rep?sale_id=eq.' + s.id + '&code=eq.' + code + '&active=is.true&select=id,name&limit=1').catch(() => []))[0];
+          if (r) { await db('auction_order?id=eq.' + o.id + '&rep_id=is.null', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ rep_id: r.id, rep_src: 'after' }) }).catch(() => {});
+            return bye([T('תודה, הרכישה נרשמה על שם ' + (r.name && !/^נציג טלפוני/.test(r.name) ? r.name : 'הנציג')), M(s, 'end')]); }
+          if (q.RA2 == null) return askRep([T('קוד הנציג לא נמצא'), T('נסו שוב, או הקישו אפס וסולמית לדילוג')], 'RA2');
+          return bye([T('קוד הנציג לא נמצא'), M(s, 'end')]);
+        }
+        if (o.status === 'paid') { const P0 = pre.concat(T('ההזמנה שולמה, תודה רבה')).concat(noSay(o.no), said({ serials: await serials() })); return wantRep ? askRep(P0.concat(repQ), 'RA') : bye(P0.concat(M(s, 'end'))); }
         /* חזרה מסליקת האשראי של ימות: CreditCard_CODE */
         const cc = iv.cc || {};
         if (q.CreditCard_CODE != null && cc.on) {
@@ -828,7 +841,8 @@ module.exports = async (req, res) => {
             return bye(T('התשלום בוטל, ההזמנה נשמרה, ונציג המכירה יחזור אליכם')); }
           if (okL.includes(code.toLowerCase())) {
             const r = await A().markPaid(o.id, { txn: 'YM-' + (code + '-' + call).slice(0, 60), callback: rec }), no = (r && r.order && r.order.no) || o.no;
-            return bye([M(s, 'paidOk')].concat(noSay(no), said({ serials: await serials() })).concat(M(s, 'end')));
+            const P1 = [M(s, 'paidOk')].concat(noSay(no), said({ serials: await serials() }));
+            return c.repAfterPhone && !o.rep_id ? askRep(P1.concat(repQ), 'RA') : bye(P1.concat(M(s, 'end')));
           }
           await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'failed', callback: rec }) }).catch(() => {});
           if (cartOn) { await saveCart(s, ph, call + ':f', null, { cart: o.items || [], pkg: o.pkg_id ? { id: o.pkg_id } : null }).catch(() => {}); return bye(M(s, 'payFail')); }

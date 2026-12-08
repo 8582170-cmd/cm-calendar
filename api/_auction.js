@@ -109,7 +109,7 @@ const wantList = l => Array.isArray(l) ? l.map(x => clean(x, 40)).filter(Boolean
 function cfgOf(s) {
   const c = s.cfg || {};
   return { title: c.title || s.name || '', sub: c.sub || '', drawAt: c.drawAt || '', drawTime: c.drawTime || '', winners: c.winners !== false, cd: { open: !(c.cd && c.cd.open === false), close: !(c.cd && c.cd.close === false), draw: !(c.cd && c.cd.draw === false) }, openAt: c.openAt || '', closeAt: c.closeAt || '', phoneLine: c.phoneLine || '', goal: +c.goal || 0,
-    repWeb: ['start', 'end', 'both', 'off'].includes(c.repWeb) ? c.repWeb : 'end', repPhone: ['start', 'pay', 'both', 'off'].includes(c.repPhone) ? c.repPhone : 'pay',
+    repWeb: ['start', 'end', 'both', 'off'].includes(c.repWeb) ? c.repWeb : 'end', repPhone: ['start', 'pay', 'both', 'off'].includes(c.repPhone) ? c.repPhone : 'pay', repAfterWeb: !!c.repAfterWeb, repAfterPhone: !!c.repAfterPhone, /* לבקש קוד נציג גם אחרי התשלום (למי שלא הקיש לפני) */
     repSkip: c.repSkip !== false, priceMode: c.priceMode === 'one' ? 'one' : 'each',
     allowUnpaid: c.allowUnpaid === true, repOrders: ['pending', 'paid'].includes(c.repOrders) ? c.repOrders : 'off', cashRep: c.cashRep === true, hearCart: c.hearCart === true,
     winNames: ['first', 'full'].includes(c.winNames) ? c.winNames : '', winCity: c.winCity !== false, progress: { on: !!(c.progress && c.progress.on), amount: !(c.progress && c.progress.amount === false), reps: !(c.progress && c.progress.reps === false), groups: !(c.progress && c.progress.groups === false), products: !(c.progress && c.progress.products === false) },
@@ -347,6 +347,7 @@ function cleanCfg(old, b) {
   if (b.cd && typeof b.cd === 'object') c.cd = { open: b.cd.open !== false, close: b.cd.close !== false, draw: b.cd.draw !== false };
   if (b.goal != null) c.goal = Math.max(0, Math.min(1e9, +b.goal || 0));
   ['repWeb', 'repPhone', 'priceMode'].forEach(k => { if (b[k] != null) c[k] = clean(b[k], 10); });
+  ['repAfterWeb', 'repAfterPhone'].forEach(k => { if (b[k] != null) c[k] = !!b[k]; });
   if (b.repSkip != null) c.repSkip = !!b.repSkip;
   if (b.allowCancel != null) c.allowCancel = !!b.allowCancel;
   if (b.phoneCart != null) c.phoneCart = !!b.phoneCart;
@@ -533,7 +534,7 @@ module.exports = async (req, res) => {
       const gc = (s.cfg || {}).give, gHit = gc && gc.slug && GSUM.get(gc.slug), gFresh = gHit && Date.now() - gHit.at < 20000, gWant = gc && gc.on && gc.slug && giveOk(s, S);
       if (gWant && !gFresh) gsum(gc.slug).catch(() => {});
       const [rep, GV, XL] = await Promise.all([b.m ? repBy(s.id, b.m) : null, gWant && !gFresh ? { pending: true } : giveBox(s, S), crossLink(s, S)]);
-      const OUT = { slug: s.slug, treasure: hasTz(s), cfg: { title: c.title, sub: c.sub, drawAt: c.drawAt, drawTime: c.drawTime, cd: c.cd, winners: c.winners, openAt: c.openAt, closeAt: c.closeAt, phoneLine: c.phoneLine, repWeb: c.repWeb, repSkip: c.repSkip, color: c.color, logo: c.logo, terms: c.terms, banner: c.banner, video: c.video, faq: c.faq, termsAgree: c.termsAgree, look: c.look, style: c.style, txt: c.txt, wantMode: c.wantMode, wantList: c.wantList, prodSize: c.prodSize, scene: c.scene && c.scene.on ? c.scene : null, catalog: c.catalog && c.catalog.on && c.catalog.pages && c.catalog.pages.length ? c.catalog : null, detail: c.detail === true, logoSz: c.logoSz || 100, logoX: c.logoX || 0, logoPos: cleanPos(c.logoPos), logoSway: c.logoSway || 0, logoSwayT: c.logoSwayT || 6, noHead: c.noHead === true, loadFx: ['curtain', 'rings', 'text', 'off'].includes(c.loadFx) ? c.loadFx : '', loadClr: /^(rose|#[0-9a-f]{6})$/.test(c.loadClr || '') ? c.loadClr : '', imgFit: c.imgFit === 'fill' ? 'fill' : '', descHide: c.descHide === true, prodBg: c.prodBg && (c.prodBg.preset || c.prodBg.img) ? cleanProdBg(c.prodBg) : null, lockIn: c.lockIn && c.lockIn.on ? cleanLockIn(c.lockIn) : null, cine: c.cine && (c.cine.on || c.cine.prods) ? cleanCine(c.cine) : null, cartBtn: c.cartBtn === true, tb: (c.tb && c.tb.on) ? tbOf(c) : null, fullW: c.fullW === true, bnFull: c.bnFull === true, noShelf: c.noShelf === true, imgNat: c.imgNat === true, noStrip: c.noStrip === true, intro: c.intro && c.intro.on ? c.intro : null, journey: c.journey && c.journey.on ? c.journey : null, bannerMode: c.bannerMode === 'bg' ? 'bg' : '', vidMode: ['loop', 'bg'].includes(c.vidMode) ? c.vidMode : '', progress: c.progress.on, org: PG.withPages(require('./_orgpages').pub((s.cfg || {}).org, { faq: c.faq, terms: c.terms, cross: XL }), c.pages),
+      const OUT = { slug: s.slug, treasure: hasTz(s), cfg: { title: c.title, sub: c.sub, drawAt: c.drawAt, drawTime: c.drawTime, cd: c.cd, winners: c.winners, openAt: c.openAt, closeAt: c.closeAt, phoneLine: c.phoneLine, repWeb: c.repWeb, repAfterWeb: c.repAfterWeb, repSkip: c.repSkip, color: c.color, logo: c.logo, terms: c.terms, banner: c.banner, video: c.video, faq: c.faq, termsAgree: c.termsAgree, look: c.look, style: c.style, txt: c.txt, wantMode: c.wantMode, wantList: c.wantList, prodSize: c.prodSize, scene: c.scene && c.scene.on ? c.scene : null, catalog: c.catalog && c.catalog.on && c.catalog.pages && c.catalog.pages.length ? c.catalog : null, detail: c.detail === true, logoSz: c.logoSz || 100, logoX: c.logoX || 0, logoPos: cleanPos(c.logoPos), logoSway: c.logoSway || 0, logoSwayT: c.logoSwayT || 6, noHead: c.noHead === true, loadFx: ['curtain', 'rings', 'text', 'off'].includes(c.loadFx) ? c.loadFx : '', loadClr: /^(rose|#[0-9a-f]{6})$/.test(c.loadClr || '') ? c.loadClr : '', imgFit: c.imgFit === 'fill' ? 'fill' : '', descHide: c.descHide === true, prodBg: c.prodBg && (c.prodBg.preset || c.prodBg.img) ? cleanProdBg(c.prodBg) : null, lockIn: c.lockIn && c.lockIn.on ? cleanLockIn(c.lockIn) : null, cine: c.cine && (c.cine.on || c.cine.prods) ? cleanCine(c.cine) : null, cartBtn: c.cartBtn === true, tb: (c.tb && c.tb.on) ? tbOf(c) : null, fullW: c.fullW === true, bnFull: c.bnFull === true, noShelf: c.noShelf === true, imgNat: c.imgNat === true, noStrip: c.noStrip === true, intro: c.intro && c.intro.on ? c.intro : null, journey: c.journey && c.journey.on ? c.journey : null, bannerMode: c.bannerMode === 'bg' ? 'bg' : '', vidMode: ['loop', 'bg'].includes(c.vidMode) ? c.vidMode : '', progress: c.progress.on, org: PG.withPages(require('./_orgpages').pub((s.cfg || {}).org, { faq: c.faq, terms: c.terms, cross: XL }), c.pages),
           notes: c.notes.filter(x => PG.noteLive(x, Date.now())).map(x => ({ id: x.id, text: x.text, tone: x.tone })), fields: c.fields, liveOn: c.live.on, },
         embed: { mode: S.embedAllow, sites: S.embedSites }, give: GV, open: isOpen(s), status: s.status, products: s.products.filter(p => p.active !== false).map(pubProd), pkgs: s.pkgs.filter(pkgLive).map(pubPkg), rep: rep ? { name: rep.name || '', code: rep.code } : null, pay: PAY.provs(s, S).length > 0, payVia: PAY.provs(s, S)[0] || '', later: cfgOf(s).allowUnpaid };
       res.setHeader('Server-Timing', 'load;dur=' + (T1 - T0) + ', rest;dur=' + (Date.now() - T1));
@@ -573,9 +574,22 @@ module.exports = async (req, res) => {
     }
     if (a === 'status') {
       const id = String(b.id || ''); if (!/^au[0-9a-f]{22}$/.test(id)) return json(res, 400, { error: 'id' });
-      const L = await db('auction_order?id=eq.' + id + '&select=id,sale_id,status,amount,don,no&limit=1'); const o = L && L[0]; if (!o) return json(res, 404, { error: 'no order' });
+      const L = await db('auction_order?id=eq.' + id + '&select=id,sale_id,status,amount,don,no,rep_id&limit=1'); const o = L && L[0]; if (!o) return json(res, 404, { error: 'no order' });
       const S2 = await db('auction_sale?id=eq.' + o.sale_id + '&select=slug&limit=1'), s = S2 && S2[0] && await load(S2[0].slug);
-      return json(res, 200, { status: o.status, amount: +o.amount, don: +o.don || 0, no: o.status === 'paid' ? o.no || null : null, tickets: o.status === 'paid' && s ? await ticketsOf(o, s) : [] });
+      return json(res, 200, { status: o.status, amount: +o.amount, don: +o.don || 0, no: o.status === 'paid' ? o.no || null : null, rep: !!o.rep_id, tickets: o.status === 'paid' && s ? await ticketsOf(o, s) : [] });
+    }
+    /* קוד נציג אחרי התשלום (cfg.repAfterWeb): רק להזמנה ששולמה, שאין לה נציג, ועד 3 שעות אחרי התשלום. נציג שכבר נרשם על ההזמנה לא מוחלף */
+    if (a === 'setrep') {
+      const id = String(b.id || ''); if (!/^au[0-9a-f]{22}$/.test(id)) return json(res, 400, { error: 'id' });
+      const o = (await db('auction_order?id=eq.' + id + '&select=id,sale_id,status,rep_id,paid_at&limit=1').catch(() => []))[0];
+      if (!o || o.status !== 'paid') return json(res, 404, { error: 'no order', message: 'ההזמנה לא נמצאה' });
+      if (o.rep_id) return json(res, 409, { error: 'has rep', message: 'הרכישה כבר רשומה על שם נציג' });
+      if (!o.paid_at || Date.now() - new Date(o.paid_at) > 3 * 3600e3) return json(res, 410, { error: 'late', message: 'אפשר להוסיף קוד נציג רק בשעות הראשונות אחרי התשלום' });
+      const S2 = await db('auction_sale?id=eq.' + o.sale_id + '&select=slug&limit=1'), s = S2 && S2[0] && await load(S2[0].slug, true);
+      if (!s || !cfgOf(s).repAfterWeb) return json(res, 403, { error: 'off' });
+      const r = await repBy(s.id, b.code); if (!r) return json(res, 404, { error: 'rep', message: 'קוד הנציג לא נמצא' });
+      await db('auction_order?id=eq.' + id + '&rep_id=is.null', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ rep_id: r.id, rep_src: 'after' }) });
+      return json(res, 200, { ok: true, name: r.name || '' });
     }
     /* דף הפתיחה /auction (בלי כתובת מכירה) */
     if (a === 'home') { res.setHeader('Cache-Control', 'public, max-age=60'); const S = await site(); return json(res, 200, { canOpen: S.open, intro: S.intro, infoText: S.infoText }); }
