@@ -25,7 +25,7 @@ async function pubReps(s) {
 }
 function prodSay(s, p, full, nameSaid, inc) {
   const iv = (s.cfg || {}).ivr || {}, y = (p.cfg || {}).y, out = [];
-  if (y && iv.path) out.push(fy(s, y));
+  if (y && fy(s, y)) out.push(fy(s, y));
   else if (!nameSaid) out.push(T('מוצר ' + p.num + ' ' + p.name));
   /* inc: בחבילת בחירה חופשית שנשארו בה כרטיסים – גם "כלול בחבילה" וגם המחיר של כרטיס נוסף מעבר לחבילה */
   if (full !== false && inc > 0) out.push(M(s, 'inPkg', { 'טקסט': inc === 1 ? 'כרטיס אחד' : inc + ' כרטיסים' }));
@@ -199,7 +199,7 @@ const PH_RE = /(\{(?:מכירה|סכום|כרטיסים|חבילה|מקש|מוצ
 function partsOf(text) { return String(text).split(PH_RE).map(x => { const m = /^\{(.+)\}$/.exec(x); return m ? { v: m[1] } : { s: x.trim() }; }); }
 function M(s, key, V) {
   s = s || {}; /* גם לפני שהמכירה נטענה (למשל שלוחה לא מוגדרת) */
-  const cfg = s.cfg || {}, ia = cfg.ivrAudio || {}, ivp = (cfg.ivr || {}).path, P = partsOf(MSG[key][1]);
+  const cfg = s.cfg || {}, ia = cfg.ivrAudio || {}, ivp = (cfg.ivr || {}).recDir || (cfg.ivr || {}).path, P = partsOf(MSG[key][1]);
   const au = i => { const a = ia[key + '#' + i] || (i === 0 ? ia[key] : null); return a && (a.y || a.mute) ? a : null; };
   /* הקלטה אחת לכל ההודעה: מחליפה את כל הטקסט (גם את הסכום והכמות). או סימון "בלי טקסט": ההודעה לא מושמעת */
   const all = ia[key + '#all'];
@@ -221,9 +221,9 @@ function M(s, key, V) {
   return T(txt.replace(/\{(מכירה|סכום|כרטיסים|חבילה|מקש|מוצר|שם|מספר|טקסט)\}/g, (x, k) => val(k)));
 }
 /* שם החבילה בטלפון: הקלטה של השם (לשונית החבילות) אם הועלתה, אחרת הקראה */
-const pkgNameRaw = (s, k) => { const yn = ((k && k.cfg) || {}).yn, p = ((s.cfg || {}).ivr || {}).path; return yn && p ? fy(s, yn) : ''; };
+const pkgNameRaw = (s, k) => { const yn = ((k && k.cfg) || {}).yn; return yn ? fy(s, yn) : ''; };
 /* קובץ הקלטה בנתיב מלא (תיעוד ימות: f-/8/error משמיע את error מתיקייה 8), כך שכל שלוחה של המכירה משמיעה מתיקיית ההקלטות בלי הגדרה נוספת. בקו נוסף ההקלטות מועתקות לתיקייה עם אותו מספר */
-const fy = (s, y) => { const iv = ((s && s.cfg) || {}).ivr || {}; return y && iv.path ? 'f-/' + iv.path + '/' + y : ''; };
+const fy = (s, y) => { const iv = ((s && s.cfg) || {}).ivr || {}, d = (iv.recDir || iv.path || '').replace(/^\/+|\/+$/g, ''); return y && d ? 'f-/' + d + '/' + y : ''; };
 const pkgKey = (k, i) => String(+((k.cfg || {}).key) || i + 1);
 /* מקשים מיוחדים שפועלים בכל שלב (הגדרה בניהול): חזרה שלב אחורה, יציאה לשלוחה הראשית של הקו, או מעבר לשלוחה. ברירת מחדל: אפס חזרה, כוכבית יציאה */
 const keysOf = c => { const K = ((c || {}).ivr || {}).keys; return K && typeof K === 'object' ? K : { '0': { a: 'back' }, '*': { a: 'exit' } }; };
@@ -323,7 +323,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
     st.pkg = k0; st.cart = []; st.bonus = '';
     const k = st.pkg, nm = String(k.name || '').replace(/^חבילה\s+/, ''), pm = pmOf(k), B = bonusOfPkg(k);
     /* הקלטה של החבילה עצמה (לשונית החבילות) במקום "זכיתם ב..." */
-    const ky = (k.cfg || {}).y, ivp = ((s.cfg || {}).ivr || {}).path; st.msg.push(ky && ivp ? fy(s, ky) : M(s, 'pkgWon', { 'חבילה': pkgNameRaw(s, k) ? { raw: pkgNameRaw(s, k) } : nm }));
+    const ky = (k.cfg || {}).y; st.msg.push(ky && fy(s, ky) ? fy(s, ky) : M(s, 'pkgWon', { 'חבילה': pkgNameRaw(s, k) ? { raw: pkgNameRaw(s, k) } : nm }));
     if (k.kind === 'fixed') { const pc = pkgCnt(k); if (pc && !(Array.isArray(k.comp) && k.comp.length)) st.msg.push(T('בחבילה ' + (pc.per === 1 ? 'כרטיס אחד' : pc.per + ' כרטיסים') + ' בכל אחד מ ' + pc.prods + ' המוצרים בקטלוג, סך הכל ' + pc.tickets + ' כרטיסים')); st.msg.push(M(s, 'ph_d9d955')); st.phase = 'more'; }
     else { const br = browse === 'auto' || browse === 'menu'; if (br || k.kind !== 'free') st.msg.push(T(k.kind === 'free' ? 'יש לכם ' + k.qty + ' כרטיסים לבחירה' + (pm ? ' עד ' + pm + ' כרטיסים לכל מוצר' : '') : 'יש לכם ' + nis(k.credit) + ' לניצול')); if (br) startBrowse(browse, 0); else st.phase = 'prod'; }
     if (B && B.mode === 'auto') st.msg.push(T('וקיבלתם בונוס מתנה ' + B.items.join(' ו')));

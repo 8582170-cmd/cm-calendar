@@ -376,7 +376,7 @@ function cleanCfg(old, b) {
     if (X.password) cc.password = String(X.password).trim().replace(/[,&=]/g, '').slice(0, 120); if (X.clearPassword) delete cc.password;
     c.ivr = { ...v0, cc }; delete b.ivr.cc; }
   if (b.ivr && typeof b.ivr === 'object') { const v = { ...(c.ivr || {}) }; if (!v.key) v.key = crypto.randomBytes(8).toString('hex');
-    if (b.ivr.path != null) v.path = String(b.ivr.path).replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40); if (b.ivr.payPath != null) v.payPath = String(b.ivr.payPath).replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40);
+    if (b.ivr.path != null) v.path = String(b.ivr.path).replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40); if (b.ivr.recDir != null) v.recDir = String(b.ivr.recDir).replace(/[^A-Za-z0-9/]/g, '').replace(/\/{2,}/g, '/').replace(/^\/+|\/+$/g, '').slice(0, 60); if (b.ivr.payPath != null) v.payPath = String(b.ivr.payPath).replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40);
     if (b.ivr.listChunk != null) v.listChunk = Math.max(3, Math.min(30, Math.floor(+b.ivr.listChunk) || 10));
     if (b.ivr.browse != null) v.browse = ['list', 'auto', 'menu', 'none'].includes(b.ivr.browse) ? b.ivr.browse : 'list';
     if (b.ivr.menu != null) { const AC = ['pkg', 'prod', 'don', 'info', 'all', 'goto'], seen = new Set(); v.menu = (Array.isArray(b.ivr.menu) ? b.ivr.menu : []).slice(0, 10).map(r => ({ k: String((r || {}).k == null ? '' : r.k).replace(/\D/g, '').slice(0, 1), a: AC.includes((r || {}).a) ? r.a : '', to: String((r || {}).to || '').replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40), say: clean((r || {}).say, 200).replace(/[.=&"<>,-]/g, ' ').replace(/\s+/g, ' ').trim() })).filter(r => r.k !== '' && r.a && (r.a !== 'goto' || r.to) && !['8', '9'].includes(r.k) && !seen.has(r.k) && seen.add(r.k)); if (!v.menu.length) delete v.menu; }
@@ -985,7 +985,7 @@ module.exports = async (req, res) => {
       const ia = { ...((s.cfg || {}).ivrAudio || {}) }, iv = (s.cfg || {}).ivr || {}; let warn = '';
       if (b.mute) ia[ak] = { mute: true };
       else if (!url) { delete ia[ak]; if (idx === 0 && !isAll) delete ia[key]; }
-      else if (iv.token && iv.path) {
+      else if (iv.token && recDirOf(iv)) {
         try { const f = await fetch(url, { signal: AbortSignal.timeout(20000) }); if (!f.ok) throw new Error('fetch ' + f.status); const buf = await f.arrayBuffer(), nm = 'am' + s.id + key.toLowerCase() + tag;
           await ymUploadAll(iv, nm, buf).catch(e => { if (!e.extra) throw e; warn = 'הועלה לקו הראשי. ' + e.message; }); ia[ak] = { url, y: nm }; if (idx === 0 && !isAll) delete ia[key]; }
         catch (e) { warn = 'ההעלאה לימות המשיח נכשלה: ' + String(e.message).slice(0, 120); ia[ak] = { url }; }
@@ -995,14 +995,14 @@ module.exports = async (req, res) => {
     }
     /* העתקת כל ההקלטות שכבר הועלו לקווים הנוספים (12 קבצים בכל בקשה, from = המקום ברשימה) */
     if (a === 'ivrSync') {
-      const iv = (s.cfg || {}).ivr || {}, dest = ivLines(iv).slice(1).filter((x, i) => b.line == null || String(b.line) === '' || +b.line === i);
-      if (!iv.path) return json(res, 400, { error: 'ivr', message: 'חסר מספר השלוחה (תיקיית ההקלטות)' }); if (!dest.length) return json(res, 400, { error: 'none', message: 'אין קו נוסף עם טוקן' });
+      const iv = (s.cfg || {}).ivr || {}, dest = ivLines(iv).filter(x => x.n > 0 || b.main);
+      if (!recDirOf(iv)) return json(res, 400, { error: 'ivr', message: 'חסרה תיקיית ההקלטות' }); if (!dest.length) return json(res, 400, { error: 'none', message: 'אין קו להעתקה' });
       const L = []; Object.values((s.cfg || {}).ivrAudio || {}).forEach(x => { if (x && x.y && x.url) L.push([x.y, x.url]); });
       s.products.forEach(p => { if ((p.cfg || {}).y && p.audio) L.push([p.cfg.y, p.audio]); });
       s.pkgs.forEach(k => { const c = k.cfg || {}; if (c.y && c.audio) L.push([c.y, c.audio]); if (c.yn && c.audioName) L.push([c.yn, c.audioName]); });
       const from = Math.max(0, +b.from || 0), part = L.slice(from, from + 12), fail = [];
       for (const [nm, url] of part) { try { const f = await fetch(url, { signal: AbortSignal.timeout(20000) }); if (!f.ok) throw new Error('fetch ' + f.status); const buf = await f.arrayBuffer(); for (const d of dest) await ymUpload(d.token, 'ivr2:/' + d.path + '/' + nm + '.wav', buf); } catch (e) { fail.push(nm + ': ' + String(e.message).slice(0, 60)); } }
-      return json(res, 200, { ok: true, total: L.length, next: from + part.length < L.length ? from + part.length : 0, fail, dest: dest.map(x => 'קו ' + (x.n + 1)) });
+      return json(res, 200, { ok: true, total: L.length, next: from + part.length < L.length ? from + part.length : 0, fail, dest: dest.map(x => (x.n ? 'קו ' + (x.n + 1) : 'הקו הראשי') + ' (' + x.path + ')') });
     }
     if (a === 'audioSet' && b.pkg) {
       const k = s.pkgs.find(x => String(x.id) === String(b.pkg)); if (!k) return json(res, 404, { error: 'pkg' });
@@ -1010,7 +1010,7 @@ module.exports = async (req, res) => {
       if (url && !(MD && url.indexOf(MD.url + '/auction/' + s.id + '/') === 0)) return json(res, 400, { error: 'url' });
       const cf = { ...(k.cfg || {}) }, iv = (s.cfg || {}).ivr || {}; let warn = '';
       const fA = b.what === 'name' ? 'audioName' : 'audio', fY = b.what === 'name' ? 'yn' : 'y'; /* name: הקלטה של שם החבילה; אחרת: הקלטה של "זכיתם ב..." */
-      if (url && iv.token && iv.path) {
+      if (url && iv.token && recDirOf(iv)) {
         try { const f = await fetch(url, { signal: AbortSignal.timeout(20000) }); if (!f.ok) throw new Error('fetch ' + f.status); const buf = await f.arrayBuffer(); const nm = 'au' + s.id + (b.what === 'name' ? 'kn' : 'k') + k.id;
           await ymUploadAll(iv, nm, buf).catch(e => { if (!e.extra) throw e; warn = 'הועלה לקו הראשי. ' + e.message; }); cf[fY] = nm; }
         catch (e) { warn = 'הקובץ נשמר באתר, אבל ההעלאה לימות המשיח נכשלה: ' + String(e.message).slice(0, 120); }
@@ -1025,7 +1025,7 @@ module.exports = async (req, res) => {
       if (url && !(MD && url.indexOf(MD.url + '/auction/' + s.id + '/') === 0)) return json(res, 400, { error: 'url' });
       const cf = { ...(p.cfg || {}) }; let warn = '';
       const iv = (s.cfg || {}).ivr || {};
-      if (url && iv.token && iv.path) {
+      if (url && iv.token && recDirOf(iv)) {
         try { const f = await fetch(url, { signal: AbortSignal.timeout(20000) }); if (!f.ok) throw new Error('fetch ' + f.status); const buf = await f.arrayBuffer(); const nm = 'au' + s.id + 'p' + p.num;
           await ymUploadAll(iv, nm, buf).catch(e => { if (!e.extra) throw e; warn = 'הועלה לקו הראשי. ' + e.message; }); cf.y = nm; }
         catch (e) { warn = 'הקובץ נשמר באתר, אבל ההעלאה לימות המשיח נכשלה: ' + String(e.message).slice(0, 120); }
@@ -1041,7 +1041,9 @@ module.exports = async (req, res) => {
   }
 };
 /* כל הקווים שמפעילים את המכירה: הקו הראשי (טוקן ותיקייה מהגדרות הטלפון) והקווים הנוספים. כל הקלטה עולה לכולם */
-const ivLines = iv => [{ token: iv.token }].concat(Array.isArray(iv.lines) ? iv.lines : []).filter(x => x && x.token).map((x, i) => ({ token: x.token, path: iv.path, n: i }));
+/* תיקיית ההקלטות: שדה נפרד (recDir, אפשר גם שם באנגלית כמו 999/Messages); ריק = תיקיית השלוחה הראשית */
+const recDirOf = iv => (iv.recDir || iv.path || '').replace(/^\/+|\/+$/g, '');
+const ivLines = iv => [{ token: iv.token }].concat(Array.isArray(iv.lines) ? iv.lines : []).filter(x => x && x.token).map((x, i) => ({ token: x.token, path: recDirOf(iv), n: i }));
 async function ymUploadAll(iv, nm, buf) { const L = ivLines(iv), bad = []; for (const x of L) { try { await ymUpload(x.token, 'ivr2:/' + x.path + '/' + nm + '.wav', buf); } catch (e) { if (x.token === iv.token) throw e; bad.push('קו ' + (x.n + 1) + ': ' + String(e.message).slice(0, 60)); } } if (bad.length) throw Object.assign(new Error('קו נוסף: ' + bad.join(' | ')), { extra: true }); }
 /* העלאת קובץ שמע למערכת של הארגון בימות (עם הטוקן של המכירה) */
 async function ymUpload(token, path, buf) {
