@@ -974,7 +974,7 @@ module.exports = async (req, res) => {
     /* הקלטה להודעת שיחה: לחלק קבוע (idx), או אחת לכל ההודעה (idx='all', מחליפה את כל הטקסט). אפשר גם לסמן "בלי טקסט" (mute) */
     /* חלקים נוספים להודעה (cfg.ivrAdd[key] = [{t} טקסט | {url, y} הקלטה, b: לפני ההודעה]): עד 6 לכל הודעה */
     if (a === 'msgAddSave' || a === 'msgAddUrl' || a === 'msgAddRec') {
-      const IV = require('./_auction_ivr'), key = String(b.key || ''); if (!IV.MSG[key]) return json(res, 400, { error: 'key' });
+      const IV = require('./_auction_ivr'), key = String(b.key || ''); if (!IV.MSG[key] && !(/^pkgWon@\d+$/.test(key) && s.pkgs.some(k => 'pkgWon@' + k.id === key))) return json(res, 400, { error: 'key' }); /* pkgWon@<חבילה>: הודעה נוספת לחבילה אחת, סביב "זכיתם ב..." */
       const AD = { ...((s.cfg || {}).ivrAdd || {}) }, cur = Array.isArray(AD[key]) ? AD[key] : [], iv = (s.cfg || {}).ivr || {}; let warn = '';
       if (a === 'msgAddUrl') { const ext = /^(mp3|wav|m4a|ogg)$/.test(String(b.ext || '')) ? b.ext : 'mp3', M = require('./_r2').mediaPut('auction/' + s.id + '/x-' + key + '-' + Date.now().toString(36) + '.' + ext);
         if (!M) return json(res, 503, { error: 'storage', message: 'אחסון הקבצים לא מוגדר באתר' }); return json(res, 200, M); }

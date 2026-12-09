@@ -378,7 +378,11 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
     st.pkg = k0; st.cart = []; st.bonus = '';
     const k = st.pkg, nm = String(k.name || '').replace(/^חבילה\s+/, ''), pm = pmOf(k), B = bonusOfPkg(k);
     /* הקלטה של החבילה עצמה (לשונית החבילות) במקום "זכיתם ב..." */
+    /* חלקים נוספים לחבילה הזאת (ניהול, לשונית החבילות): טקסט או הקלטה, לפני "זכיתם ב..." או אחריו */
+    const AX = (((s.cfg || {}).ivrAdd || {})['pkgWon@' + k.id]) || [], axs = x => x.t ? T(x.t) : x.y ? fy(s, x.y) : '';
+    AX.filter(x => x && x.b).forEach(x => st.msg.push(axs(x)));
     const ky = (k.cfg || {}).y; st.msg.push(ky && fy(s, ky) ? fy(s, ky) : M(s, 'pkgWon', { 'חבילה': pkgNameRaw(s, k) ? { raw: pkgNameRaw(s, k) } : nm }));
+    AX.filter(x => x && !x.b).forEach(x => st.msg.push(axs(x)));
     if (k.kind === 'fixed') { const pc = pkgCnt(k); if (pc && !(Array.isArray(k.comp) && k.comp.length)) st.msg.push(T('בחבילה ' + (pc.per === 1 ? 'כרטיס אחד' : pc.per + ' כרטיסים') + ' בכל אחד מ ' + pc.prods + ' המוצרים בקטלוג, סך הכל ' + pc.tickets + ' כרטיסים')); st.msg.push(M(s, 'ph_d9d955')); st.phase = 'more'; }
     else { const br = browse === 'auto' || browse === 'menu'; if (br || k.kind !== 'free') st.msg.push(T(k.kind === 'free' ? 'יש לכם ' + k.qty + ' כרטיסים לבחירה' + (pm ? ' עד ' + pm + ' כרטיסים לכל מוצר' : '') : 'יש לכם ' + nis(k.credit) + ' לניצול')); if (br) startBrowse(browse, 0); else st.phase = 'prod'; }
     if (B && B.mode === 'auto') st.msg.push(T('וקיבלתם בונוס מתנה ' + B.items.join(' ו')));
