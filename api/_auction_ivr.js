@@ -69,6 +69,16 @@ const MSG = {
   infoAddr: ['אחרי התשלום: הקלטת הכתובת', 'נא הקליטו את כתובת המגורים שלכם בקול ברור ואיטי, ובסיום המתינו'],
   infoCity: ['אחרי התשלום: הקלטת העיר', 'נא הקליטו את שם העיר בקול ברור ואיטי, ובסיום המתינו'],
   infoEcho: ['אחרי התשלום: השמעת מה שנקלט', 'נקלט, {טקסט}. אם נקלט נכון הקישו 1, להקלטה מחדש הקישו 2'],
+  infoEchoRec: ['אחרי התשלום: אחרי השמעת ההקלטה', 'אם ההקלטה תקינה הקישו 1, להקלטה מחדש הקישו 2'],
+  infoEchoKb: ['אחרי התשלום: השמעת מה שהוקלד', 'הוקלד, {טקסט}. אם נכון הקישו 1, להקלדה מחדש הקישו 2'],
+  infoHow: ['אחרי התשלום: בחירה בין הקלטה להקלדה', 'להקלטה הקישו 1, להקלדה במקשי הטלפון הקישו 2'],
+  infoKbName: ['אחרי התשלום: הקלדת השם', 'נא הקלידו את השם שלכם באותיות במקשי הטלפון'],
+  infoKbAddr: ['אחרי התשלום: הקלדת הכתובת', 'נא הקלידו את כתובת המגורים באותיות במקשי הטלפון'],
+  infoKbCity: ['אחרי התשלום: הקלדת העיר', 'נא הקלידו את שם העיר באותיות במקשי הטלפון'],
+  infoRecName: ['אחרי התשלום: הקלטת השם (בלי זיהוי דיבור)', 'נא הקליטו את השם שלכם בקול ברור ואיטי, ולסיום הקישו סולמית'],
+  infoRecAddr: ['אחרי התשלום: הקלטת הכתובת (בלי זיהוי דיבור)', 'נא הקליטו את כתובת המגורים בקול ברור ואיטי, ולסיום הקישו סולמית'],
+  infoRecCity: ['אחרי התשלום: הקלטת העיר (בלי זיהוי דיבור)', 'נא הקליטו את שם העיר בקול ברור ואיטי, ולסיום הקישו סולמית'],
+  repHas: ['אחרי התשלום: האם יש קוד נציג', 'האם יש לכם קוד של נציג? אם כן הקישו 1, אם לא הקישו 2'],
   infoBad: ['אחרי התשלום: לא נקלט דיבור', 'לא נקלט, נסו שוב'],
   nextProd: ['בלי תפריט אחרי הוספה: בקשת המוצר הבא', 'הקישו את מספר המוצר הבא וסולמית, לסיום ולתשלום הקישו סולמית'],
   pkgItem: ['תפריט החבילות: כל חבילה', 'ל{חבילה} במחיר {סכום} הקישו {מקש}'],
@@ -983,44 +993,57 @@ module.exports = async (req, res) => {
         const said = o2 => { const L = o2.serials || []; return !L.length ? [] : L.length === 1 ? [M(s, 'ph_bde230'), 'n-' + L[0]] : [M(s, 'ph_577fcc'), 'n-' + L[0], M(s, 'ph_344c1d'), 'n-' + L[L.length - 1]]; };
         const serials = async () => ((await db('auction_ticket?order_id=eq.' + o.id + '&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => x.serial);
         /* קוד נציג אחרי התשלום (cfg.repAfterPhone): למי שלא הקיש קוד לפני. נשאל במשתנה RA (ניסיון שני RA2), כדי לא להזיז את מספור ההקשות */
-        /* פרטי הרוכש אחרי התשלום (cfg.ivr.after: name / addr / city): הקלטה ותמלול של ימות (voice במנוע ההקלטות), השמעת מה שנקלט ואישור או הקלטה מחדש (עד 3 ניסיונות).
-           משתנים: I<שדה>_<ניסיון> = הטקסט, K<שדה>_<ניסיון> = 1 אישור / 2 מחדש */
-        const INFO = Array.isArray(iv.after) ? iv.after.filter(x => ['name', 'addr', 'city'].includes(x)) : [];
+        /* פרטי הרוכש אחרי התשלום (cfg.ivr.after: [{k: name/addr/city, m, ok}]).
+           m: stt = הקלטה עם זיהוי דיבור (מנוע ההקלטות של ימות), rec = הקלטה בלי זיהוי, kb = הקלדה באותיות, crec / cstt = תפריט: הקלטה (רגילה / עם זיהוי) או הקלדה. ok = להשמיע ולבקש אישור.
+           משתנים לכל שדה fi וניסיון n (עד 3): C<fi>_<n> בחירת דרך, I<fi>_<n> התשובה, K<fi>_<n> אישור (1) או מחדש (2) */
+        const INFO = (Array.isArray(iv.after) ? iv.after : []).map(x => typeof x === 'string' ? { k: x, m: 'stt', ok: true } : x).filter(x => x && ['name', 'addr', 'city'].includes(x.k) && x.m);
+        const RD = (((s.cfg || {}).ivr || {}).recDir || iv.path || '').replace(/^\/+|\/+$/g, '');
         const fin = async parts => {
           if (!INFO.length) return bye(parts.concat(M(s, 'end')));
-          const got = {}, clean = x => String(x || '').replace(/^Digits-.*$/, '').replace(/[=&,.<>"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+          const got = {}, recs = {}, clean = x => String(x || '').replace(/^Digits-.*$/, '').replace(/[=&,.<>"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+          const R = (P, v, prm) => out('read=' + parts.concat(P).filter(Boolean).join('.') + '=' + [v].concat(prm).join(','));
+          const cap = { name: 'Name', addr: 'Addr', city: 'City' };
           for (let fi = 0; fi < INFO.length; fi++) {
-            let n = 1, val = null;
-            for (; n <= 3 && q['I' + fi + '_' + n] != null; n++) {
-              const txt = clean(q['I' + fi + '_' + n]), ok = q['K' + fi + '_' + n];
-              if (!txt) continue;
-              if (ok == null) return out('read=' + parts.concat(M(s, 'infoEcho', { 'טקסט': txt })).filter(Boolean).join('.') + '=' + ['K' + fi + '_' + n, 'no', 1, 1, 10, 'NO', 'no', 'no', '', '1.2', '', '', '', '', 'no'].join(','));
-              if (String(ok) === '1') { val = txt; break; }
+            const F = INFO[fi], C = cap[F.k]; let n = 1, val = null, rv = null;
+            for (; n <= 3; n++) {
+              const iK = 'I' + fi + '_' + n, cK = 'C' + fi + '_' + n, kK = 'K' + fi + '_' + n;
+              let m = F.m; if (m === 'crec' || m === 'cstt') { if (q[cK] == null) return R([M(s, 'infoHow')], cK, ['no', 1, 1, 10, 'NO', 'no', 'no', '', '1.2', '', '', '', '', 'no']); m = String(q[cK]) === '2' ? 'kb' : m === 'crec' ? 'rec' : 'stt'; }
+              const recNm = 'rp' + crypto.createHash('sha256').update(call + ':' + fi + ':' + n).digest('hex').slice(0, 14);
+              if (q[iK] == null) {
+                if (m === 'rec') return R([M(s, 'infoRec' + C)], iK, ['no', 'record', RD ? '/' + RD : '', recNm, 'no', 'yes', '', '1', '40']);
+                if (m === 'kb') return R([M(s, 'infoKb' + C)], iK, ['no', 60, 1, 40, 'HebrewKeyboard', 'no', 'no', '', '', '', '', '', '', 'no']);
+                return R([n > 1 && !clean(q['I' + fi + '_' + (n - 1)]) && F.m !== 'rec' ? M(s, 'infoBad') : '', M(s, 'info' + C)], iK, ['no', 'voice', '', 'no', '', 'record', '3', '25']);
+              }
+              const txt = m === 'rec' ? '' : clean(q[iK]);
+              if (m !== 'rec' && !txt) continue;
+              if (!F.ok) { if (m === 'rec') rv = recNm; else val = txt; break; }
+              if (q[kK] == null) return R(m === 'rec' ? [RD ? 'f-/' + RD + '/' + recNm : '', M(s, 'infoEchoRec')] : [M(s, m === 'kb' ? 'infoEchoKb' : 'infoEcho', { 'טקסט': txt })], kK, ['no', 1, 1, 10, 'NO', 'no', 'no', '', '1.2', '', '', '', '', 'no']);
+              if (String(q[kK]) === '1') { if (m === 'rec') rv = recNm; else val = txt; break; }
             }
-            if (val == null && n <= 3) { const bad = n > 1 && !clean(q['I' + fi + '_' + (n - 1)]);
-              return out('read=' + parts.concat(bad ? M(s, 'infoBad') : '', M(s, { name: 'infoName', addr: 'infoAddr', city: 'infoCity' }[INFO[fi]])).filter(Boolean).join('.') + '=' + ['I' + fi + '_' + n, 'no', 'voice', '', 'no', '', 'record', '3', '25'].join(',')); }
-            got[INFO[fi]] = val || '';
+            if (val) got[F.k] = val; if (rv) recs['rec_' + F.k] = (RD ? '/' + RD : '') + '|' + rv;
           }
-          /* שמירה בהזמנה ובכרטיס הלקוח (בקשה חוזרת כותבת אותו דבר) */
-          try { const o3 = (await db('auction_order?id=eq.' + o.id + '&select=answers&limit=1'))[0] || {}, an = { ...(o3.answers || {}) }; if (got.city) an.city = got.city; if (got.addr) an.addr = got.addr;
+          /* שמירה בהזמנה ובכרטיס הלקוח (בקשה חוזרת כותבת אותו דבר). הקלטות: answers.rec_<שדה> = נתיב|שם, להאזנה בניהול */
+          try { const o3 = (await db('auction_order?id=eq.' + o.id + '&select=answers&limit=1'))[0] || {}, an = { ...(o3.answers || {}), ...recs }; if (got.city) an.city = got.city; if (got.addr) an.addr = got.addr;
             await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ...(got.name ? { name: got.name } : {}), answers: an }) });
-            if (ph) await A().customer(s, { phone: ph, name: got.name || '', city: got.city || '', addr: got.addr || '' }); } catch (e) { console.error('phone info', e.message); }
+            if (ph && (got.name || got.city || got.addr)) await A().customer(s, { phone: ph, name: got.name || '', city: got.city || '', addr: got.addr || '' }); } catch (e) { console.error('phone info', e.message); }
           return bye(parts.concat(M(s, 'end')));
         };
         const wantRep = o.status === 'paid' && c.repAfterPhone && !o.rep_id;
         const askRep = (parts, v) => out('read=' + parts.filter(Boolean).join('.') + '=' + [v, 'no', 10, 1, 15, 'NO', 'no', 'no', '', '', '', '', '', '', 'no'].join(','));
-        const repQ = M(s, 'ph_96cc9f');
-        if (o.status === 'paid' && INFO.length && Object.keys(q).some(k => /^I\d_\d$/.test(k))) return fin([]); /* כבר בשלב פרטי הרוכש */
+        const repQ = M(s, 'ph_96cc9f'), askRQ = parts => out('read=' + parts.concat(M(s, 'repHas')).filter(Boolean).join('.') + '=' + ['RQ', 'no', 1, 1, 10, 'NO', 'no', 'no', '', '1.2', '', '', '', '', 'no'].join(','));
+        if (o.status === 'paid' && INFO.length && Object.keys(q).some(k => /^[ICK]\d_\d$/.test(k))) return fin([]); /* כבר בשלב פרטי הרוכש */
+        /* קוד נציג אחרי התשלום: קודם תפריט "האם יש לכם קוד" (RQ: 1 כן, 2 לא), ורק אחר כך הקשת הקוד (RA) */
+        if (wantRep && q.RQ != null && q.RA == null && q.RA2 == null) { if (String(q.RQ) === '1') return askRep([repQ], 'RA'); return fin([]); }
         if (wantRep && (q.RA != null || q.RA2 != null)) {
           const code = String(q.RA2 != null ? q.RA2 : q.RA).replace(/\D/g, '');
-          if (!code || /^0+$/.test(code) || code === '2') return fin([]);
+          if (!code || /^0+$/.test(code)) return fin([]);
           const pc = code.length >= 9 ? A().phoneN(code) : '', r = (await db('auction_rep?sale_id=eq.' + s.id + '&' + (pc ? 'or=(phone.eq.' + pc + ',phone2.eq.' + pc + ')' : 'code=eq.' + code) + '&active=is.true&select=id,name&limit=1').catch(() => []))[0];
           if (r) { await db('auction_order?id=eq.' + o.id + '&rep_id=is.null', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ rep_id: r.id, rep_src: 'after' }) }).catch(() => {});
             return fin([T('תודה, הרכישה נרשמה על שם ' + (r.name && !/^נציג טלפוני/.test(r.name) ? r.name : 'הנציג'))]); }
           if (q.RA2 == null) return askRep([M(s, 'ph_9a8a13'), M(s, 'ph_7ee54f')], 'RA2');
           return fin([M(s, 'ph_9a8a13')]);
         }
-        if (o.status === 'paid') { const P0 = pre.concat(M(s, 'ph_fa4160')).concat(noSay(o.no), said({ serials: await serials() })); return wantRep ? askRep(P0.concat(repQ), 'RA') : fin(P0); }
+        if (o.status === 'paid') { const P0 = pre.concat(M(s, 'ph_fa4160')).concat(noSay(o.no), said({ serials: await serials() })); return wantRep ? askRQ(P0) : fin(P0); }
         /* חזרה מסליקת האשראי של ימות: CreditCard_CODE */
         const cc = iv.cc || {};
         if (q.CreditCard_CODE != null && cc.on) {
@@ -1032,7 +1055,7 @@ module.exports = async (req, res) => {
           if (okL.includes(code.toLowerCase())) {
             const r = await A().markPaid(o.id, { txn: 'YM-' + (code + '-' + call).slice(0, 60), callback: rec }), no = (r && r.order && r.order.no) || o.no;
             const P1 = [M(s, 'paidOk')].concat(noSay(no), said({ serials: await serials() }));
-            return c.repAfterPhone && !o.rep_id ? askRep(P1.concat(repQ), 'RA') : fin(P1);
+            return c.repAfterPhone && !o.rep_id ? askRQ(P1) : fin(P1);
           }
           await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'failed', callback: rec }) }).catch(() => {});
           if (cartOn) { await saveCart(s, ph, call + ':f', null, { cart: o.items || [], pkg: o.pkg_id ? { id: o.pkg_id } : null }).catch(() => {}); return bye(M(s, 'payFail')); }
