@@ -52,6 +52,8 @@ const MSG = {
   donSaid: ['תרומה: אחרי הקשת הסכום', 'סכום התרומה'],
   donConfirm: ['תרומה: אישור הסכום', 'לאישור הקישו 1, להקשת סכום אחר הקישו 2'],
   noPkg: ['כשאין חבילות במכירה', 'אין כרגע חבילות במכירה'],
+  pkgWon: ['אחרי בחירת חבילה', 'זכיתם ב{חבילה}!'],
+  bonusAsk: ['חבילה עם מתנת בונוס: מתי לבחור', 'אתם זכאים למתנה מיוחדת בונוס, לבחירת המתנה עכשיו הקישו 1, לבחירה לפני התשלום הקישו 2'],
   menuCart: ['תפריט ראשי: מעבר לסל (כשיש בו כרטיסים)', 'למעבר לסל ולתשלום הקישו 9'],
   navHint: ['הסבר על סולמית וכוכבית (בתחילת השיחה)', 'בכל שלב לחזרה שלב אחורה הקישו אפס, ובמקום שמקישים מספר הקישו אפס וסולמית, וליציאה לתפריט הראשי של הקו הקישו כוכבית'],
   brwIntroA: ['דפדוף אוטומטי: הסבר לפני המוצר הראשון', 'נשמיע לכם את המוצרים אחד אחרי השני, בכל רגע, וגם תוך כדי ההקראה, לבחירת המוצר הקישו 1, למוצר הקודם 2, למעבר מיידי למוצר הבא 3, ולחזרה לתפריט אפס'],
@@ -208,7 +210,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
   function selPkg(k0) {
     st.pkg = k0; st.cart = []; st.bonus = '';
     const k = st.pkg, nm = String(k.name || '').replace(/^חבילה\s+/, ''), pm = pmOf(k), B = bonusOfPkg(k);
-    st.msg.push(T('זכיתם ב' + nm + '!'));
+    st.msg.push(M(s, 'pkgWon', { 'חבילה': nm }));
     if (k.kind === 'fixed') { const pc = pkgCnt(k); if (pc && !(Array.isArray(k.comp) && k.comp.length)) st.msg.push(T('בחבילה ' + (pc.per === 1 ? 'כרטיס אחד' : pc.per + ' כרטיסים') + ' בכל אחד מ ' + pc.prods + ' המוצרים בקטלוג, סך הכל ' + pc.tickets + ' כרטיסים')); st.msg.push(T('אפשר להוסיף כרטיסים נוספים בתשלום רגיל')); st.phase = 'more'; }
     else { const br = browse === 'auto' || browse === 'menu'; if (br || k.kind !== 'free') st.msg.push(T(k.kind === 'free' ? 'יש לכם ' + k.qty + ' כרטיסים לבחירה' + (pm ? ' עד ' + pm + ' כרטיסים לכל מוצר' : '') : 'יש לכם ' + nis(k.credit) + ' לניצול')); if (br) startBrowse(browse, 0); else st.phase = 'prod'; }
     if (B && B.mode === 'auto') st.msg.push(T('וקיבלתם בונוס מתנה ' + B.items.join(' ו')));
@@ -799,7 +801,7 @@ module.exports = async (req, res) => {
       case 'prodok': return rd([M(s, 'prodConfirm')], 1, 1, '1.2');
       case 'qty': return rd([M(s, 'qtyAsk')], 3, 1);
       case 'hearp': return rd([T('להמשך הפירוט הקישו 1, לחזרה הקישו 2')], 1, 1, '1.2');
-      case 'bonusAsk': return rd([T('אתם זכאים למתנה מיוחדת בונוס. לבחירת המתנה עכשיו הקישו 1. לבחירה לפני התשלום הקישו 2')], 1, 1, '1.2');
+      case 'bonusAsk': return rd([M(s, 'bonusAsk')], 1, 1, '1.2');
       case 'bonus': { const B = st.bonusOfPkg(st.pkg); return rd([T(B ? 'בחרו את מתנת הבונוס שלכם' : '')].concat(B ? B.items.map((x, i) => T('ל' + x + ' הקישו ' + (i + 1))) : []), 1, 1); }
       case 'qtyok': case 'editok': return rd([M(s, 'qtyConfirm')], 1, 1, '1.2');
       case 'more': { const ed = st.cart.length > 0; return rd([st.leftSay(), M(s, 'moreMenu')].concat(cartOn ? [M(s, 'moreSave')] : [], ed ? [M(s, 'moreEdit')] : []), 1, 1, '1.2.3' + (cartOn ? '.4' : '') + (ed ? '.5' : '')); }
