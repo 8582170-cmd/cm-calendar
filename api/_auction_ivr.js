@@ -358,7 +358,8 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
       else if (k.kind === 'credit') { const left = ok && q.left && q.left.credit != null ? q.left.credit : +k.credit || 0, tot = +k.credit || 0; out.push(T('ניצלתם ' + nis(Math.round((tot - left) * 100) / 100) + ' מתוך ' + nis(tot) + (left ? ' נותרו ' + nis(left) + ' לניצול' : ' ניצלתם את כל החבילה'))); }
       else { const pc = pkgCnt(k); if (pc && !(Array.isArray(k.comp) && k.comp.length)) out.push(T(tk(pc.per) + ' בכל אחד מ ' + pc.prods + ' המוצרים, סך הכל ' + tk(pc.tickets))); }
     }
-    if (ok) q.lines.forEach(L => { const p = byId(L.p); if (!p) return; const paid = L.n - L.pkg - (L.bonus || 0), amt = Math.round(paid * +p.price * 100) / 100;
+    const allCat = k && k.kind === 'fixed' && !(Array.isArray(k.comp) && k.comp.length); /* "כל הקטלוג": לא מקריאים כל מוצר, רק מה שנוסף בתשלום */
+    if (ok) q.lines.forEach(L => { const p = byId(L.p); if (!p) return; const paid = L.n - L.pkg - (L.bonus || 0); if (allCat && !paid && !L.bonus) return; const amt = Math.round(paid * +p.price * 100) / 100;
       out.push(T('מוצר ' + p.num + ' ' + p.name + ' ' + tk(L.n) + (k && L.pkg && paid ? ' מהם ' + L.pkg + ' מהחבילה' : (k && L.pkg ? ' מהחבילה' : '')) + (paid && +p.price ? (k ? ' ו ' + paid + ' בתשלום נפרד ' : ' ') + 'בסכום ' + nis(amt) : ''))); });
     else st.cart.forEach(x => { const p = byId(x.p); if (p) out.push(T(tk(x.n) + ' למוצר ' + p.num + ' ' + p.name)); });
     if (st.don > 0) out.push(T('תרומה בסך ' + nis(st.don)));
