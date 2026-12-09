@@ -423,7 +423,7 @@ const mkPkg = (x, i) => {
   const cf = x.cfg || {};
   return { name: clean(x.name, 80), descr: clean(x.descr, 300) || null, kind: x.kind, price: Math.max(0, r2(+x.price || 0)), qty: Math.max(0, Math.floor(+x.qty || 0)), credit: Math.max(0, r2(+x.credit || 0)),
     products: ids(x.products) && ids(x.products).length ? ids(x.products) : null, comp: Array.isArray(x.comp) && x.comp.length ? x.comp.map(c => ({ p: +c.p, n: Math.max(1, Math.floor(+c.n || 1)) })).filter(c => c.p > 0).slice(0, 500) : null,
-    cfg: { until: /^\d{4}-\d{2}-\d{2}$/.test(cf.until || '') ? cf.until : '', key: Math.max(0, Math.min(9, Math.floor(+cf.key || 0))), maxPer: Math.max(0, Math.min(999, Math.floor(+cf.maxPer || 0))), bonus: cf.bonusMode != null ? mkBonus(cf.bonusMode, cf.bonusItems) : (cf.bonus ? mkBonus(cf.bonus.mode, cf.bonus.items) : null), ...(/^https:\/\//.test(cf.audio || '') ? { audio: cf.audio } : {}), ...(/^au\d+k\d+$/.test(cf.y || '') ? { y: cf.y } : {}) }, sort: i, active: x.active !== false }; /* audio/y: הקלטת "זכיתם ב..." של החבילה */
+    cfg: { until: /^\d{4}-\d{2}-\d{2}$/.test(cf.until || '') ? cf.until : '', key: Math.max(0, Math.min(9, Math.floor(+cf.key || 0))), maxPer: Math.max(0, Math.min(999, Math.floor(+cf.maxPer || 0))), bonus: cf.bonusMode != null ? mkBonus(cf.bonusMode, cf.bonusItems) : (cf.bonus ? mkBonus(cf.bonus.mode, cf.bonus.items) : null), ...(/^https:\/\//.test(cf.audio || '') ? { audio: cf.audio } : {}), ...(/^au\d+k\d+$/.test(cf.y || '') ? { y: cf.y } : {}), ...(/^https:\/\//.test(cf.audioName || '') ? { audioName: cf.audioName } : {}), ...(/^au\d+kn\d+$/.test(cf.yn || '') ? { yn: cf.yn } : {}) }, sort: i, active: x.active !== false }; /* audio/y: הקלטת "זכיתם ב..." של החבילה */
 };
 /* קישור מלא + מגייסים משותפים: לוח אחד לפי קוד. סכום ההתרמה של מגייס כבר כולל את הכנסות המכירה עם אותו קוד, ולכן לא מחברים פעמיים */
 function jointReps(saleReps, J, g0) {
@@ -925,7 +925,7 @@ module.exports = async (req, res) => {
       /* הקלטה למוצר (product) או לחבילה (pkg: "זכיתם ב..." של החבילה) */
       const k = b.pkg ? s.pkgs.find(x => String(x.id) === String(b.pkg)) : null; if (b.pkg && !k) return json(res, 404, { error: 'pkg' });
       const p = k ? null : s.products.find(x => String(x.id) === String(b.product)); if (!k && !p) return json(res, 404, { error: 'product' });
-      const ext = /^(mp3|wav|m4a|ogg)$/.test(String(b.ext || '')) ? b.ext : 'mp3', R = require('./_r2'), M = R.mediaPut('auction/' + s.id + '/' + (k ? 'k' + k.id : 'p' + p.num) + '-' + Date.now().toString(36) + '.' + ext);
+      const ext = /^(mp3|wav|m4a|ogg)$/.test(String(b.ext || '')) ? b.ext : 'mp3', R = require('./_r2'), M = R.mediaPut('auction/' + s.id + '/' + (k ? (b.what === 'name' ? 'kn' : 'k') + k.id : 'p' + p.num) + '-' + Date.now().toString(36) + '.' + ext);
       if (!M) return json(res, 503, { error: 'storage', message: 'אחסון הקבצים לא מוגדר באתר' }); return json(res, 200, M);
     }
     /* כתיבת הגדרות השלוחה (ext.ini) בימות ישירות מהאתר. מחליף את כל הקובץ הקיים */
@@ -995,12 +995,13 @@ module.exports = async (req, res) => {
       const MD = require('./_r2').media(), url = String(b.url || '');
       if (url && !(MD && url.indexOf(MD.url + '/auction/' + s.id + '/') === 0)) return json(res, 400, { error: 'url' });
       const cf = { ...(k.cfg || {}) }, iv = (s.cfg || {}).ivr || {}; let warn = '';
+      const fA = b.what === 'name' ? 'audioName' : 'audio', fY = b.what === 'name' ? 'yn' : 'y'; /* name: הקלטה של שם החבילה; אחרת: הקלטה של "זכיתם ב..." */
       if (url && iv.token && iv.path) {
-        try { const f = await fetch(url, { signal: AbortSignal.timeout(20000) }); if (!f.ok) throw new Error('fetch ' + f.status); const buf = await f.arrayBuffer(); const nm = 'au' + s.id + 'k' + k.id;
-          await ymUpload(iv.token, 'ivr2:/' + iv.path + '/' + nm + '.wav', buf); cf.y = nm; }
+        try { const f = await fetch(url, { signal: AbortSignal.timeout(20000) }); if (!f.ok) throw new Error('fetch ' + f.status); const buf = await f.arrayBuffer(); const nm = 'au' + s.id + (b.what === 'name' ? 'kn' : 'k') + k.id;
+          await ymUpload(iv.token, 'ivr2:/' + iv.path + '/' + nm + '.wav', buf); cf[fY] = nm; }
         catch (e) { warn = 'הקובץ נשמר באתר, אבל ההעלאה לימות המשיח נכשלה: ' + String(e.message).slice(0, 120); }
       } else if (url) warn = 'הקובץ נשמר באתר. כדי שיושמע בטלפון, צריך להזין בהגדרות הטלפון את הטוקן של ימות ואת מספר השלוחה';
-      if (url) cf.audio = url; else { delete cf.audio; delete cf.y; }
+      if (url) cf[fA] = url; else { delete cf[fA]; delete cf[fY]; }
       await db('auction_pkg?id=eq.' + k.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ cfg: cf }) }); drop(s.slug);
       return json(res, 200, { ok: true, warn });
     }

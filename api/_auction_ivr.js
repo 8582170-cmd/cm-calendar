@@ -10,7 +10,7 @@ const A = () => require('./_auction'), C = require('./_auction_core');
 
 const tts = s => String(s || '').replace(/[.=&"<>,]/g, ' ').replace(/[״׳'`]/g, '').replace(/\s+/g, ' ').trim();
 /* פסיק (וגם נקודה בסוף משפט) מפרידים בין קטעי הקראה (ימות משתמשים בפסיק כמפריד, ולכן אי אפשר להעביר אותו בתוך הטקסט): כל קטע מושמע בנפרד עם הפסקה קצרה ביניהם */
-const T = s => { const ps = String(s || '').split(/[,،]|\.(?=\s|$)/).map(x => tts(x)).filter(Boolean); return (ps.length ? ps : ['']).map(x => 't-' + x).join('.'); };
+const T = s => { const ps = String(s || '').split(/[,،]|\.(?=\s|$)/).map(x => tts(x)).filter(x => /[\u0590-\u05FFA-Za-z0-9]/.test(x)); /* קטע בלי אותיות או ספרות (למשל רק "!") לא מוקרא */ return (ps.length ? ps : ['']).map(x => 't-' + x).join('.'); };
 const nis = n => { n = Math.round(+n * 100) / 100; return (Number.isInteger(n) ? n : n.toFixed(2)) + ' שקלים'; };
 
 /* מטמון קצר של המגייסים, לבדיקת קוד נציג בלי לחכות */
@@ -113,8 +113,12 @@ function M(s, key, V) {
     return out.join('.');
   }
   const own = ((cfg.ivrtxt) || {})[key], txt = String(own || '').trim() || MSG[key][1];
+  /* משתנה שהוא הקלטה (למשל שם חבילה מוקלט): מקריאים חלק אחרי חלק, וההקלטה במקום המשתנה */
+  if (V && Object.values(V).some(x => x && typeof x === 'object' && x.raw)) return partsOf(txt.replace(/(^|\s)([בלמ])\{חבילה\}/g, (m0, sp, p) => sp + { 'ב': 'בחבילה', 'ל': 'לחבילה', 'מ': 'מחבילה' }[p] + ' {חבילה}')).map(x => { if (x.v) { const v = val(x.v); return v && typeof v === 'object' ? v.raw : v !== '' && v != null ? (x.v === 'כרטיסים' || x.v === 'מקש' ? 'n-' + v : T(v)) : ''; } return x.s && /[\u0590-\u05FFA-Za-z0-9]/.test(x.s) ? T(x.s) : ''; }).filter(Boolean).join('.');
   return T(txt.replace(/\{(מכירה|סכום|כרטיסים|חבילה|מקש|מוצר)\}/g, (x, k) => val(k)));
 }
+/* שם החבילה בטלפון: הקלטה של השם (לשונית החבילות) אם הועלתה, אחרת הקראה */
+const pkgNameRaw = (s, k) => { const yn = ((k && k.cfg) || {}).yn, p = ((s.cfg || {}).ivr || {}).path; return yn && p ? 'f-/' + p + '/' + yn : ''; };
 const pkgKey = (k, i) => String(+((k.cfg || {}).key) || i + 1);
 
 /* השחזור: מצב השיחה אחרי כל ההקשות.
@@ -211,7 +215,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
     st.pkg = k0; st.cart = []; st.bonus = '';
     const k = st.pkg, nm = String(k.name || '').replace(/^חבילה\s+/, ''), pm = pmOf(k), B = bonusOfPkg(k);
     /* הקלטה של החבילה עצמה (לשונית החבילות) במקום "זכיתם ב..." */
-    const ky = (k.cfg || {}).y, ivp = ((s.cfg || {}).ivr || {}).path; st.msg.push(ky && ivp ? 'f-/' + ivp + '/' + ky : M(s, 'pkgWon', { 'חבילה': nm }));
+    const ky = (k.cfg || {}).y, ivp = ((s.cfg || {}).ivr || {}).path; st.msg.push(ky && ivp ? 'f-/' + ivp + '/' + ky : M(s, 'pkgWon', { 'חבילה': pkgNameRaw(s, k) ? { raw: pkgNameRaw(s, k) } : nm }));
     if (k.kind === 'fixed') { const pc = pkgCnt(k); if (pc && !(Array.isArray(k.comp) && k.comp.length)) st.msg.push(T('בחבילה ' + (pc.per === 1 ? 'כרטיס אחד' : pc.per + ' כרטיסים') + ' בכל אחד מ ' + pc.prods + ' המוצרים בקטלוג, סך הכל ' + pc.tickets + ' כרטיסים')); st.msg.push(T('אפשר להוסיף כרטיסים נוספים בתשלום רגיל')); st.phase = 'more'; }
     else { const br = browse === 'auto' || browse === 'menu'; if (br || k.kind !== 'free') st.msg.push(T(k.kind === 'free' ? 'יש לכם ' + k.qty + ' כרטיסים לבחירה' + (pm ? ' עד ' + pm + ' כרטיסים לכל מוצר' : '') : 'יש לכם ' + nis(k.credit) + ' לניצול')); if (br) startBrowse(browse, 0); else st.phase = 'prod'; }
     if (B && B.mode === 'auto') st.msg.push(T('וקיבלתם בונוס מתנה ' + B.items.join(' ו')));
@@ -796,7 +800,7 @@ module.exports = async (req, res) => {
         if (st.bm === 'auto') return rd(say, 1, 1, '1.2.3', Math.max(1, Math.min(8, +iv.browseWait || 2)));
         return rd(say.concat(M(s, 'brwMenu')), 1, 1, '1.2.3'); }
       case 'after': { const hc = c.hearCart && (st.cart.length > 0 || !!st.pkg); return rd([M(s, 'afterBrw')].concat(hc ? [M(s, 'afterHear')] : []), 1, 1, '1.2.3' + (hc ? '.4' : '')); }
-      case 'pkg': return rd((st.pkgList || pkgs).map((k, i) => T('ל' + k.name + ' במחיר ' + nis(k.price) + ' הקישו ' + pkgKey(k, i))), 1, 1);
+      case 'pkg': return rd((st.pkgList || pkgs).map((k, i) => pkgNameRaw(s, k) ? [T('לחבילה'), pkgNameRaw(s, k), T('במחיר ' + nis(k.price) + ' הקישו ' + pkgKey(k, i))].join('.') : T('ל' + k.name + ' במחיר ' + nis(k.price) + ' הקישו ' + pkgKey(k, i))), 1, 1);
       case 'allp': return rd([M(s, 'listMore')], 1, 1, '1.2.3');
       case 'prod': return rd([st.leftSay()].concat(pkgFirst ? [T('לבחירת מוצר')] : [], M(s, 'prodAsk')), 5, 1);
       case 'prodok': return rd([M(s, 'prodConfirm')], 1, 1, '1.2');
@@ -806,7 +810,7 @@ module.exports = async (req, res) => {
       case 'bonus': { const B = st.bonusOfPkg(st.pkg); return rd([T(B ? 'בחרו את מתנת הבונוס שלכם' : '')].concat(B ? B.items.map((x, i) => T('ל' + x + ' הקישו ' + (i + 1))) : []), 1, 1); }
       case 'qtyok': case 'editok': return rd([M(s, 'qtyConfirm')], 1, 1, '1.2');
       case 'more': { const ed = st.cart.length > 0; return rd([st.leftSay(), M(s, 'moreMenu')].concat(cartOn ? [M(s, 'moreSave')] : [], ed ? [M(s, 'moreEdit')] : []), 1, 1, '1.2.3' + (cartOn ? '.4' : '') + (ed ? '.5' : '')); }
-      case 'sum': { const Q = st.quote, dn = st.don > 0 ? T('כולל תרומה בסך ' + nis(st.don)) : ''; return rd([Q.count > 0 || st.pkg ? M(s, 'sum', { 'כרטיסים': Q.count, 'חבילה': st.pkg ? ' בחבילת ' + st.pkg.name : '', 'סכום': nis(Q.amount) }) : T('תרומה בסך ' + nis(st.don) + ' ללא כרטיסים'), dn && (Q.count > 0 || st.pkg) ? dn : '', M(s, 'sumMenu')], 1, 1, '1.2.3'); }
+      case 'sum': { const Q = st.quote, dn = st.don > 0 ? T('כולל תרומה בסך ' + nis(st.don)) : ''; return rd([Q.count > 0 || st.pkg ? M(s, 'sum', { 'כרטיסים': Q.count, 'חבילה': st.pkg ? (pkgNameRaw(s, st.pkg) ? { raw: T('בחבילת') + '.' + pkgNameRaw(s, st.pkg) } : ' בחבילת ' + st.pkg.name) : '', 'סכום': nis(Q.amount) }) : T('תרומה בסך ' + nis(st.don) + ' ללא כרטיסים'), dn && (Q.count > 0 || st.pkg) ? dn : '', M(s, 'sumMenu')], 1, 1, '1.2.3'); }
       case 'later': case 'pay': {
         const payLater = st.phase === 'later' && q.CreditCard_CODE == null;
         /* ההזמנה נוצרת פעם אחת לכל שיחה (המזהה נגזר ממזהה השיחה, כך שבקשה חוזרת לא יוצרת כפילות) */
