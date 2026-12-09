@@ -25,7 +25,7 @@ async function pubReps(s) {
 }
 function prodSay(s, p, full, nameSaid, inc) {
   const iv = (s.cfg || {}).ivr || {}, y = (p.cfg || {}).y, out = [];
-  if (y && iv.path) out.push('f-/' + iv.path + '/' + y);
+  if (y && iv.path) out.push(fy(s, y));
   else if (!nameSaid) out.push(T('מוצר ' + p.num + ' ' + p.name));
   /* inc: בחבילת בחירה חופשית שנשארו בה כרטיסים – גם "כלול בחבילה" וגם המחיר של כרטיס נוסף מעבר לחבילה */
   if (full !== false && inc > 0) out.push(M(s, 'inPkg', { 'טקסט': inc === 1 ? 'כרטיס אחד' : inc + ' כרטיסים' }));
@@ -204,14 +204,14 @@ function M(s, key, V) {
   /* הקלטה אחת לכל ההודעה: מחליפה את כל הטקסט (גם את הסכום והכמות). או סימון "בלי טקסט": ההודעה לא מושמעת */
   const all = ia[key + '#all'];
   if (all && all.mute) return '';
-  if (all && all.y && ivp) return 'f-/' + ivp + '/' + all.y;
+  if (all && all.y && ivp) return fy(s, all.y);
   const val = k => V && V[k] != null ? V[k] : k === 'מכירה' ? A().cfgOf(s).title : '';
   /* אם הועלתה הקלטה לחלק כלשהו: החלקים הקבועים בלי הקלטה מושמעים כטקסט, והמשתנים (סכום, כמות...) מושמעים אוטומטית */
   if (P.some((x, i) => x.s && au(i) && (au(i).mute || ivp))) {
     const out = [];
     P.forEach((x, i) => {
       if (x.v) { const v = val(x.v); if (v !== '' && v != null) out.push((x.v === 'כרטיסים' || x.v === 'מקש' || x.v === 'מספר') && /^\d+$/.test(String(v)) ? 'n-' + v : T(v)); }
-      else if (x.s) { const a = au(i); if (a && a.mute) return; if (a && a.y && ivp) out.push('f-/' + ivp + '/' + a.y); else out.push(T(x.s)); }
+      else if (x.s) { const a = au(i); if (a && a.mute) return; if (a && a.y && ivp) out.push(fy(s, a.y)); else out.push(T(x.s)); }
     });
     return out.join('.');
   }
@@ -221,7 +221,9 @@ function M(s, key, V) {
   return T(txt.replace(/\{(מכירה|סכום|כרטיסים|חבילה|מקש|מוצר|שם|מספר|טקסט)\}/g, (x, k) => val(k)));
 }
 /* שם החבילה בטלפון: הקלטה של השם (לשונית החבילות) אם הועלתה, אחרת הקראה */
-const pkgNameRaw = (s, k) => { const yn = ((k && k.cfg) || {}).yn, p = ((s.cfg || {}).ivr || {}).path; return yn && p ? 'f-/' + p + '/' + yn : ''; };
+const pkgNameRaw = (s, k) => { const yn = ((k && k.cfg) || {}).yn, p = ((s.cfg || {}).ivr || {}).path; return yn && p ? fy(s, yn) : ''; };
+/* קובץ הקלטה: מושמע בשמו בלבד (f-שם). כל ההקלטות נמצאות בתיקיית השלוחה הראשית, וכל שלוחה של המכירה מוגדרת בימות עם api_dir=/<השלוחה הראשית> (תיעוד ימות: מודול API, "הגדרות כלליות"), כך שימות מחפשת שם את הקבצים */
+const fy = (s, y) => { const iv = ((s && s.cfg) || {}).ivr || {}; return y && iv.path ? 'f-' + y : ''; };
 const pkgKey = (k, i) => String(+((k.cfg || {}).key) || i + 1);
 /* מקשים מיוחדים שפועלים בכל שלב (הגדרה בניהול): חזרה שלב אחורה, יציאה לשלוחה הראשית של הקו, או מעבר לשלוחה. ברירת מחדל: אפס חזרה, כוכבית יציאה */
 const keysOf = c => { const K = ((c || {}).ivr || {}).keys; return K && typeof K === 'object' ? K : { '0': { a: 'back' }, '*': { a: 'exit' } }; };
@@ -321,7 +323,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
     st.pkg = k0; st.cart = []; st.bonus = '';
     const k = st.pkg, nm = String(k.name || '').replace(/^חבילה\s+/, ''), pm = pmOf(k), B = bonusOfPkg(k);
     /* הקלטה של החבילה עצמה (לשונית החבילות) במקום "זכיתם ב..." */
-    const ky = (k.cfg || {}).y, ivp = ((s.cfg || {}).ivr || {}).path; st.msg.push(ky && ivp ? 'f-/' + ivp + '/' + ky : M(s, 'pkgWon', { 'חבילה': pkgNameRaw(s, k) ? { raw: pkgNameRaw(s, k) } : nm }));
+    const ky = (k.cfg || {}).y, ivp = ((s.cfg || {}).ivr || {}).path; st.msg.push(ky && ivp ? fy(s, ky) : M(s, 'pkgWon', { 'חבילה': pkgNameRaw(s, k) ? { raw: pkgNameRaw(s, k) } : nm }));
     if (k.kind === 'fixed') { const pc = pkgCnt(k); if (pc && !(Array.isArray(k.comp) && k.comp.length)) st.msg.push(T('בחבילה ' + (pc.per === 1 ? 'כרטיס אחד' : pc.per + ' כרטיסים') + ' בכל אחד מ ' + pc.prods + ' המוצרים בקטלוג, סך הכל ' + pc.tickets + ' כרטיסים')); st.msg.push(M(s, 'ph_d9d955')); st.phase = 'more'; }
     else { const br = browse === 'auto' || browse === 'menu'; if (br || k.kind !== 'free') st.msg.push(T(k.kind === 'free' ? 'יש לכם ' + k.qty + ' כרטיסים לבחירה' + (pm ? ' עד ' + pm + ' כרטיסים לכל מוצר' : '') : 'יש לכם ' + nis(k.credit) + ' לניצול')); if (br) startBrowse(browse, 0); else st.phase = 'prod'; }
     if (B && B.mode === 'auto') st.msg.push(T('וקיבלתם בונוס מתנה ' + B.items.join(' ו')));

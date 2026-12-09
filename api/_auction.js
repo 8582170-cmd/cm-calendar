@@ -935,7 +935,7 @@ module.exports = async (req, res) => {
       if (!iv.token || !iv.path) return json(res, 400, { error: 'ivr', message: 'צריך להזין קודם את הטוקן ואת מספר השלוחה, ולשמור' });
       if (!iv.key) return json(res, 400, { error: 'key', message: 'חסר מפתח שלוחה, יש לשמור את הגדרות הטלפון' });
       /* השלוחה הראשית, ושלוחה נוספת לכל סוג שהוגדר לו מספר (כניסה ישירה: mode=num / list / auto / menu). כולן מפנות לאותו קוד */
-      const mk = m => { const L = ['type=api', 'api_link=' + SITE() + '/api/pricing?c=_auctionivr', 'api_add_0=s=' + s.slug, 'api_add_1=k=' + iv.key]; if (m) L.push('api_add_2=mode=' + m);
+      const mk = m => { const L = ['type=api', 'api_link=' + SITE() + '/api/pricing?c=_auctionivr', 'api_add_0=s=' + s.slug, 'api_add_1=k=' + iv.key, 'api_dir=/' + String(iv.path).replace(/^\/+|\/+$/g, '')]; if (m) L.push('api_add_2=mode=' + m);
         if (hd.on) { L.push('api_wait_answer_music_on_hold=yes', 'api_wait_answer_music_on_hold_continue_all_sends=yes'); if (hd.name) L.push('api_wait_answer_music_on_hold_different=' + hd.name); } return L; };
       const targets = [[iv.path, '']].concat(Object.entries(iv.ext || {}).map(([m, pth]) => [pth, m])), done = [];
       for (const [pth, m] of targets) {
