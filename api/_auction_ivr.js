@@ -49,6 +49,7 @@ const MSG = {
   menuInfo: ['תפריט ראשי: פירוט החבילות', 'לשמיעת פירוט החבילות וההטבות הקישו {מקש}'],
   menuGo: ['תפריט ראשי: מעבר לנציג או לשלוחה אחרת', 'למעבר לנציג מוקד המכירות הקישו {מקש}'],
   toGo: ['לפני מעבר לשלוחה אחרת', 'אנא המתינו, מעבירים אתכם'],
+  keyGo: ['הסבר על מקש מעבר בכל שלב (אחרי ההסבר על סולמית וכוכבית)', 'ל{טקסט} הקישו {מקש}'],
   donAsk: ['תרומה: בקשת סכום', 'הקישו את סכום התרומה בשקלים וסולמית'],
   donSaid: ['תרומה: אחרי הקשת הסכום', 'סכום התרומה'],
   donConfirm: ['תרומה: אישור הסכום', 'לאישור הקישו 1, להקשת סכום אחר הקישו 2'],
@@ -209,19 +210,22 @@ function M(s, key, V) {
   if (P.some((x, i) => x.s && au(i) && (au(i).mute || ivp))) {
     const out = [];
     P.forEach((x, i) => {
-      if (x.v) { const v = val(x.v); if (v !== '' && v != null) out.push(x.v === 'כרטיסים' || x.v === 'מקש' || x.v === 'מספר' ? 'n-' + v : T(v)); }
+      if (x.v) { const v = val(x.v); if (v !== '' && v != null) out.push((x.v === 'כרטיסים' || x.v === 'מקש' || x.v === 'מספר') && /^\d+$/.test(String(v)) ? 'n-' + v : T(v)); }
       else if (x.s) { const a = au(i); if (a && a.mute) return; if (a && a.y && ivp) out.push('f-/' + ivp + '/' + a.y); else out.push(T(x.s)); }
     });
     return out.join('.');
   }
   const own = ((cfg.ivrtxt) || {})[key], txt = String(own || '').trim() || MSG[key][1];
   /* משתנה שהוא הקלטה (למשל שם חבילה מוקלט): מקריאים חלק אחרי חלק, וההקלטה במקום המשתנה */
-  if (V && Object.values(V).some(x => x && typeof x === 'object' && x.raw)) return partsOf(txt.replace(/(^|\s)([בלמ])\{חבילה\}/g, (m0, sp, p) => sp + { 'ב': 'בחבילה', 'ל': 'לחבילה', 'מ': 'מחבילה' }[p] + ' {חבילה}')).map(x => { if (x.v) { const v = val(x.v); return v && typeof v === 'object' ? v.raw : v !== '' && v != null ? (x.v === 'כרטיסים' || x.v === 'מקש' || x.v === 'מספר' ? 'n-' + v : T(v)) : ''; } return x.s && /[\u0590-\u05FFA-Za-z0-9]/.test(x.s) ? T(x.s) : ''; }).filter(Boolean).join('.');
+  if (V && Object.values(V).some(x => x && typeof x === 'object' && x.raw)) return partsOf(txt.replace(/(^|\s)([בלמ])\{חבילה\}/g, (m0, sp, p) => sp + { 'ב': 'בחבילה', 'ל': 'לחבילה', 'מ': 'מחבילה' }[p] + ' {חבילה}')).map(x => { if (x.v) { const v = val(x.v); return v && typeof v === 'object' ? v.raw : v !== '' && v != null ? ((x.v === 'כרטיסים' || x.v === 'מקש' || x.v === 'מספר') && /^\d+$/.test(String(v)) ? 'n-' + v : T(v)) : ''; } return x.s && /[\u0590-\u05FFA-Za-z0-9]/.test(x.s) ? T(x.s) : ''; }).filter(Boolean).join('.');
   return T(txt.replace(/\{(מכירה|סכום|כרטיסים|חבילה|מקש|מוצר|שם|מספר|טקסט)\}/g, (x, k) => val(k)));
 }
 /* שם החבילה בטלפון: הקלטה של השם (לשונית החבילות) אם הועלתה, אחרת הקראה */
 const pkgNameRaw = (s, k) => { const yn = ((k && k.cfg) || {}).yn, p = ((s.cfg || {}).ivr || {}).path; return yn && p ? 'f-/' + p + '/' + yn : ''; };
 const pkgKey = (k, i) => String(+((k.cfg || {}).key) || i + 1);
+/* מקשים מיוחדים שפועלים בכל שלב (הגדרה בניהול): חזרה שלב אחורה, יציאה לשלוחה הראשית של הקו, או מעבר לשלוחה. ברירת מחדל: אפס חזרה, כוכבית יציאה */
+const keysOf = c => { const K = ((c || {}).ivr || {}).keys; return K && typeof K === 'object' ? K : { '0': { a: 'back' }, '*': { a: 'exit' } }; };
+const keyWord = k => k === '*' ? 'כוכבית' : k;
 
 /* השחזור: מצב השיחה אחרי כל ההקשות.
    saved = הסל השמור של המתקשר כפי שהיה בתחילת השיחה ({pkg_id, items}), אם יש */
@@ -340,13 +344,30 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
   st.first = st.msg; /* הודעות של הכניסה הישירה (למשל ההסבר לפני הדפדוף), מושמעות אחרי הפתיחה */
   /* אפס = שלב אחורה (סולמית לבד ושקט נשלחים מימות כאותו ערך, ולכן לא משמשים לחזרה). כוכבית = יציאה לשלוחה הראשית של הקו */
   const BACK = { donpick: 'menu', bonusAsk: 'pkg', hearp: () => st.hb || 'more', bonus: 'pkg', pkg: 'menu', prod: () => st.prodFrom || 'menu', prodok: 'prod', qty: () => st.fromBrw ? 'brw' : 'prodok', qtyok: 'qty', after: 'brw', more: 'menu', edit: 'more', editq: 'edit', editok: 'editq', sum: 'more', payhow: 'sum', allp: 'menu', don: () => st.DAM.length ? 'donpick' : 'menu', donok: 'don', repinfo: 'sum', repArea: 'repinfo', repList: 'repinfo', cashph: 'repinfo' };
+  const KEYS = keysOf(s.cfg), NUMPH = new Set(['repArea', 'cashph', 'edit', 'editq', 'don', 'prod', 'qty']);
+  const optKey = (ph, k) => {
+    const hc = st.cart.length || st.pkg || st.don, extra = (hc ? ['9'] : []).concat(hc && c.hearCart ? ['8'] : []);
+    if (ph === 'menu') return (MENU ? MENU.map(r => r.k) : Object.values(menuKeys()).filter(Boolean)).concat(extra).includes(k);
+    if (ph === 'pkg') return (st.pkgList || pkgs).some((x, j) => pkgKey(x, j) === k);
+    if (ph === 'donpick') return +k >= 1 && +k <= st.DAM.length + 1;
+    if (ph === 'bonus') { const B = bonusOfPkg(st.pkg); return !!B && +k >= 1 && +k <= B.items.length; }
+    if (ph === 'repList' || ph === 'repArea') return true;
+    return +k >= 1 && +k <= 5;
+  };
   st.pkgList = pkgs; st.ai = 0;
   for (const v0 of ans) {
     st.ai++;
     const raw = String(v0 == null ? '' : v0).trim(), v = raw.replace(/\D/g, ''), empty = !v && !raw.includes('*'); st.msg = [];
     if (st.phase !== 'repA' && st.phase !== 'repB' && st.phase !== 'bye') {
-      if (raw.includes('*')) { st.phase = 'exit'; break; } /* כוכבית: יציאה לשלוחה הראשית של הקו בימות */
-      if (v === '0' && st.phase !== 'editq' && BACK[st.phase]) { const b = BACK[st.phase]; st.phase = typeof b === 'function' ? b() : b; continue; }
+      /* מקש מיוחד: כוכבית בכל מקום; אפס גם במסכי הקשת מספר (אפס וסולמית); 6 עד 9 רק בתפריטים של מקש אחד, ורק אם המקש אינו אפשרות של התפריט הזה */
+      const KK = raw.includes('*') ? '*' : v.length === 1 && raw.replace(/#/g, '') === v ? v : '';
+      let ka = KK ? KEYS[KK] : null;
+      if (ka && KK === '0' && st.phase === 'editq') ka = null;
+      if (ka && KK !== '0' && KK !== '*' && (NUMPH.has(st.phase) || optKey(st.phase, KK))) ka = null;
+      if (ka && ka.a === 'exit') { st.phase = 'exit'; break; }
+      if (ka && ka.a === 'goto' && ka.to) { st.goto = ka.to; st.phase = 'goto'; break; }
+      if (ka && ka.a === 'back' && BACK[st.phase]) { const b = BACK[st.phase]; st.phase = typeof b === 'function' ? b() : b; continue; }
+      if (KK === '*') { st.phase = 'exit'; break; } /* כוכבית בלי הגדרה: כמו עד היום, יציאה */
     }
     if (st.phase === 'repA' || st.phase === 'repB') {
       if (v === '0' || v === '') { if (c.repSkip) { afterRep(st.phase); st.tries = 0; } else st.msg.push(M(s, 'ph_5f527e')); continue; }
@@ -857,12 +878,14 @@ module.exports = async (req, res) => {
     const pkgMenuFirst = !ans.length && st.pkgMenu && st.phase === 'pkg'; /* שלוחת תפריט חבילות: מיד התפריט, בלי פתיחה */
     /* כלל: בכל שלוחה מיוחדת (mode= או pk=) אין הודעת פתיחה – המתקשר כבר שמע אותה בכניסה לקו. מתחילים ישר בעניין, וההסבר על אפס וכוכבית (וההודעות) בסוף */
     const special = !!(String(q.mode || '').trim() || String(q.pk || '').trim());
-    const pre = ans.length ? st.msg : special ? (st.first || []) : [M(s, 'welcome')].concat(noteParts(), [M(s, 'navHint')], st.first || []);
-    const post = pkgFirst || (!ans.length && special && !pkgMenuFirst) ? [M(s, 'navHint')].concat(noteParts()) : [];
+    const KEYS = keysOf(s.cfg), keyGo = Object.keys(KEYS).filter(k => KEYS[k] && KEYS[k].a === 'goto' && KEYS[k].to).map(k => M(s, 'keyGo', { 'טקסט': KEYS[k].n || 'מענה אנושי', 'מקש': keyWord(k) }));
+    const kx = Object.keys(KEYS).filter(k => /^[6-9]$/.test(k) && KEYS[k] && KEYS[k].a).map(k => '.' + k).join('');
+    const pre = ans.length ? st.msg : special ? (st.first || []) : [M(s, 'welcome')].concat(noteParts(), [M(s, 'navHint')], keyGo, st.first || []);
+    const post = pkgFirst || (!ans.length && special && !pkgMenuFirst) ? [M(s, 'navHint')].concat(keyGo, noteParts()) : [];
     /* הפרמטרים של read בימות: שם, שימוש בערך קיים, מקסימום ספרות, מינימום, שניות המתנה, השמעת ההקשה, חסימת כוכבית (no = כוכבית מגיעה אלינו),
        חסימת אפס, החלפת תו, מקשים מותרים, מספר ניסיונות, קבלת הקשה ריקה (Ok = סולמית לבד או שקט מגיעים כערך ריק), הערך בריק, ... הערך ה-15: no = בלי בקשת אישור אחרי ההקשה */
     /* wait = דפדוף אוטומטי: רק שם מותרת הקשה ריקה (שקט עד סוף ההמתנה = המוצר הבא). בשאר המסכים שקט = "לא הוקשה בחירה" והשאלה חוזרת */
-    const rd = (parts, max, min, ok, wait) => out('read=' + pre.concat(parts, post).filter(Boolean).join('.') + '=' + [next, 'no', max, min, wait || 10, 'NO', 'no', 'no', '', ok ? ok + '.0.*' : '', '', wait ? 'Ok' : '', wait ? 'E' : '', '', 'no'].join(','));
+    const rd = (parts, max, min, ok, wait) => out('read=' + pre.concat(parts, post).filter(Boolean).join('.') + '=' + [next, 'no', max, min, wait || 10, 'NO', 'no', 'no', '', ok ? ok + '.0.*' + kx : '', '', wait ? 'Ok' : '', wait ? 'E' : '', '', 'no'].join(','));
     const pkgs = s.pkgs.filter(A().pkgLive);
     /* חזרה מסליקת האשראי: ההזמנה של השיחה כבר קיימת (והסל כבר עבר אליה), אז הולכים ישר לטיפול בתשלום */
     switch (q.CreditCard_CODE != null ? 'pay' : st.phase) {
@@ -894,7 +917,7 @@ module.exports = async (req, res) => {
       case 'donpick': return rd([M(s, 'ph_9d9867')].concat(st.DAM.map((a, i) => M(s, 'donItem', { 'סכום': a + ' שקלים', 'מקש': i + 1 })), [M(s, 'donOther', { 'מקש': st.DAM.length + 1 })]), 1, 1, st.DAM.map((a, i) => i + 1).concat(st.DAM.length + 1).join('.'));
       case 'don': return rd([M(s, 'donAsk')], 5, 1);
       case 'donok': return rd([M(s, 'donConfirm')], 1, 1, '1.2');
-      case 'goto': return out('id_list_message=' + pre.concat(M(s, 'toGo')).filter(Boolean).join('.') + '&go_to_folder=/' + st.goto);
+      case 'goto': if (cartOn && ph && (st.cart.length || st.pkg)) await saveCart(s, ph, call, row, st).catch(e => console.error('cart save', e.message)); return out('id_list_message=' + pre.concat(M(s, 'toGo')).filter(Boolean).join('.') + '&go_to_folder=/' + st.goto);
       case 'menu': if (st.pkg && st.pkg.kind === 'free') pre.push(st.leftSay()); if (st.MENU) { const hc = st.cart.length > 0 || !!st.pkg || st.don > 0, DM = { pkg: 'menuPkg', prod: 'menuProd', all: 'menuAll', don: 'menuDon', info: 'menuInfo', goto: 'menuGo' };
         return rd(st.MENU.map(r => r.say ? T(r.say) : M(s, DM[r.a], { 'מקש': r.k })).concat(hc ? [M(s, 'menuCart')] : [], hc && c.hearCart ? [M(s, 'menuHear')] : []), 1, 1, st.MENU.map(r => r.k).concat(hc ? ['9'] : [], hc && c.hearCart ? ['8'] : []).join('.')); }
         else { const mk = st.menuKeys(), hc = st.cart.length > 0 || !!st.pkg; return rd((mk.pkg ? [M(s, 'menuPkg', { 'מקש': mk.pkg })] : []).concat(M(s, 'menuProd', { 'מקש': mk.prod }), mk.all ? [M(s, 'menuAll', { 'מקש': mk.all })] : [], hc ? [M(s, 'menuCart')].concat(c.hearCart ? [M(s, 'menuHear')] : []) : []), 1, 1, [mk.pkg, mk.prod, mk.all, hc ? '9' : null, hc && c.hearCart ? '8' : null].filter(Boolean).join('.')); }
