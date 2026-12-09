@@ -292,7 +292,7 @@ async function mineOr403(req, res, b) {
 /* ההגדרות כפי שמנהל המכירה רואה אותן (בלי הטוקן של ימות) */
 const hasTz = s => !!s && (s.slug === 'otzroteinu' || (((s.cfg || {}).admin || {}).treasure === 'yes'));
 function mgrView(s, S) {
-  const c = { ...(s.cfg || {}) }, iv = { ...(c.ivr || {}) }; const hasTok = !!iv.token; delete iv.token; if (Array.isArray(iv.lines)) iv.lines = iv.lines.map(x => ({ path: x.path || '', hasToken: !!x.token })); c.ivr = { ...iv, hasToken: hasTok };
+  const c = { ...(s.cfg || {}) }, iv = { ...(c.ivr || {}) }; const hasTok = !!iv.token; delete iv.token; if (Array.isArray(iv.lines)) iv.lines = iv.lines.map(x => ({ hasToken: !!x.token })); c.ivr = { ...iv, hasToken: hasTok };
   if (iv.cc) { const cc = { ...iv.cc }; const hp = !!cc.password; delete cc.password; c.ivr.cc = { ...cc, hasPassword: hp }; }
   if (c.pay && c.pay.kesher) { const k = { ...c.pay.kesher }; const hp = !!k.password; delete k.password; c.pay = { ...c.pay, kesher: { ...k, hasPassword: hp } }; }
   return { treasure: hasTz(s), openFee: require('./_openfee').need(s, S), feePlans: FEE.plansPub(s.cfg, S.fee), id: s.id, slug: s.slug, name: s.name, status: s.status, open: isOpen(s), cfg: c, eff: cfgOf(s), products: s.products, pkgs: s.pkgs, provs: PAY.provs(s, S),
@@ -388,7 +388,7 @@ function cleanCfg(old, b) {
     if (b.ivr.join && typeof b.ivr.join === 'object') { const j = b.ivr.join, t = x => ['ask', 'req'].includes(x) ? x : ''; v.join = { name: ['ask', 'req', 'off'].includes(j.name) ? j.name : 'ask', how: ['both', 'stt', 'kb'].includes(j.how) ? j.how : 'both', city: t(j.city), addr: t(j.addr), grp: t(j.grp), phone2: j.phone2 === '' ? '' : 'ask', fields: (Array.isArray(j.fields) ? j.fields : []).slice(0, 15).map(f => ({ label: clean(f && f.label, 60), type: ['text', 'voice', 'heb', 'eng', 'email', 'digits', 'num', 'phone', 'tz', 'price', 'digitskb', 'choice', 'rec'].includes(f && f.type) ? f.type : 'text', req: !!(f && f.req), opts: (f && f.type === 'choice' ? String(Array.isArray(f.opts) ? f.opts.join(',') : f.opts || '').split(/[,\n]+/).map(x => clean(x, 40)).filter(Boolean).slice(0, 9) : []) })).filter(f => f.label) }; }
     if (b.ivr.ext && typeof b.ivr.ext === 'object') { const e = {}; ['num', 'list', 'auto', 'menu', 'rep'].forEach(k => { const x = String(b.ivr.ext[k] || '').replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40); if (x) e[k] = x; }); v.ext = e; }
     /* קווים נוספים של ימות שמפעילים את אותה מכירה: לכל קו טוקן ותיקיית הקלטות. טוקן ריק = נשאר הטוקן השמור של אותו קו (לפי המיקום) */
-    if (Array.isArray(b.ivr.lines)) { const old = Array.isArray(v.lines) ? v.lines : []; v.lines = b.ivr.lines.slice(0, 3).map((x, i) => { x = x || {}; const o = x.i != null && x.i !== '' ? old[+x.i] || {} : {}; return { path: String(x.path || '').replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40), token: String(x.token || '').trim().slice(0, 200) || o.token || '' }; }).filter(x => x.path || x.token); }
+    if (Array.isArray(b.ivr.lines)) { const old = Array.isArray(v.lines) ? v.lines : []; v.lines = b.ivr.lines.slice(0, 3).map((x, i) => { x = x || {}; const o = x.i != null && x.i !== '' ? old[+x.i] || {} : {}; return { token: String(x.token || '').trim().slice(0, 200) || o.token || '' }; }).filter(x => x.token); }
     if (b.ivr.token) v.token = String(b.ivr.token).trim().slice(0, 200); if (b.ivr.hold && typeof b.ivr.hold === 'object') { const nm = String(b.ivr.hold.name || '').replace(/[^\w.\-]/g, '').slice(0, 60), o = v.hold || {}; v.hold = { on: !!b.ivr.hold.on, name: nm, folder: holdFolder(b.ivr.hold.folder != null ? b.ivr.hold.folder : o.folder) }; if (o.url) { v.hold.url = o.url; if (o.y) v.hold.y = true; } } if (b.ivr.clearToken) delete v.token; if (b.ivr.on != null) v.on = !!b.ivr.on; if (b.ivr.newKey) v.key = crypto.randomBytes(8).toString('hex'); c.ivr = v; }
   return c;
 }
@@ -937,7 +937,7 @@ module.exports = async (req, res) => {
       if (!iv.token || !iv.path) return json(res, 400, { error: 'ivr', message: 'צריך להזין קודם את הטוקן ואת מספר השלוחה, ולשמור' });
       if (!iv.key) return json(res, 400, { error: 'key', message: 'חסר מפתח שלוחה, יש לשמור את הגדרות הטלפון' });
       /* השלוחה הראשית, ושלוחה נוספת לכל סוג שהוגדר לו מספר (כניסה ישירה: mode=num / list / auto / menu). כולן מפנות לאותו קוד */
-      const mk = m => { const L = ['type=api', 'api_link=' + SITE() + '/api/pricing?c=_auctionivr', 'api_add_0=s=' + s.slug, 'api_add_1=k=' + iv.key, 'api_dir=/' + String(iv.path).replace(/^\/+|\/+$/g, '')]; if (m) L.push('api_add_2=mode=' + m);
+      const mk = m => { const L = ['type=api', 'api_link=' + SITE() + '/api/pricing?c=_auctionivr', 'api_add_0=s=' + s.slug, 'api_add_1=k=' + iv.key]; if (m) L.push('api_add_2=mode=' + m);
         if (hd.on) { L.push('api_wait_answer_music_on_hold=yes', 'api_wait_answer_music_on_hold_continue_all_sends=yes'); if (hd.name) L.push('api_wait_answer_music_on_hold_different=' + hd.name); } return L; };
       const targets = [[iv.path, '']].concat(Object.entries(iv.ext || {}).map(([m, pth]) => [pth, m])), done = [];
       for (const [pth, m] of targets) {
@@ -996,13 +996,13 @@ module.exports = async (req, res) => {
     /* העתקת כל ההקלטות שכבר הועלו לקווים הנוספים (12 קבצים בכל בקשה, from = המקום ברשימה) */
     if (a === 'ivrSync') {
       const iv = (s.cfg || {}).ivr || {}, dest = ivLines(iv).slice(1).filter((x, i) => b.line == null || String(b.line) === '' || +b.line === i);
-      if (!dest.length) return json(res, 400, { error: 'none', message: 'אין קו נוסף עם טוקן ותיקייה' });
+      if (!iv.path) return json(res, 400, { error: 'ivr', message: 'חסר מספר השלוחה (תיקיית ההקלטות)' }); if (!dest.length) return json(res, 400, { error: 'none', message: 'אין קו נוסף עם טוקן' });
       const L = []; Object.values((s.cfg || {}).ivrAudio || {}).forEach(x => { if (x && x.y && x.url) L.push([x.y, x.url]); });
       s.products.forEach(p => { if ((p.cfg || {}).y && p.audio) L.push([p.cfg.y, p.audio]); });
       s.pkgs.forEach(k => { const c = k.cfg || {}; if (c.y && c.audio) L.push([c.y, c.audio]); if (c.yn && c.audioName) L.push([c.yn, c.audioName]); });
       const from = Math.max(0, +b.from || 0), part = L.slice(from, from + 12), fail = [];
       for (const [nm, url] of part) { try { const f = await fetch(url, { signal: AbortSignal.timeout(20000) }); if (!f.ok) throw new Error('fetch ' + f.status); const buf = await f.arrayBuffer(); for (const d of dest) await ymUpload(d.token, 'ivr2:/' + d.path + '/' + nm + '.wav', buf); } catch (e) { fail.push(nm + ': ' + String(e.message).slice(0, 60)); } }
-      return json(res, 200, { ok: true, total: L.length, next: from + part.length < L.length ? from + part.length : 0, fail, dest: dest.map(x => x.path) });
+      return json(res, 200, { ok: true, total: L.length, next: from + part.length < L.length ? from + part.length : 0, fail, dest: dest.map(x => 'קו ' + (x.n + 1)) });
     }
     if (a === 'audioSet' && b.pkg) {
       const k = s.pkgs.find(x => String(x.id) === String(b.pkg)); if (!k) return json(res, 404, { error: 'pkg' });
@@ -1041,8 +1041,8 @@ module.exports = async (req, res) => {
   }
 };
 /* כל הקווים שמפעילים את המכירה: הקו הראשי (טוקן ותיקייה מהגדרות הטלפון) והקווים הנוספים. כל הקלטה עולה לכולם */
-const ivLines = iv => [{ token: iv.token, path: iv.path }].concat(Array.isArray(iv.lines) ? iv.lines : []).filter(x => x && x.token && x.path);
-async function ymUploadAll(iv, nm, buf) { const L = ivLines(iv), bad = []; for (const x of L) { try { await ymUpload(x.token, 'ivr2:/' + x.path + '/' + nm + '.wav', buf); } catch (e) { if (x.token === iv.token) throw e; bad.push(x.path + ': ' + String(e.message).slice(0, 60)); } } if (bad.length) throw Object.assign(new Error('קו נוסף: ' + bad.join(' | ')), { extra: true }); }
+const ivLines = iv => [{ token: iv.token }].concat(Array.isArray(iv.lines) ? iv.lines : []).filter(x => x && x.token).map((x, i) => ({ token: x.token, path: iv.path, n: i }));
+async function ymUploadAll(iv, nm, buf) { const L = ivLines(iv), bad = []; for (const x of L) { try { await ymUpload(x.token, 'ivr2:/' + x.path + '/' + nm + '.wav', buf); } catch (e) { if (x.token === iv.token) throw e; bad.push('קו ' + (x.n + 1) + ': ' + String(e.message).slice(0, 60)); } } if (bad.length) throw Object.assign(new Error('קו נוסף: ' + bad.join(' | ')), { extra: true }); }
 /* העלאת קובץ שמע למערכת של הארגון בימות (עם הטוקן של המכירה) */
 async function ymUpload(token, path, buf) {
   const fd = new FormData(); fd.append('token', token); fd.append('path', path); fd.append('convertAudio', '1'); fd.append('file', new Blob([buf]), path.split('/').pop());
