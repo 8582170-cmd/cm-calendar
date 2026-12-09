@@ -392,9 +392,10 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
     if (st.allAt >= prods.length) { st.msg.push(M(s, 'ph_b08b43')); st.phase = 'menu'; }
   };
   if (repAsk('start')) st.phase = 'repA'; else goHome();
+  st.entry = st.phase; st.entryFrom = st.prodFrom; /* השלב הראשון בשלוחה: חזרה ממנו = יציאה לשלוחה שמעל בימות */
   st.first = st.msg; /* הודעות של הכניסה הישירה (למשל ההסבר לפני הדפדוף), מושמעות אחרי הפתיחה */
   /* אפס = שלב אחורה (סולמית לבד ושקט נשלחים מימות כאותו ערך, ולכן לא משמשים לחזרה). כוכבית = יציאה לשלוחה הראשית של הקו */
-  const BACK = { donpick: 'menu', bonusAsk: 'pkg', hearp: () => st.hb || 'more', bonus: 'pkg', pkg: 'menu', prod: () => st.prodFrom || 'menu', prodok: 'prod', qty: () => st.fromBrw ? 'brw' : 'prod', qtyok: () => st.fromBrw ? 'brw' : 'prod', after: 'brw', more: 'menu', edit: 'more', editq: 'edit', editok: 'editq', sum: 'more', payhow: 'sum', allp: 'menu', don: () => st.DAM.length ? 'donpick' : 'menu', donok: 'don', repinfo: 'sum', repArea: 'repinfo', repList: 'repinfo', cashph: 'repinfo' };
+  const BACK = { donpick: 'menu', bonusAsk: 'pkg', hearp: () => st.hb || 'more', bonus: 'pkg', pkg: 'menu', prod: () => st.prodFrom || 'menu', prodok: 'prod', brw: 'menu', qty: () => st.fromBrw ? 'brw' : 'prod', qtyok: () => st.fromBrw ? 'brw' : 'prod', after: 'brw', more: 'menu', edit: 'more', editq: 'edit', editok: 'editq', sum: 'more', payhow: 'sum', allp: 'menu', don: () => st.DAM.length ? 'donpick' : 'menu', donok: 'don', repinfo: 'sum', repArea: 'repinfo', repList: 'repinfo', cashph: 'repinfo' };
   const NOMORE = !!(((s.cfg || {}).ivr || {}).noMore), IVC = (s.cfg || {}).ivr || {}, WAIT = +IVC.prodWait > 0 && +IVC.silY === +IVC.prodWait ? fy(s, 'sil' + IVC.prodWait) : '';
   const KEYS = keysOf(s.cfg), NUMPH = new Set(['repArea', 'cashph', 'edit', 'editq', 'don', 'prod', 'qty']);
   const optKey = (ph, k) => {
@@ -418,6 +419,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
       if (ka && KK !== '0' && KK !== '*' && (NUMPH.has(st.phase) || optKey(st.phase, KK))) ka = null;
       if (ka && ka.a === 'exit') { st.phase = 'exit'; break; }
       if (ka && ka.a === 'goto' && ka.to) { st.goto = ka.to; st.phase = 'goto'; break; }
+      if (ka && ka.a === 'back' && ((st.phase === st.entry && st.prodFrom === st.entryFrom) || (!BACK[st.phase] && KK === '*'))) { st.phase = 'up'; break; } /* אין שלב קודם במכירה: חזרה לשלוחה שמעל */
       if (ka && ka.a === 'back' && BACK[st.phase]) { const b = BACK[st.phase]; st.phase = typeof b === 'function' ? b() : b; continue; }
       if (KK === '*') { st.phase = 'exit'; break; } /* כוכבית בלי הגדרה: כמו עד היום, יציאה */
     }
@@ -982,6 +984,8 @@ module.exports = async (req, res) => {
       case 'donpick': return rd([M(s, 'ph_9d9867')].concat(st.DAM.map((a, i) => M(s, 'donItem', { 'סכום': a + ' שקלים', 'מקש': i + 1 })), [M(s, 'donOther', { 'מקש': st.DAM.length + 1 })]), 1, 1, st.DAM.map((a, i) => i + 1).concat(st.DAM.length + 1).join('.'));
       case 'don': return rd([M(s, 'donAsk')], 5, 1);
       case 'donok': return rd([M(s, 'donConfirm')], 1, 1, '1.2');
+      case 'up': { if (cartOn && ph && (st.cart.length || st.pkg)) await saveCart(s, ph, call, row, st).catch(e => console.error('cart save', e.message));
+        const cur = String(q.ApiExtension || '').replace(/^ivr2:/, '').replace(/^\/+|\/+$/g, ''), up = cur.split('/').slice(0, -1).join('/'); return out('go_to_folder=/' + up); }
       case 'goto': if (cartOn && ph && (st.cart.length || st.pkg)) await saveCart(s, ph, call, row, st).catch(e => console.error('cart save', e.message)); return out('id_list_message=' + pre.concat(M(s, 'toGo')).filter(Boolean).join('.') + '&go_to_folder=/' + st.goto);
       case 'menu': if (st.pkg && st.pkg.kind === 'free') pre.push(st.leftSay()); if (st.MENU) { const hc = st.cart.length > 0 || !!st.pkg || st.don > 0, DM = { pkg: 'menuPkg', prod: 'menuProd', all: 'menuAll', don: 'menuDon', info: 'menuInfo', goto: 'menuGo' };
         return rd(st.MENU.map(r => r.say ? T(r.say) : M(s, DM[r.a], { 'מקש': r.k })).concat(hc ? [M(s, 'menuCart')] : [], hc && c.hearCart ? [M(s, 'menuHear')] : []), 1, 1, st.MENU.map(r => r.k).concat(hc ? ['9'] : [], hc && c.hearCart ? ['8'] : []).join('.')); }
