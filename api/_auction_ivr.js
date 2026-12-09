@@ -227,7 +227,14 @@ const MSG = {
 /* פירוק הודעה לחלקים: טקסט קבוע, ומשתנה שמושמע אוטומטית באמצע (סכום, כמות, שם מוצר...). לכל חלק קבוע אפשר להעלות הקלטה */
 const PH_RE = /(\{(?:מכירה|סכום|כרטיסים|חבילה|מקש|מוצר|שם|מספר|טקסט)\})/;
 function partsOf(text) { return String(text).split(PH_RE).map(x => { const m = /^\{(.+)\}$/.exec(x); return m ? { v: m[1] } : { s: x.trim() }; }); }
+/* הודעה עם החלקים הנוספים שהמנהל הוסיף לה (cfg.ivrAdd): טקסט או הקלטה, לפני ההודעה או אחריה */
 function M(s, key, V) {
+  const AD = (((s || {}).cfg || {}).ivrAdd || {})[key], base = M0(s, key, V);
+  if (!Array.isArray(AD) || !AD.length) return base;
+  const seg = x => x.t ? T(x.t) : x.y ? fy(s, x.y) : '';
+  return AD.filter(x => x.b).map(seg).concat(base, AD.filter(x => !x.b).map(seg)).filter(Boolean).join('.');
+}
+function M0(s, key, V) {
   s = s || {}; /* גם לפני שהמכירה נטענה (למשל שלוחה לא מוגדרת) */
   const cfg = s.cfg || {}, ia = cfg.ivrAudio || {}, ivp = (cfg.ivr || {}).recDir || (cfg.ivr || {}).path, P = partsOf(MSG[key][1]);
   const au = i => { const a = ia[key + '#' + i] || (i === 0 ? ia[key] : null); return a && (a.y || a.mute) ? a : null; };

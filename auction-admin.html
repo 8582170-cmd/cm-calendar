@@ -987,6 +987,13 @@ function ivr(){var v=S.cfg.ivr||{},cc=v.cc||{};
   var cw=function(){$('c7w').hidden=$('c1').value!=='other'};$('c1').onchange=cw;cw();
   var D=S.ivrDefaults||{},own=S.cfg.ivrtxt||{};
   var IA=S.cfg.ivrAudio||{},VN={'סכום':'הסכום','כרטיסים':'מספר הכרטיסים','חבילה':'שם החבילה','מוצר':'מספר ושם המוצר','מכירה':'שם המכירה','מקש':'מספר המקש','שם':'השם','מספר':'המספר','טקסט':'הכמות או הפרט'};
+  var AD=S.cfg.ivrAdd||{};
+  /* חלקים נוספים להודעה: טקסט או הקלטה, לפני ההודעה או אחריה */
+  var addRow=function(x){return '<div class="acts xa" style="margin:3px 0;align-items:center;flex-wrap:wrap"'+(x.url?' data-url="'+esc(x.url)+'"':'')+'><select class="xb" style="width:auto"><option value="">אחרי ההודעה</option><option value="1"'+(x.b?' selected':'')+'>לפני ההודעה</option></select>'
+    +(x.url?'<audio controls src="'+esc(x.url)+'" style="height:34px;max-width:200px"></audio>'+(x.y?'<span class="pill ok">הקלטה</span>':'<span class="pill wait">לא הועלה לימות</span>'):'<input class="xt" value="'+esc(x.t||'')+'" placeholder="טקסט להשמעה" style="flex:1;min-width:200px">')
+    +'<button type="button" class="btn sm ghost xdel">הסרה</button></div>'};
+  var addBox=function(k){return '<div class="xbox" data-xk="'+k+'" style="border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:6px"><b style="font-size:13px">חלקים נוספים להודעה</b> <small>(מושמעים יחד עם ההודעה: טקסט או הקלטה)</small><div class="xl">'+(AD[k]||[]).map(addRow).join('')+'</div>'
+    +'<div class="acts" style="margin-top:4px"><button type="button" class="btn sm" data-xadd="t">+ טקסט</button><button type="button" class="btn sm" data-xadd="r">+ הקלטה</button><button type="button" class="btn sm primary" data-xsv="1">שמירת החלקים הנוספים</button></div></div>'};
   var arow=function(k,ix,label,a){var mu=a&&a.mute,has=a&&!a.mute;
     return '<div class="acts" style="margin:4px 0;align-items:center;flex-wrap:wrap"><span style="min-width:100px;font-size:13px">'+label+'</span>'
       +'<button type="button" class="btn" data-ma="'+k+'" data-i="'+ix+'">'+(has?'החלפת שמע':'העלאת שמע')+'</button>'
@@ -997,13 +1004,21 @@ function ivr(){var v=S.cfg.ivr||{},cc=v.cc||{};
      +P.map(function(x,i){if(x.v)return '<div class="note" style="padding:4px 10px;margin:2px 0;font-size:13px">↳ '+esc(VN[x.v]||x.v)+': נאמר אוטומטי</div>';if(!x.s)return '';
       return arow(k,i,(multi?'חלק: ':'')+'«'+esc(x.s)+'»',IA[k+'#'+i]||(i===0?IA[k]:null))}).join('');
     return '<div class="f"><label for="iv_'+k+'">'+esc(D[k][0])+'</label><textarea id="iv_'+k+'" data-iv="'+k+'" rows="2" style="min-height:58px">'+esc(own[k]||D[k][1])+'</textarea>'
-      +'<details style="margin-top:2px"><summary style="cursor:pointer;font-size:13px">הקלטה במקום הטקסט, או ביטול הטקסט'+(IA[k+'#all']&&IA[k+'#all'].mute?' (ההודעה כבויה)':'')+'</summary>'+rows
+      +'<details style="margin-top:2px"'+((AD[k]||[]).length?' open':'')+'><summary style="cursor:pointer;font-size:13px">הקלטה במקום הטקסט, ביטול הטקסט, או חלקים נוספים'+(IA[k+'#all']&&IA[k+'#all'].mute?' (ההודעה כבויה)':'')+((AD[k]||[]).length?' ('+(AD[k]||[]).length+' חלקים נוספים)':'')+'</summary>'+rows+addBox(k)
       +'<small>העלאת הקלטה, מחיקה וסימון "בלי טקסט" נשמרים מיד, בלי כפתור שמירה. הכפתור "שמירת הנוסחים" שומר רק את הטקסטים שנכתבו. חלק או הודעה שמסומנים "בלי טקסט" לא מושמעים בכלל. בהודעה שמבקשת מהמתקשר להקיש משהו, כדאי להשאיר לפחות הקלטה או טקסט אחד, כדי שיבין מה מבקשים.'+(multi?' חלק בלי הקלטה מושמע כטקסט. אם מעלים הקלטה לחלק כלשהו, נוסח הטקסט שנכתב למעלה לא בשימוש בהודעה הזאת.':'')+'</small></details></div>'},ivMain=Object.keys(D).filter(function(k){return k.indexOf('ph_')!==0}),ivPh=Object.keys(D).filter(function(k){return k.indexOf('ph_')===0});
-  $('ivt').innerHTML=ivMain.map(ivRow).join('')+(ivPh.length?'<details style="margin-top:10px"><summary style="cursor:pointer"><b>משפטים נוספים בשיחה ('+ivPh.length+')</b> <small>מספר הרכישה, מספרי הכרטיסים, הודעות שגיאה, נציגים, הרשמה ועוד. כל משפט אפשר לערוך, להקליט או לכבות</small></summary>'+ivPh.map(ivRow).join('')+'</details>':'')+'<input type="file" id="maf" accept="audio/*" hidden>';
+  $('ivt').innerHTML='<input type="file" id="xaf" accept="audio/*" hidden>'+ivMain.map(ivRow).join('')+(ivPh.length?'<details style="margin-top:10px"><summary style="cursor:pointer"><b>משפטים נוספים בשיחה ('+ivPh.length+')</b> <small>מספר הרכישה, מספרי הכרטיסים, הודעות שגיאה, נציגים, הרשמה ועוד. כל משפט אפשר לערוך, להקליט או לכבות</small></summary>'+ivPh.map(ivRow).join('')+'</details>':'')+'<input type="file" id="maf" accept="audio/*" hidden>';
   $('ivt').onchange=function(e){var c=e.target.closest('[data-mu]');if(!c)return;var ix=c.dataset.i==='all'?'all':(+c.dataset.i||0);
     call(c.checked?{a:'msgAudioSet',key:c.dataset.mu,idx:ix,mute:true}:{a:'msgAudioSet',key:c.dataset.mu,idx:ix,url:''}).then(function(){flash(c.checked?'ההודעה לא תושמע':'חזר השמע הרגיל');return loadSale()}).then(ivr).catch(function(er){flash(er.message||'שגיאה')})};
   var MK='',MI=0;
-  $('ivt').onclick=function(e){var b=e.target.closest('[data-ma]'),d=e.target.closest('[data-mad]');
+  var XK='',xItems=function(bx){return [].map.call(bx.querySelectorAll('.xa'),function(r){var o={b:r.querySelector('.xb').value==='1'};if(r.dataset.url)o.url=r.dataset.url;else o.t=(r.querySelector('.xt')||{}).value||'';return o})};
+  $('xaf').onchange=function(){var f=this.files[0];if(!f||!XK)return;var ext=((f.name.match(/\.(\w+)$/)||[])[1]||'mp3').toLowerCase(),key=XK,bx=document.querySelector('[data-xk="'+key+'"]'),items=bx?xItems(bx):[];flash('מעלה…');
+    call({a:'msgAddSave',key:key,items:items}).then(function(){return call({a:'msgAddUrl',key:key,ext:ext})}).then(function(u){if(!u.upload)throw new Error(u.message||'אין אחסון');return fetch(u.upload,{method:'PUT',body:f}).then(function(r){if(!r.ok)throw new Error('העלאה נכשלה');return u.url})})
+     .then(function(url){return call({a:'msgAddRec',key:key,url:url})}).then(function(r){if(r._st!==200)throw new Error(r.message||'שגיאה');flash(r.warn||'ההקלטה נוספה',!!r.warn);return loadSale()}).then(ivr).catch(function(er){flash(er.message||'שגיאה',1)})};
+  $('ivt').onclick=function(e){var xa=e.target.closest('[data-xadd]'),xs=e.target.closest('[data-xsv]'),xd=e.target.closest('.xdel');
+    if(xd){xd.closest('.xa').remove();return}
+    if(xa){var bx=xa.closest('.xbox');if(bx.querySelectorAll('.xa').length>=6){flash('אפשר עד 6 חלקים נוספים',1);return}if(xa.dataset.xadd==='t'){bx.querySelector('.xl').insertAdjacentHTML('beforeend',addRow({}));bx.querySelector('.xl').lastElementChild.querySelector('.xt').focus()}else{XK=bx.dataset.xk;$('xaf').value='';$('xaf').click()}return}
+    if(xs){var bx2=xs.closest('.xbox');call({a:'msgAddSave',key:bx2.dataset.xk,items:xItems(bx2)}).then(function(r){if(r._st!==200)throw new Error(r.message||'שגיאה');flash('נשמר');return loadSale()}).then(ivr).catch(function(er){flash(er.message||'שגיאה',1)});return}
+    var b=e.target.closest('[data-ma]'),d=e.target.closest('[data-mad]');
     if(b){MK=b.dataset.ma;MI=b.dataset.i==='all'?'all':(+b.dataset.i||0);$('maf').value='';$('maf').click();return}
     if(d&&confirm('למחוק את ההקלטה? יושמע שוב הטקסט.'))call({a:'msgAudioSet',key:d.dataset.mad,idx:d.dataset.i==='all'?'all':(+d.dataset.i||0),url:''}).then(function(r){flash('נמחק');return loadSale()}).then(ivr)};
   $('maf').onchange=function(){var f=this.files[0];if(!f||!MK)return;var ext=((f.name.match(/\.(\w+)$/)||[])[1]||'mp3').toLowerCase(),key=MK,idx=MI;flash('מעלה…');

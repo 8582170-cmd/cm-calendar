@@ -972,6 +972,29 @@ module.exports = async (req, res) => {
       return json(res, 200, { ok: true, warn, hold: iv.hold });
     }
     /* הקלטה להודעת שיחה: לחלק קבוע (idx), או אחת לכל ההודעה (idx='all', מחליפה את כל הטקסט). אפשר גם לסמן "בלי טקסט" (mute) */
+    /* חלקים נוספים להודעה (cfg.ivrAdd[key] = [{t} טקסט | {url, y} הקלטה, b: לפני ההודעה]): עד 6 לכל הודעה */
+    if (a === 'msgAddSave' || a === 'msgAddUrl' || a === 'msgAddRec') {
+      const IV = require('./_auction_ivr'), key = String(b.key || ''); if (!IV.MSG[key]) return json(res, 400, { error: 'key' });
+      const AD = { ...((s.cfg || {}).ivrAdd || {}) }, cur = Array.isArray(AD[key]) ? AD[key] : [], iv = (s.cfg || {}).ivr || {}; let warn = '';
+      if (a === 'msgAddUrl') { const ext = /^(mp3|wav|m4a|ogg)$/.test(String(b.ext || '')) ? b.ext : 'mp3', M = require('./_r2').mediaPut('auction/' + s.id + '/x-' + key + '-' + Date.now().toString(36) + '.' + ext);
+        if (!M) return json(res, 503, { error: 'storage', message: 'אחסון הקבצים לא מוגדר באתר' }); return json(res, 200, M); }
+      let L;
+      if (a === 'msgAddRec') {
+        const MD = require('./_r2').media(), url = String(b.url || ''); if (!url || !(MD && url.indexOf(MD.url + '/auction/' + s.id + '/') === 0)) return json(res, 400, { error: 'url' });
+        if (cur.length >= 6) return json(res, 400, { error: 'max', message: 'אפשר עד 6 חלקים נוספים להודעה' });
+        const it = { url, b: !!b.before };
+        if (iv.token && recDirOf(iv)) { try { const f = await fetch(url, { signal: AbortSignal.timeout(20000) }); if (!f.ok) throw new Error('fetch ' + f.status); const buf = await f.arrayBuffer(), nm = 'ax' + s.id + key.toLowerCase().replace(/[^a-z0-9]/g, '') + Date.now().toString(36);
+          await ymUploadAll(iv, nm, buf).catch(e => { if (!e.extra) throw e; warn = 'הועלה לקו הראשי. ' + e.message; }); it.y = nm; } catch (e) { warn = 'ההעלאה לימות המשיח נכשלה: ' + String(e.message).slice(0, 120); } }
+        else warn = 'הקובץ נשמר באתר. כדי שיושמע בטלפון, צריך להזין בהגדרות הטלפון את הטוקן של ימות ואת תיקיית ההקלטות';
+        L = cur.concat(it);
+      } else {
+        /* שמירת הרשימה: טקסטים חדשים או ערוכים, סדר, מיקום, ומחיקה. הקלטות נשמרות רק אם כבר קיימות (לפי הכתובת) */
+        L = (Array.isArray(b.items) ? b.items : []).slice(0, 6).map(x => { x = x || {}; if (x.url) { const o = cur.find(c => c.url === x.url); return o ? { url: o.url, ...(o.y ? { y: o.y } : {}), b: !!x.b } : null; } const tx = clean(x.t || '', 300).replace(/[=&"<>]/g, ' ').trim(); return tx ? { t: tx, b: !!x.b } : null; }).filter(Boolean);
+      }
+      if (L.length) AD[key] = L; else delete AD[key];
+      await db('auction_sale?id=eq.' + s.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ cfg: { ...s.cfg, ivrAdd: AD }, updated_at: new Date().toISOString() }) }); drop(s.slug);
+      return json(res, 200, { ok: true, warn, ivrAdd: AD });
+    }
     if (a === 'msgAudioUrl' || a === 'msgAudioSet') {
       const IV = require('./_auction_ivr'), key = String(b.key || ''), def = IV.MSG[key], isAll = b.idx === 'all', idx = isAll ? 0 : Math.floor(+b.idx || 0), part = def && !isAll && IV.partsOf(def[1])[idx];
       if (!def || (!isAll && (!part || !part.s))) return json(res, 400, { error: 'key', message: 'אי אפשר להעלות שמע לחלק הזה' });
@@ -997,7 +1020,7 @@ module.exports = async (req, res) => {
     if (a === 'ivrSync') {
       const iv = (s.cfg || {}).ivr || {}, dest = ivLines(iv).filter(x => x.n > 0 || b.main);
       if (!recDirOf(iv)) return json(res, 400, { error: 'ivr', message: 'חסרה תיקיית ההקלטות' }); if (!dest.length) return json(res, 400, { error: 'none', message: 'אין קו להעתקה' });
-      const L = []; Object.values((s.cfg || {}).ivrAudio || {}).forEach(x => { if (x && x.y && x.url) L.push([x.y, x.url]); });
+      const L = []; Object.values((s.cfg || {}).ivrAudio || {}).forEach(x => { if (x && x.y && x.url) L.push([x.y, x.url]); }); Object.values((s.cfg || {}).ivrAdd || {}).forEach(A2 => (A2 || []).forEach(x => { if (x && x.y && x.url) L.push([x.y, x.url]); }));
       s.products.forEach(p => { if ((p.cfg || {}).y && p.audio) L.push([p.cfg.y, p.audio]); });
       s.pkgs.forEach(k => { const c = k.cfg || {}; if (c.y && c.audio) L.push([c.y, c.audio]); if (c.yn && c.audioName) L.push([c.yn, c.audioName]); });
       const from = Math.max(0, +b.from || 0), part = L.slice(from, from + 12), fail = [];
