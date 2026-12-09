@@ -41,7 +41,11 @@ const MSG = {
   repAsk: ['בקשת קוד נציג', 'אם יש בידכם קוד נציג, או מספר הטלפון של הנציג, הקישו אותו וסולמית'],
   repSkip: ['דילוג על קוד נציג', 'לדילוג הקישו אפס וסולמית'],
   savedHead: ['למי שיש סל שמור', 'יש לכם סל שמור מההתקשרות הקודמת'],
-  savedMenu: ['תפריט הסל השמור', 'להמשך עם הסל, להוספה ולתשלום הקישו 1, לשמיעת הסל שוב הקישו 2, לריקון הסל ולהתחלה מחדש הקישו 3'],
+  savedMenu: ['תפריט הסל השמור', 'להמשך עם הסל, להוספה ולתשלום הקישו 1, לשמיעת הסל הקישו 2, לריקון הסל ולהתחלה מחדש הקישו 3'],
+  cartPkg: ['פירוט הסל: החבילה שנבחרה', 'בחרתם חבילת {חבילה}'],
+  cartPkgUsed: ['פירוט הסל: כרטיסים שנבחרו מהחבילה', 'בחרתם {כרטיסים} כרטיסים מהחבילה'],
+  cartPkgNone: ['פירוט הסל: עוד לא נבחרו כרטיסים מהחבילה', 'עדיין לא בחרתם כרטיסים מהחבילה'],
+  cartPkgLeft: ['פירוט הסל: כמה נותרו לבחירה בחבילה', 'נותרו {כרטיסים} כרטיסים לבחירה'],
   menuPkg: ['תפריט ראשי: חבילה', 'לרכישת חבילה הקישו {מקש}'],
   menuProd: ['תפריט ראשי: בחירת מוצרים', 'לבחירת כרטיסים לפי מספר מוצר הקישו {מקש}'],
   menuAll: ['תפריט ראשי: כל המוצרים', 'לשמיעת כל המוצרים ברצף הקישו {מקש}'],
@@ -326,9 +330,10 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
   /* שמיעת הסל: מצב החבילה (כמה נבחרו, כמה נותרו), פירוט המוצרים (כמה מהחבילה וכמה בתשלום) והסך לתשלום */
   const hear = () => { const tk = n => +n === 1 ? 'כרטיס אחד' : n + ' כרטיסים', out = [], k = st.pkg, q = quote(), ok = !q.error, byId = id => s.products.find(y => String(y.id) === String(id));
     if (k) {
-      if (k.kind === 'free') { const left = ok && q.left && q.left.tickets != null ? q.left.tickets : +k.qty || 0, tot = +k.qty || 0; out.push(T('חבילה ' + k.name + ' בחרתם ' + (tot - left) + ' מתוך ' + tk(tot) + (left ? ' נותרו ' + tk(left) + ' לחלוקה' : ' ניצלתם את כל הכרטיסים בחבילה'))); }
-      else if (k.kind === 'credit') { const left = ok && q.left && q.left.credit != null ? q.left.credit : +k.credit || 0, tot = +k.credit || 0; out.push(T('חבילה ' + k.name + ' ניצלתם ' + nis(Math.round((tot - left) * 100) / 100) + ' מתוך ' + nis(tot) + (left ? ' נותרו ' + nis(left) + ' לניצול' : ' ניצלתם את כל החבילה'))); }
-      else { const pc = pkgCnt(k); out.push(T('חבילה ' + k.name + (pc && !(Array.isArray(k.comp) && k.comp.length) ? ' ' + tk(pc.per) + ' בכל אחד מ ' + pc.prods + ' המוצרים, סך הכל ' + tk(pc.tickets) : ''))); }
+      const kn = pkgNameRaw(s, k) ? { raw: pkgNameRaw(s, k) } : String(k.name || '').replace(/^\s*חביל[הת]\s+/, ''); out.push(M(s, 'cartPkg', { 'חבילה': kn }));
+      if (k.kind === 'free') { const left = ok && q.left && q.left.tickets != null ? q.left.tickets : +k.qty || 0, tot = +k.qty || 0; out.push(tot - left > 0 ? M(s, 'cartPkgUsed', { 'כרטיסים': tot - left }) : M(s, 'cartPkgNone')); out.push(left ? M(s, 'cartPkgLeft', { 'כרטיסים': left }) : M(s, 'pkgDone')); }
+      else if (k.kind === 'credit') { const left = ok && q.left && q.left.credit != null ? q.left.credit : +k.credit || 0, tot = +k.credit || 0; out.push(T('ניצלתם ' + nis(Math.round((tot - left) * 100) / 100) + ' מתוך ' + nis(tot) + (left ? ' נותרו ' + nis(left) + ' לניצול' : ' ניצלתם את כל החבילה'))); }
+      else { const pc = pkgCnt(k); if (pc && !(Array.isArray(k.comp) && k.comp.length)) out.push(T(tk(pc.per) + ' בכל אחד מ ' + pc.prods + ' המוצרים, סך הכל ' + tk(pc.tickets))); }
     }
     if (ok) q.lines.forEach(L => { const p = byId(L.p); if (!p) return; const paid = L.n - L.pkg - (L.bonus || 0), amt = Math.round(paid * +p.price * 100) / 100;
       out.push(T('מוצר ' + p.num + ' ' + p.name + ' ' + tk(L.n) + (k && L.pkg && paid ? ' מהם ' + L.pkg + ' מהחבילה' : (k && L.pkg ? ' מהחבילה' : '')) + (paid && +p.price ? (k ? ' ו ' + paid + ' בתשלום נפרד ' : ' ') + 'בסכום ' + nis(amt) : ''))); });
@@ -339,6 +344,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
     else if (k && !st.cart.length) out.push(M(s, 'ph_b880c2'));
     return out; };
   st.hear = hear;
+  st.hearPkg = () => hear().slice(0, st.pkg ? (st.pkg.kind === 'free' ? 3 : st.pkg.kind === 'credit' ? 2 : 1) : 0);
   /* כמה כרטיסים חבילה קבועה נותנת ("כל הקטלוג"): לכל מוצר, כמה מוצרים, סך הכל */
   const pkgCnt = k => { const q = C.price(s.products, k, []); if (q.error) return null; const L = (q.lines || []).filter(x => x.pkg); return L.length ? { per: L[0].pkg, prods: L.length, tickets: L.reduce((a, x) => a + x.pkg, 0) } : null; };
   const pmOf = k => k && k.kind !== 'fixed' ? (+k.maxPer || +((k.cfg || {}).maxPer) || 0) : 0;
@@ -408,6 +414,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
       continue;
     }
     if (st.phase === 'saved') {
+      st.savedSeen = true;
       if (v === '1') st.phase = 'more';
       else if (v === '2') hearStart();
       else if (v === '3') { st.cart = []; st.pkg = null; st.hadSaved = false; st.phase = 'menu'; st.msg.push(M(s, 'ph_347802')); }
@@ -931,7 +938,7 @@ module.exports = async (req, res) => {
       case 'bye': return bye(pre.concat(M(s, 'ph_3175b9')));
       case 'exit': { if (cartOn && ph && (st.cart.length || st.pkg)) await saveCart(s, ph, call, row, st).catch(e => console.error('cart save', e.message)); return out('go_to_folder=/'); }
       case 'repA': case 'repB': return rd([M(s, 'repAsk')].concat(c.repSkip ? [M(s, 'repSkip')] : []), 10, 1);
-      case 'saved': { const H = st.hear(); return rd([M(s, 'savedHead')].concat(H.length > 6 ? [H[0], H[H.length - 1]] : H).concat(M(s, 'savedMenu'), M(s, 'ph_68cd37')), 1, 1, '1.2.3.4'); }
+      case 'saved': { /* הסל השמור לא מוקרא מיד: רק החבילה (אם יש), והתפריט (2 לשמיעת הסל) */ const H = st.pkg && !st.savedSeen ? st.hearPkg() : []; return rd([st.savedSeen ? '' : M(s, 'savedHead')].concat(H, M(s, 'savedMenu'), M(s, 'ph_68cd37')), 1, 1, '1.2.3.4'); }
       case 'store': await saveCart(s, ph, call, row, st); return bye(pre.concat(M(s, 'stored')));
       case 'payhow': { const o = st.payOpts(), k = [o.includes('pay') ? '1' : null, o.includes('later') ? '2' : null, o.includes('rep') ? '3' : null].filter(Boolean); return rd([M(s, 'payhow')].concat(o.includes('rep') ? [M(s, 'payhowRep')] : []), 1, 1, k.join('.')); }
       case 'repinfo': return st.PUB.length ? rd([M(s, 'repinfo')], 1, 1, '1.2') : rd([M(s, 'repinfo')], 1, 1, '2');
