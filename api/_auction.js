@@ -374,6 +374,7 @@ function cleanCfg(old, b) {
     if (X.on != null) cc.on = !!X.on; ['type', 'register', 'user', 'terminal', 'okCodes'].forEach(k => { if (X[k] != null) cc[k] = String(X[k]).replace(/[,&=\s]/g, k === 'okCodes' ? '' : '').replace(/[^\w.:;|-]/g, k === 'okCodes' ? ',' : '').slice(0, 60); });
     if (X.okCodes != null) cc.okCodes = String(X.okCodes).split(/[,\s]+/).map(x => x.replace(/[^\w-]/g, '')).filter(Boolean).slice(0, 10).join(',');
     if (X.password) cc.password = String(X.password).trim().replace(/[,&=]/g, '').slice(0, 120); if (X.clearPassword) delete cc.password;
+    if (X.maxPay != null) cc.maxPay = Math.max(1, Math.min(36, Math.floor(+X.maxPay) || 12)); if (X.minPay != null) cc.minPay = Math.max(1, Math.min(cc.maxPay || 12, Math.floor(+X.minPay) || 1)); if (X.skipOk != null) cc.skipOk = !!X.skipOk;
     c.ivr = { ...v0, cc }; delete b.ivr.cc; }
   if (b.ivr && typeof b.ivr === 'object') { const v = { ...(c.ivr || {}) }; if (!v.key) v.key = crypto.randomBytes(8).toString('hex');
     if (b.ivr.path != null) v.path = String(b.ivr.path).replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40); if (b.ivr.recDir != null) v.recDir = String(b.ivr.recDir).replace(/[^A-Za-z0-9/]/g, '').replace(/\/{2,}/g, '/').replace(/^\/+|\/+$/g, '').slice(0, 60); if (b.ivr.payPath != null) v.payPath = String(b.ivr.payPath).replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40);
@@ -973,6 +974,37 @@ module.exports = async (req, res) => {
     }
     /* הקלטה להודעת שיחה: לחלק קבוע (idx), או אחת לכל ההודעה (idx='all', מחליפה את כל הטקסט). אפשר גם לסמן "בלי טקסט" (mute) */
     /* חלקים נוספים להודעה (cfg.ivrAdd[key] = [{t} טקסט | {url, y} הקלטה, b: לפני ההודעה]): עד 6 לכל הודעה */
+    /* הקלטות מערכת של ימות בסליקה (M1600 וכו'): מועלות לכל שלוחה שמפנה למכירה הזאת, בכל הקווים */
+    if (/^sys(Url|Set|Exts|List|Push)$/.test(a)) {
+      const iv = (s.cfg || {}).ivr || {}, SY = { recs: {}, exts: '', gone: [], ...((s.cfg || {}).ivrSys || {}) }, save = async v => { await db('auction_sale?id=eq.' + s.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ cfg: { ...s.cfg, ivrSys: v }, updated_at: new Date().toISOString() }) }); drop(s.slug); };
+      const code = String(b.code || '').toUpperCase(), okCode = /^M\d{4}$/.test(code);
+      const allExts = async () => { const D = ((await db('auction_ivr_ext?sale_id=eq.' + s.id + '&select=ext,seen_at&order=ext.asc').catch(() => [])) || []).map(x => x.ext), M = String(SY.exts || '').split(/[\s,]+/).map(x => x.replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '')).filter(Boolean), X = [iv.path, iv.payPath].concat(Object.values(iv.ext || {})).filter(Boolean);
+        return { seen: D, manual: M, all: [...new Set(D.concat(M, X))].slice(0, 60) }; };
+      if (a === 'sysUrl') { if (!okCode) return json(res, 400, { error: 'code' }); const ext = /^(mp3|wav|m4a|ogg)$/.test(String(b.ext || '')) ? b.ext : 'mp3', M = require('./_r2').mediaPut('auction/' + s.id + '/sys-' + code + '-' + Date.now().toString(36) + '.' + ext); if (!M) return json(res, 503, { error: 'storage', message: 'אחסון הקבצים לא מוגדר באתר' }); return json(res, 200, M); }
+      if (a === 'sysSet') { if (!okCode) return json(res, 400, { error: 'code' }); const url = String(b.url || ''), MD = require('./_r2').media(), recs = { ...SY.recs }; let gone = (SY.gone || []).filter(x => x !== code);
+        if (url) { if (!(MD && url.indexOf(MD.url + '/auction/' + s.id + '/') === 0)) return json(res, 400, { error: 'url' }); recs[code] = { url, at: new Date().toISOString() }; } else { delete recs[code]; gone = gone.concat(code); }
+        const v = { ...SY, recs, gone }; await save(v); return json(res, 200, { ok: true, ivrSys: v }); }
+      if (a === 'sysExts') { const v = { ...SY, exts: String(b.exts || '').replace(/[^\d/,\s]/g, '').slice(0, 400) }; await save(v); return json(res, 200, { ok: true, ivrSys: v, ...(await allExts()) }); }
+      if (a === 'sysList') return json(res, 200, { ok: true, ivrSys: SY, ...(await allExts()) });
+      /* העלאה: בכל קריאה עד 4 שלוחות (קו × שלוחה), כדי לא לחרוג ממגבלת הבקשות. רק לשלוחה שה-ext.ini שלה מפנה למכירה הזאת */
+      const E = await allExts(), L = ivLines(iv), T = []; E.all.forEach(e => L.forEach(l => T.push([e, l])));
+      if (!L.length) return json(res, 400, { error: 'ivr', message: 'חסר טוקן של ימות בהגדרות הטלפון' }); if (!T.length) return json(res, 400, { error: 'none', message: 'עוד לא זוהו שלוחות. הן מזוהות אוטומטית בכל שיחה, ואפשר גם לכתוב אותן ידנית' });
+      const from = Math.max(0, +b.from || 0), part = T.slice(from, from + 4), rep = [], bufs = {}, cc = iv.cc || {};
+      for (const [c0, r] of Object.entries(SY.recs || {})) { try { const f = await fetch(r.url, { signal: AbortSignal.timeout(20000) }); if (!f.ok) throw new Error('fetch ' + f.status); bufs[c0] = await f.arrayBuffer(); } catch (e) { rep.push(c0 + ': ' + String(e.message).slice(0, 60)); } }
+      const YM = 'https://www.call2all.co.il/ym/api/', SK = ['credit_card_skip_play_ok_number=yes', 'credit_card_menu_another_confirmation_number_hearing=no'];
+      for (const [e, l] of part) { const nm = (l.n ? 'קו ' + (l.n + 1) : 'הקו הראשי') + ' ' + e;
+        try { const r = await fetch(YM + 'GetTextFile?' + new URLSearchParams({ token: l.token, what: 'ivr2:/' + e + '/ext.ini' }), { signal: AbortSignal.timeout(15000) }), j = await r.json().catch(() => null), ini = String((j && j.contents) || '');
+          if (!/_auctionivr/.test(ini) || ini.indexOf('s=' + s.slug) < 0) { rep.push(nm + ': לא שלוחה של המכירה בקו הזה, דילגנו'); continue; }
+          for (const [c0, buf] of Object.entries(bufs)) await ymUpload(l.token, 'ivr2:/' + e + '/' + c0 + '.wav', buf);
+          for (const c0 of (SY.gone || [])) await fetch(YM + 'FileAction?' + new URLSearchParams({ token: l.token, action: 'delete', what: 'ivr2:/' + e + '/' + c0 + '.wav' }), { signal: AbortSignal.timeout(15000) }).catch(() => {});
+          const lines = ini.split(/\r?\n/), has = SK.every(x => lines.includes(x)); let nl = null;
+          if (cc.skipOk && !has) nl = lines.filter(x => !SK.some(y => x.split('=')[0] === y.split('=')[0])).concat(SK); else if (!cc.skipOk && lines.some(x => SK.includes(x))) nl = lines.filter(x => !SK.includes(x));
+          if (nl) { const w = await fetch(YM + 'UploadTextFile', { method: 'POST', body: new URLSearchParams({ token: l.token, what: 'ivr2:/' + e + '/ext.ini', contents: nl.filter((x, i) => x.trim() || i < nl.length - 1).join('\n') }), signal: AbortSignal.timeout(15000) }), wj = await w.json().catch(() => null); if (!wj || wj.responseStatus !== 'OK') throw new Error('עדכון ext.ini: ' + String((wj && (wj.message || wj.responseStatus)) || w.status).slice(0, 60)); }
+          rep.push(nm + ': עודכן'); } catch (er) { rep.push(nm + ': ' + String(er.message).slice(0, 80)); } }
+      const next = from + part.length < T.length ? from + part.length : 0;
+      if (!next && (SY.gone || []).length) await save({ ...SY, gone: [] });
+      return json(res, 200, { ok: true, total: T.length, next, rep });
+    }
     if (a === 'msgAddSave' || a === 'msgAddUrl' || a === 'msgAddRec') {
       const IV = require('./_auction_ivr'), key = String(b.key || ''); if (!IV.MSG[key] && !(/^pkgWon@\d+$/.test(key) && s.pkgs.some(k => 'pkgWon@' + k.id === key))) return json(res, 400, { error: 'key' }); /* pkgWon@<חבילה>: הודעה נוספת לחבילה אחת, סביב "זכיתם ב..." */
       const AD = { ...((s.cfg || {}).ivrAdd || {}) }, cur = Array.isArray(AD[key]) ? AD[key] : [], iv = (s.cfg || {}).ivr || {}; let warn = '';

@@ -6,6 +6,7 @@
 'use strict';
 const crypto = require('node:crypto');
 const { db, shared } = require('./_lib');
+const EXTSEEN = new Set();
 const A = () => require('./_auction'), C = require('./_auction_core');
 
 const tts = s => String(s || '').replace(/[.=&"<>,]/g, ' ').replace(/[״׳'`]/g, '').replace(/\s+/g, ' ').trim();
@@ -918,6 +919,7 @@ module.exports = async (req, res) => {
     const iv = s && (s.cfg || {}).ivr || {}; /* בטלפון: נתוני המכירה מתעדכנים עד דקה אחרי שינוי בניהול */
     if (!s || !iv.key || String(q.k || '') !== iv.key || iv.on === false) return q.hangup === 'yes' ? out('') : bye(M(s, 'ph_dd58ac'));
     const call = String(q.ApiCallId || ''), ph = String(q.ApiPhone || '').replace(/\D/g, ''), cartOn = (s.cfg || {}).phoneCart !== false;
+    { const ex = String(q.ApiExtension || '').replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40); if (ex && !EXTSEEN.has(s.id + ':' + ex)) { EXTSEEN.add(s.id + ':' + ex); /* שלוחות שמפנות למכירה הזאת: כדי להעלות אליהן את הקלטות המערכת של הסליקה */ await db('auction_ivr_ext', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ sale_id: s.id, ext: ex }) }).catch(() => {}); } }
     const repsP = q.hangup === 'yes' || ['orders', 'join', 'repme'].includes(q.mode) ? null : reps(s).catch(() => new Map()); /* במקביל לסל */
     const row = cartOn ? await cartRow(s, ph, call) : null, saved = startOf(row, call);
     const orderId = 'au' + crypto.createHash('sha256').update((call || crypto.randomBytes(8).toString('hex')) + ':' + s.slug).digest('hex').slice(0, 22);
@@ -1125,8 +1127,9 @@ module.exports = async (req, res) => {
           const f = cc.type === 'nedarim_plus' ? { term: cc.terminal || P.mosad || '', pass: cc.password || '', reg: cc.register || '', user: cc.user || '' }
             : cc.type === 'kesherhk' ? { term: cc.terminal || K.userName || '', pass: cc.password || K.password || '', reg: cc.register || '', user: cc.user || '' }
             : { term: cc.terminal || '', pass: cc.password || '', reg: cc.register || '', user: cc.user || '' };
-          /* ערך 4: מקסימום תשלומים (12, המתקשר בוחר), ערך 6: עסקת תשלומים רגילה (לפי התיעוד של ימות, חובה כשמאפשרים תשלומים) */
-          const v = [cc.type, sum, f.reg, '12', '1', 'DebitPaymntsType', f.user, f.term, f.pass, 'all', '', '', '', '', 'GoBack'].map(x => String(x).replace(/[,&=]/g, ''));
+          /* ערך 4: מקסימום תשלומים (ברירת מחדל 12, המתקשר בוחר), ערך 5: מינימום, ערך 6: עסקת תשלומים רגילה (לפי התיעוד של ימות, חובה כשמאפשרים תשלומים) */
+          const mxP = Math.max(1, Math.min(36, Math.floor(+cc.maxPay || 12))), mnP = Math.max(1, Math.min(mxP, Math.floor(+cc.minPay || 1)));
+          const v = [cc.type, sum, f.reg, String(mxP), String(mnP), mxP > 1 ? 'DebitPaymntsType' : '', f.user, f.term, f.pass, 'all', '', '', '', '', 'GoBack'].map(x => String(x).replace(/[,&=]/g, ''));
           return out('id_list_message=' + pre.concat(M(s, 'toPay', { 'סכום': nis(o.amount) })).filter(Boolean).join('.') + '&credit_card=' + v.join(','));
         }
         /* מעבר לשלוחת סליקה של הארגון (אם הוגדרה). אחרת ההזמנה נשארת ממתינה, ומנהל המכירה משלים אותה */
