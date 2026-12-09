@@ -41,6 +41,7 @@ const MSG = {
   repAsk: ['בקשת קוד נציג', 'אם יש בידכם קוד נציג, או מספר הטלפון של הנציג, הקישו אותו וסולמית'],
   repSkip: ['דילוג על קוד נציג', 'לדילוג הקישו אפס וסולמית'],
   savedHead: ['למי שיש סל שמור', 'יש לכם סל שמור מההתקשרות הקודמת'],
+  swapAsk: ['שלוחה של חבילה, כשבסל השמור חבילה אחרת', 'בסל השמור שלכם יש {טקסט}. להחלפה ל{חבילה} הקישו 1, להמשך עם החבילה שבסל הקישו 2'],
   savedMenu: ['תפריט הסל השמור', 'להמשך עם הסל, להוספה ולתשלום הקישו 1, לשמיעת הסל הקישו 2, לריקון הסל ולהתחלה מחדש הקישו 3'],
   cartPkg: ['פירוט הסל: החבילה שנבחרה', 'בחרתם חבילת {חבילה}'],
   cartPkgUsed: ['פירוט הסל: כרטיסים שנבחרו מהחבילה', 'בחרתם {כרטיסים} כרטיסים מהחבילה'],
@@ -293,9 +294,8 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
   const st = { phase: 'menu', cart: [], pkg: null, rep: null, tries: 0, msg: [] };
   if (cartOn && saved) {
     st.cart = (Array.isArray(saved.items) ? saved.items : []).map(x => ({ p: +x.p, n: Math.floor(+x.n) })).filter(x => x.n > 0 && prods.some(p => p.id === x.p));
-    st.pkg = saved.pkg_id ? pkgs.find(k => k.id === +saved.pkg_id) || null : null;
+    st.pkg = saved.pkg_id ? (pkgs.find(k => k.id === +saved.pkg_id) || (forced ? s.pkgs.filter(A().pkgLive).find(k => k.id === +saved.pkg_id) : null) || null) : null; /* בשלוחה של חבילה: גם חבילה אחרת שבסל נטענת, כדי לשאול אם להחליף */
   }
-  if (forced && st.pkg && st.pkg.id !== forced.id) st.pkg = forced;
   st.hadSaved = !!(st.cart.length || st.pkg);
   /* מה עושה "שמיעת כל המוצרים" בתפריט: list = בקבוצות (כמו קודם), auto = דפדוף אוטומטי, menu = דפדוף עם תפריט אחרי כל מוצר, none = לא מוצג.
      mode (מהכתובת של השלוחה, &mode=) = כניסה ישירה לסוג מסוים: num / list / auto / menu */
@@ -320,7 +320,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
   const goHome = () => {
     if (mode === 'pay') { if (st.hadSaved) { const H = hear(); st.msg.push(...(H.length > 6 ? [H[0], H[H.length - 1]] : H)); const q = quote(); if (q.error) { st.msg.push(T(q.message || 'הסל ריק')); st.phase = 'menu'; } else goSum(); } else { st.msg.push(M(s, 'ph_5a3e76')); st.phase = 'menu'; } return; }
     if (mode === 'cart' && !st.hadSaved) { st.msg.push(M(s, 'ph_885133')); st.phase = 'menu'; return; }
-    if (st.hadSaved) { if (forced) { st.pkg = forced; st.msg.push(...wonMsgs(forced)); } st.phase = 'saved'; } /* שלוחה של חבילה עם סל שמור: קודם "זכיתם ב...", והחבילה של השלוחה היא החבילה בסל */ else if (forced) { selPkg(forced); st.pkgStart = true; } else if ((pkOnly.length > 1 || mode === 'pkg') && pkgs.length) { st.phase = 'pkg'; st.pkgMenu = true; } else if (mode && mode !== 'cart') entry(mode); else st.phase = 'menu'; };
+    if (st.hadSaved) { st.phase = 'saved'; if (forced) { st.msg.push(...wonMsgs(forced)); if (st.pkg && String(st.pkg.id) !== String(forced.id)) { st.swapTo = forced; st.phase = 'swap'; } else st.pkg = forced; } } /* שלוחה של חבילה עם סל שמור: "זכיתם ב...", ואם בסל חבילה אחרת שואלים אם להחליף */ /* שלוחה של חבילה עם סל שמור: קודם "זכיתם ב...", והחבילה של השלוחה היא החבילה בסל */ else if (forced) { selPkg(forced); st.pkgStart = true; } else if ((pkOnly.length > 1 || mode === 'pkg') && pkgs.length) { st.phase = 'pkg'; st.pkgMenu = true; } else if (mode && mode !== 'cart') entry(mode); else st.phase = 'menu'; };
   const iv0 = (s.cfg || {}).ivr || {}, MENU = Array.isArray(iv0.menu) && iv0.menu.length ? iv0.menu : null, donOn = mode === 'don' || !!(MENU && MENU.some(r => r.a === 'don'));
   /* סכומי תרומה קבועים מראש (כמו באתר), ואחריהם "סכום אחר" */
   const DAM = String((((s.cfg || {}).cine) || {}).donAmts || '180,360,500,1000').split(/[,\s]+/).map(x => Math.floor(+x)).filter(x => x > 0).slice(0, 6);
@@ -445,6 +445,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
       else if (st.tries >= 3) { st.phase = 'bye'; }
       continue;
     }
+    if (st.phase === 'swap') { if (v === '1') { st.pkg = st.swapTo; st.phase = 'saved'; } else if (v === '2') st.phase = 'saved'; else st.msg.push(M(s, 'ph_fbcd01')); st.noSavedHead = st.phase === 'saved'; continue; }
     if (st.phase === 'saved') {
       st.savedSeen = true;
       if (v === '1') { st.prodFrom = 'more'; st.fromBrw = false; st.phase = 'prod'; st.noLeft = true; } /* ישר להקשת מוצר נוסף (מצב החבילה כבר נאמר) */
@@ -977,7 +978,9 @@ module.exports = async (req, res) => {
       case 'bye': return bye(pre.concat(M(s, 'ph_3175b9')));
       case 'exit': { if (cartOn && ph && (st.cart.length || st.pkg)) await saveCart(s, ph, call, row, st).catch(e => console.error('cart save', e.message)); return out('go_to_folder=/'); }
       case 'repA': case 'repB': return rd([M(s, 'repAsk')].concat(c.repSkip ? [M(s, 'repSkip')] : []), 10, 1);
-      case 'saved': { /* הסל השמור לא מוקרא מיד: רק החבילה (אם יש), והתפריט (2 לשמיעת הסל) */ const H = st.pkg && !st.savedSeen ? st.hearPkg() : []; return rd([st.savedSeen ? '' : M(s, 'savedHead')].concat(H, M(s, 'savedMenu'), M(s, 'ph_68cd37')), 1, 1, '1.2.3.4'); }
+      case 'swap': { const old = st.pkg, on = String(old.name || '').replace(/^\s*חביל[הת]\s+/, ''), nk = st.swapTo, nn = String(nk.name || '').replace(/^\s*חביל[הת]\s+/, '');
+        return rd([M(s, 'savedHead'), M(s, 'swapAsk', { 'טקסט': 'חבילת ' + on, 'חבילה': pkgNameRaw(s, nk) ? { raw: pkgNameRaw(s, nk) } : nn })], 1, 1, '1.2'); }
+      case 'saved': { /* הסל השמור לא מוקרא מיד: רק החבילה (אם יש), והתפריט (2 לשמיעת הסל) */ const H = st.pkg && !st.savedSeen ? st.hearPkg() : []; return rd([st.savedSeen || st.noSavedHead ? '' : M(s, 'savedHead')].concat(H, M(s, 'savedMenu'), M(s, 'ph_68cd37')), 1, 1, '1.2.3.4'); }
       case 'store': await saveCart(s, ph, call, row, st); return bye(pre.concat(M(s, 'stored')));
       case 'payhow': { const o = st.payOpts(), k = [o.includes('pay') ? '1' : null, o.includes('later') ? '2' : null, o.includes('rep') ? '3' : null].filter(Boolean); return rd([M(s, 'payhow')].concat(o.includes('rep') ? [M(s, 'payhowRep')] : []), 1, 1, k.join('.')); }
       case 'repinfo': return st.PUB.length ? rd([M(s, 'repinfo')], 1, 1, '1.2') : rd([M(s, 'repinfo')], 1, 1, '2');
