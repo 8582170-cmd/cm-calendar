@@ -362,7 +362,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
   st.first = st.msg; /* הודעות של הכניסה הישירה (למשל ההסבר לפני הדפדוף), מושמעות אחרי הפתיחה */
   /* אפס = שלב אחורה (סולמית לבד ושקט נשלחים מימות כאותו ערך, ולכן לא משמשים לחזרה). כוכבית = יציאה לשלוחה הראשית של הקו */
   const BACK = { donpick: 'menu', bonusAsk: 'pkg', hearp: () => st.hb || 'more', bonus: 'pkg', pkg: 'menu', prod: () => st.prodFrom || 'menu', prodok: 'prod', qty: () => st.fromBrw ? 'brw' : 'prodok', qtyok: 'qty', after: 'brw', more: 'menu', edit: 'more', editq: 'edit', editok: 'editq', sum: 'more', payhow: 'sum', allp: 'menu', don: () => st.DAM.length ? 'donpick' : 'menu', donok: 'don', repinfo: 'sum', repArea: 'repinfo', repList: 'repinfo', cashph: 'repinfo' };
-  const NOMORE = !!(((s.cfg || {}).ivr || {}).noMore);
+  const NOMORE = !!(((s.cfg || {}).ivr || {}).noMore), IVC = (s.cfg || {}).ivr || {}, WAIT = +IVC.prodWait > 0 && +IVC.silY === +IVC.prodWait ? fy(s, 'sil' + IVC.prodWait) : '';
   const KEYS = keysOf(s.cfg), NUMPH = new Set(['repArea', 'cashph', 'edit', 'editq', 'don', 'prod', 'qty']);
   const optKey = (ph, k) => {
     const hc = st.cart.length || st.pkg || st.don, extra = (hc ? ['9'] : []).concat(hc && c.hearCart ? ['8'] : []);
@@ -484,6 +484,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
       continue;
     }
     if (st.phase === 'prod') {
+      if (WAIT && v) st.msg.push(WAIT); /* שקט קצר אחרי הקשת המוצר: לסולמית ולהחזרת הטלפון לאוזן */
       if (NOMORE && empty && st.prodFrom === 'more') { const q = quote(); if (q.error) st.msg.push(T(q.message || 'לא נבחרו כרטיסים')); else goSum(); continue; }
       const p = prods.find(x => String(x.num) === v);
       if (!p) { st.msg.push(T('מוצר ' + v + ' לא נמצא')); continue; }
@@ -909,10 +910,10 @@ module.exports = async (req, res) => {
     /* הפרמטרים של read בימות: שם, שימוש בערך קיים, מקסימום ספרות, מינימום, שניות המתנה, השמעת ההקשה, חסימת כוכבית (no = כוכבית מגיעה אלינו),
        חסימת אפס, החלפת תו, מקשים מותרים, מספר ניסיונות, קבלת הקשה ריקה (Ok = סולמית לבד או שקט מגיעים כערך ריק), הערך בריק, ... הערך ה-15: no = בלי בקשת אישור אחרי ההקשה */
     /* wait = דפדוף אוטומטי: רק שם מותרת הקשה ריקה (שקט עד סוף ההמתנה = המוצר הבא). בשאר המסכים שקט = "לא הוקשה בחירה" והשאלה חוזרת */
-    const rd = (parts, max, min, ok, wait) => out('read=' + pre.concat(parts, post).filter(Boolean).join('.') + '=' + [next, 'no', max, min, wait || 10, 'NO', 'no', 'no', '', ok ? ok + '.0.*' + kx : '', '', wait ? 'Ok' : '', wait ? 'E' : '', '', 'no'].join(','));
+    const rd = (parts, max, min, ok, wait, tmo) => out('read=' + pre.concat(parts, post).filter(Boolean).join('.') + '=' + [next, 'no', max, min, wait || tmo || 10, 'NO', 'no', 'no', '', ok ? ok + '.0.*' + kx : '', '', wait ? 'Ok' : '', wait ? 'E' : '', '', 'no'].join(','));
     /* הקשת מספר שמאפשרת גם סולמית לבד (ערך ריק E) */
-    /* מספר הספרות המקסימלי במספר מוצר: כשמגיעים אליו ימות ממשיכה מיד, בלי לחכות לסולמית או לסוף זמן ההמתנה */
-    const PL = Math.min(5, Math.max(1, ...s.products.filter(p => p.active !== false).map(p => String(p.num).length)));
+    /* הקשת מספר מוצר: עד 5 ספרות, וזמן המתנה קצר (PW שניות), כך שמי שלא הקיש סולמית לא מחכה 10 שניות, ומי שהקיש סולמית לא נפגע. לא נקלט כשמגיעים למספר הספרות, כדי שהסולמית לא תיפול על השאלה הבאה */
+    const PL = 5, PW = 2;
     const rdE = (parts, max, min) => out('read=' + pre.concat(parts, post).filter(Boolean).join('.') + '=' + [next, 'no', max, min, 10, 'NO', 'no', 'no', '', '', '', 'Ok', 'E', '', 'no'].join(','));
     const pkgs = s.pkgs.filter(A().pkgLive);
     /* חזרה מסליקת האשראי: ההזמנה של השיחה כבר קיימת (והסל כבר עבר אליה), אז הולכים ישר לטיפול בתשלום */
@@ -956,7 +957,7 @@ module.exports = async (req, res) => {
       case 'pkg': return rd((st.pkgList || pkgs).map((k, i) => M(s, 'pkgItem', { 'חבילה': pkgNameRaw(s, k) ? { raw: pkgNameRaw(s, k) } : k.name, 'סכום': nis(k.price), 'מקש': pkgKey(k, i) })), 1, 1);
       case 'allp': return rd([M(s, 'listMore')], 1, 1, '1.2.3');
       case 'prod': if (((s.cfg || {}).ivr || {}).noMore && st.prodFrom === 'more' && st.cart.length) return rdE([st.leftSay(), M(s, 'nextProd')], PL, 1);
-        return rd([st.leftSay()].concat(pkgFirst ? [M(s, 'ph_09b2e6')] : [], M(s, 'prodAsk')), PL, 1);
+        return rd([st.leftSay()].concat(pkgFirst ? [M(s, 'ph_09b2e6')] : [], M(s, 'prodAsk')), PL, 1, undefined, undefined, PW);
       case 'prodok': return rd([M(s, 'prodConfirm')], 1, 1, '1.2');
       case 'qty': return rd([M(s, 'qtyAsk')], 3, 1);
       case 'hearp': return rd([M(s, 'ph_27c4a7')], 1, 1, '1.2');
