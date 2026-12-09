@@ -942,7 +942,7 @@ module.exports = async (req, res) => {
     const rd = (parts, max, min, ok, wait, tmo) => out('read=' + pre.concat(parts, post).filter(Boolean).join('.') + '=' + [next, 'no', max, min, wait || tmo || 10, 'NO', 'no', 'no', '', ok ? ok + '.0.*' + kx : '', '', wait ? 'Ok' : '', wait ? 'E' : '', '', 'no'].join(','));
     /* הקשת מספר שמאפשרת גם סולמית לבד (ערך ריק E) */
     /* הקשת מספר מוצר: עד 5 ספרות, וזמן המתנה קצר (PW שניות), כך שמי שלא הקיש סולמית לא מחכה 10 שניות, ומי שהקיש סולמית לא נפגע. לא נקלט כשמגיעים למספר הספרות, כדי שהסולמית לא תיפול על השאלה הבאה */
-    const PL = 5, PW = 2;
+    const PL = 5, PW = Math.max(3, Math.min(15, +((s.cfg || {}).ivr || {}).prodTmo || 7)); /* זמן ההמתנה בהקשת מספר מוצר (ניהול: prodTmo, ברירת מחדל 7 כמו בימות) */
     const rdE = (parts, max, min) => out('read=' + pre.concat(parts, post).filter(Boolean).join('.') + '=' + [next, 'no', max, min, 10, 'NO', 'no', 'no', '', '', '', 'Ok', 'E', '', 'no'].join(','));
     const pkgs = s.pkgs.filter(A().pkgLive);
     /* חזרה מסליקת האשראי: ההזמנה של השיחה כבר קיימת (והסל כבר עבר אליה), אז הולכים ישר לטיפול בתשלום */
