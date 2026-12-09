@@ -326,7 +326,7 @@ function cleanCfg(old, b) {
   if ('logoPos' in b) c.logoPos = cleanPos(b.logoPos);
   if (b.logoSway != null) c.logoSway = cleanSway(b.logoSway);
   if (b.logoSwayT != null) c.logoSwayT = cleanSwayT(b.logoSwayT);
-  if ('loadFx' in b) c.loadFx = ['curtain', 'rings', 'text', 'off'].includes(b.loadFx) ? b.loadFx : '';
+  if ('loadFx' in b) c.loadFx = ['curtain', 'rings', 'text', 'off', 'logo'].includes(b.loadFx) ? b.loadFx : '';
   if ('loadClr' in b) c.loadClr = /^(rose|#[0-9a-f]{6})$/i.test(String(b.loadClr || '')) ? String(b.loadClr).toLowerCase() : '';
   if (b.noHead != null) c.noHead = b.noHead === true;
   if (b.imgFit != null) c.imgFit = b.imgFit === 'fill' ? 'fill' : '';
