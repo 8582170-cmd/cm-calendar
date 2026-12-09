@@ -65,6 +65,11 @@ const MSG = {
   paidSep: ['בחבילה: כרטיסים במוצר שמעבר לחבילה', 'למוצר הזה {טקסט} בתשלום נפרד, {סכום}'],
   creditLeft: ['חבילת סכום: כמה נותר לניצול', 'נותרו לכם {סכום} לניצול'],
   creditDone: ['חבילת סכום: הכל נוצל', 'ניצלתם את כל החבילה'],
+  infoName: ['אחרי התשלום: הקלטת השם', 'נא הקליטו את השם שלכם בקול ברור ואיטי, ובסיום המתינו'],
+  infoAddr: ['אחרי התשלום: הקלטת הכתובת', 'נא הקליטו את כתובת המגורים שלכם בקול ברור ואיטי, ובסיום המתינו'],
+  infoCity: ['אחרי התשלום: הקלטת העיר', 'נא הקליטו את שם העיר בקול ברור ואיטי, ובסיום המתינו'],
+  infoEcho: ['אחרי התשלום: השמעת מה שנקלט', 'נקלט, {טקסט}. אם נקלט נכון הקישו 1, להקלטה מחדש הקישו 2'],
+  infoBad: ['אחרי התשלום: לא נקלט דיבור', 'לא נקלט, נסו שוב'],
   nextProd: ['בלי תפריט אחרי הוספה: בקשת המוצר הבא', 'הקישו את מספר המוצר הבא וסולמית, לסיום ולתשלום הקישו סולמית'],
   pkgItem: ['תפריט החבילות: כל חבילה', 'ל{חבילה} במחיר {סכום} הקישו {מקש}'],
   priceOne: ['מחיר כרטיס של מוצר', 'מחיר כרטיס {סכום}'],
@@ -906,6 +911,8 @@ module.exports = async (req, res) => {
     /* wait = דפדוף אוטומטי: רק שם מותרת הקשה ריקה (שקט עד סוף ההמתנה = המוצר הבא). בשאר המסכים שקט = "לא הוקשה בחירה" והשאלה חוזרת */
     const rd = (parts, max, min, ok, wait) => out('read=' + pre.concat(parts, post).filter(Boolean).join('.') + '=' + [next, 'no', max, min, wait || 10, 'NO', 'no', 'no', '', ok ? ok + '.0.*' + kx : '', '', wait ? 'Ok' : '', wait ? 'E' : '', '', 'no'].join(','));
     /* הקשת מספר שמאפשרת גם סולמית לבד (ערך ריק E) */
+    /* מספר הספרות המקסימלי במספר מוצר: כשמגיעים אליו ימות ממשיכה מיד, בלי לחכות לסולמית או לסוף זמן ההמתנה */
+    const PL = Math.min(5, Math.max(1, ...s.products.filter(p => p.active !== false).map(p => String(p.num).length)));
     const rdE = (parts, max, min) => out('read=' + pre.concat(parts, post).filter(Boolean).join('.') + '=' + [next, 'no', max, min, 10, 'NO', 'no', 'no', '', '', '', 'Ok', 'E', '', 'no'].join(','));
     const pkgs = s.pkgs.filter(A().pkgLive);
     /* חזרה מסליקת האשראי: ההזמנה של השיחה כבר קיימת (והסל כבר עבר אליה), אז הולכים ישר לטיפול בתשלום */
@@ -933,7 +940,7 @@ module.exports = async (req, res) => {
         if (o.status === 'paid') return bye(pre.concat(M(s, 'ph_69a599')));
         return bye(pre.concat(M(s, 'cashOrder', { 'סכום': nis(o.amount) })));
       }
-      case 'edit': return rd([M(s, 'editAsk')], 5, 1);
+      case 'edit': return rd([M(s, 'editAsk')], PL, 1);
       case 'editq': return rd([M(s, 'editQty')], 3, 1);
       case 'donpick': return rd([M(s, 'ph_9d9867')].concat(st.DAM.map((a, i) => M(s, 'donItem', { 'סכום': a + ' שקלים', 'מקש': i + 1 })), [M(s, 'donOther', { 'מקש': st.DAM.length + 1 })]), 1, 1, st.DAM.map((a, i) => i + 1).concat(st.DAM.length + 1).join('.'));
       case 'don': return rd([M(s, 'donAsk')], 5, 1);
@@ -948,8 +955,8 @@ module.exports = async (req, res) => {
       case 'after': { const hc = c.hearCart && (st.cart.length > 0 || !!st.pkg); return rd([M(s, 'afterBrw')].concat(hc ? [M(s, 'afterHear')] : []), 1, 1, '1.2.3' + (hc ? '.4' : '')); }
       case 'pkg': return rd((st.pkgList || pkgs).map((k, i) => M(s, 'pkgItem', { 'חבילה': pkgNameRaw(s, k) ? { raw: pkgNameRaw(s, k) } : k.name, 'סכום': nis(k.price), 'מקש': pkgKey(k, i) })), 1, 1);
       case 'allp': return rd([M(s, 'listMore')], 1, 1, '1.2.3');
-      case 'prod': if (((s.cfg || {}).ivr || {}).noMore && st.prodFrom === 'more' && st.cart.length) return rdE([st.leftSay(), M(s, 'nextProd')], 5, 1);
-        return rd([st.leftSay()].concat(pkgFirst ? [M(s, 'ph_09b2e6')] : [], M(s, 'prodAsk')), 5, 1);
+      case 'prod': if (((s.cfg || {}).ivr || {}).noMore && st.prodFrom === 'more' && st.cart.length) return rdE([st.leftSay(), M(s, 'nextProd')], PL, 1);
+        return rd([st.leftSay()].concat(pkgFirst ? [M(s, 'ph_09b2e6')] : [], M(s, 'prodAsk')), PL, 1);
       case 'prodok': return rd([M(s, 'prodConfirm')], 1, 1, '1.2');
       case 'qty': return rd([M(s, 'qtyAsk')], 3, 1);
       case 'hearp': return rd([M(s, 'ph_27c4a7')], 1, 1, '1.2');
@@ -975,19 +982,44 @@ module.exports = async (req, res) => {
         const said = o2 => { const L = o2.serials || []; return !L.length ? [] : L.length === 1 ? [M(s, 'ph_bde230'), 'n-' + L[0]] : [M(s, 'ph_577fcc'), 'n-' + L[0], M(s, 'ph_344c1d'), 'n-' + L[L.length - 1]]; };
         const serials = async () => ((await db('auction_ticket?order_id=eq.' + o.id + '&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => x.serial);
         /* קוד נציג אחרי התשלום (cfg.repAfterPhone): למי שלא הקיש קוד לפני. נשאל במשתנה RA (ניסיון שני RA2), כדי לא להזיז את מספור ההקשות */
+        /* פרטי הרוכש אחרי התשלום (cfg.ivr.after: name / addr / city): הקלטה ותמלול של ימות (voice במנוע ההקלטות), השמעת מה שנקלט ואישור או הקלטה מחדש (עד 3 ניסיונות).
+           משתנים: I<שדה>_<ניסיון> = הטקסט, K<שדה>_<ניסיון> = 1 אישור / 2 מחדש */
+        const INFO = Array.isArray(iv.after) ? iv.after.filter(x => ['name', 'addr', 'city'].includes(x)) : [];
+        const fin = async parts => {
+          if (!INFO.length) return bye(parts.concat(M(s, 'end')));
+          const got = {}, clean = x => String(x || '').replace(/^Digits-.*$/, '').replace(/[=&,.<>"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+          for (let fi = 0; fi < INFO.length; fi++) {
+            let n = 1, val = null;
+            for (; n <= 3 && q['I' + fi + '_' + n] != null; n++) {
+              const txt = clean(q['I' + fi + '_' + n]), ok = q['K' + fi + '_' + n];
+              if (!txt) continue;
+              if (ok == null) return out('read=' + parts.concat(M(s, 'infoEcho', { 'טקסט': txt })).filter(Boolean).join('.') + '=' + ['K' + fi + '_' + n, 'no', 1, 1, 10, 'NO', 'no', 'no', '', '1.2', '', '', '', '', 'no'].join(','));
+              if (String(ok) === '1') { val = txt; break; }
+            }
+            if (val == null && n <= 3) { const bad = n > 1 && !clean(q['I' + fi + '_' + (n - 1)]);
+              return out('read=' + parts.concat(bad ? M(s, 'infoBad') : '', M(s, { name: 'infoName', addr: 'infoAddr', city: 'infoCity' }[INFO[fi]])).filter(Boolean).join('.') + '=' + ['I' + fi + '_' + n, 'no', 'voice', '', 'no', '', 'record', '3', '25'].join(',')); }
+            got[INFO[fi]] = val || '';
+          }
+          /* שמירה בהזמנה ובכרטיס הלקוח (בקשה חוזרת כותבת אותו דבר) */
+          try { const o3 = (await db('auction_order?id=eq.' + o.id + '&select=answers&limit=1'))[0] || {}, an = { ...(o3.answers || {}) }; if (got.city) an.city = got.city; if (got.addr) an.addr = got.addr;
+            await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ...(got.name ? { name: got.name } : {}), answers: an }) });
+            if (ph) await A().customer(s, { phone: ph, name: got.name || '', city: got.city || '', addr: got.addr || '' }); } catch (e) { console.error('phone info', e.message); }
+          return bye(parts.concat(M(s, 'end')));
+        };
         const wantRep = o.status === 'paid' && c.repAfterPhone && !o.rep_id;
         const askRep = (parts, v) => out('read=' + parts.filter(Boolean).join('.') + '=' + [v, 'no', 10, 1, 15, 'NO', 'no', 'no', '', '', '', '', '', '', 'no'].join(','));
         const repQ = M(s, 'ph_96cc9f');
+        if (o.status === 'paid' && INFO.length && Object.keys(q).some(k => /^I\d_\d$/.test(k))) return fin([]); /* כבר בשלב פרטי הרוכש */
         if (wantRep && (q.RA != null || q.RA2 != null)) {
           const code = String(q.RA2 != null ? q.RA2 : q.RA).replace(/\D/g, '');
-          if (!code || /^0+$/.test(code)) return bye(M(s, 'end'));
+          if (!code || /^0+$/.test(code) || code === '2') return fin([]);
           const pc = code.length >= 9 ? A().phoneN(code) : '', r = (await db('auction_rep?sale_id=eq.' + s.id + '&' + (pc ? 'or=(phone.eq.' + pc + ',phone2.eq.' + pc + ')' : 'code=eq.' + code) + '&active=is.true&select=id,name&limit=1').catch(() => []))[0];
           if (r) { await db('auction_order?id=eq.' + o.id + '&rep_id=is.null', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ rep_id: r.id, rep_src: 'after' }) }).catch(() => {});
-            return bye([T('תודה, הרכישה נרשמה על שם ' + (r.name && !/^נציג טלפוני/.test(r.name) ? r.name : 'הנציג')), M(s, 'end')]); }
+            return fin([T('תודה, הרכישה נרשמה על שם ' + (r.name && !/^נציג טלפוני/.test(r.name) ? r.name : 'הנציג'))]); }
           if (q.RA2 == null) return askRep([M(s, 'ph_9a8a13'), M(s, 'ph_7ee54f')], 'RA2');
-          return bye([M(s, 'ph_9a8a13'), M(s, 'end')]);
+          return fin([M(s, 'ph_9a8a13')]);
         }
-        if (o.status === 'paid') { const P0 = pre.concat(M(s, 'ph_fa4160')).concat(noSay(o.no), said({ serials: await serials() })); return wantRep ? askRep(P0.concat(repQ), 'RA') : bye(P0.concat(M(s, 'end'))); }
+        if (o.status === 'paid') { const P0 = pre.concat(M(s, 'ph_fa4160')).concat(noSay(o.no), said({ serials: await serials() })); return wantRep ? askRep(P0.concat(repQ), 'RA') : fin(P0); }
         /* חזרה מסליקת האשראי של ימות: CreditCard_CODE */
         const cc = iv.cc || {};
         if (q.CreditCard_CODE != null && cc.on) {
@@ -999,7 +1031,7 @@ module.exports = async (req, res) => {
           if (okL.includes(code.toLowerCase())) {
             const r = await A().markPaid(o.id, { txn: 'YM-' + (code + '-' + call).slice(0, 60), callback: rec }), no = (r && r.order && r.order.no) || o.no;
             const P1 = [M(s, 'paidOk')].concat(noSay(no), said({ serials: await serials() }));
-            return c.repAfterPhone && !o.rep_id ? askRep(P1.concat(repQ), 'RA') : bye(P1.concat(M(s, 'end')));
+            return c.repAfterPhone && !o.rep_id ? askRep(P1.concat(repQ), 'RA') : fin(P1);
           }
           await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'failed', callback: rec }) }).catch(() => {});
           if (cartOn) { await saveCart(s, ph, call + ':f', null, { cart: o.items || [], pkg: o.pkg_id ? { id: o.pkg_id } : null }).catch(() => {}); return bye(M(s, 'payFail')); }
