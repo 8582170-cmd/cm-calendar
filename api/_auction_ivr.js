@@ -82,6 +82,10 @@ const MSG = {
   infoRecName: ['אחרי התשלום: הקלטת השם (בלי זיהוי דיבור)', 'נא הקליטו את השם שלכם בקול ברור ואיטי, ולסיום הקישו סולמית'],
   infoRecAddr: ['אחרי התשלום: הקלטת הכתובת (בלי זיהוי דיבור)', 'נא הקליטו את כתובת המגורים בקול ברור ואיטי, ולסיום הקישו סולמית'],
   infoRecCity: ['אחרי התשלום: הקלטת העיר (בלי זיהוי דיבור)', 'נא הקליטו את שם העיר בקול ברור ואיטי, ולסיום הקישו סולמית'],
+  ordTixKey: ['שמיעת ההזמנות: מקש לשמיעת מספרי הכרטיסים', 'לשמיעת מספרי הכרטיסים של הזמנה זו הקישו 4'],
+  ordTix: ['שמיעת ההזמנות: לפני מספרי הכרטיסים', 'מספרי הכרטיסים בהזמנה זו'],
+  ordNoTix: ['שמיעת ההזמנות: אין עדיין מספרי כרטיסים', 'לרכישה זו עדיין לא הוקצו מספרי כרטיסים'],
+  ordManyTix: ['שמיעת ההזמנות: יותר מדי טווחים להקראה', 'בהזמנה זו {מספר} כרטיסים. את המספרים המלאים אפשר לראות במייל או באתר'],
   repHas: ['אחרי התשלום: האם יש קוד נציג', 'האם יש לכם קוד של נציג? אם כן הקישו 1, אם לא הקישו 2'],
   infoBad: ['אחרי התשלום: לא נקלט דיבור', 'לא נקלט, נסו שוב'],
   nextProd: ['בלי תפריט אחרי הוספה: בקשת המוצר הבא', 'הקישו את מספר המוצר הבא וסולמית, לסיום ולתשלום הקישו סולמית'],
@@ -1122,7 +1126,7 @@ const dateSay = d => { const x = new Date(d); if (isNaN(x)) return ''; const z =
 async function ordersFlow(s, ans, ph, out, bye) {
   const rd = rdOf(out, ans), pn = A().phoneN(ph);
   if (!pn) return bye(M(s, 'ph_069ab1'));
-  const O = (await db('auction_order?sale_id=eq.' + s.id + '&phone=eq.' + encodeURIComponent(pn) + '&status=in.(paid,pending)&select=id,amount,status,lines,pkg_id,don,created_at,paid_at,callback,channel&order=created_at.desc&limit=30').catch(() => [])) || [];
+  const O = (await db('auction_order?sale_id=eq.' + s.id + '&phone=eq.' + encodeURIComponent(pn) + '&status=in.(paid,pending)&select=id,no,amount,status,lines,pkg_id,don,created_at,paid_at,callback,channel&order=created_at.desc&limit=30').catch(() => [])) || [];
   const paid = O.filter(o => o.status === 'paid'), wait = O.filter(o => o.status !== 'paid' && (o.channel === 'rep' || o.channel === 'phone' || o.channel === 'later' || (o.callback || {}).later));
   const L = paid.concat(wait);
   if (!L.length) return bye(M(s, 'ph_688859'));
@@ -1130,10 +1134,18 @@ async function ordersFlow(s, ans, ph, out, bye) {
   const say = (o, i) => { const k = o.pkg_id ? pk(o.pkg_id) : null, n = (o.lines || []).reduce((t, x) => t + (+x.n || 0), 0), b = (o.callback || {}).bonus || '';
     const head = T('הזמנה ' + (i + 1) + ' מתוך ' + L.length + (o.status === 'paid' ? ', שולמה' + (o.paid_at ? ' ב ' + dateSay(o.paid_at) : '') : ', ממתינה לתשלום') + ', בסך ' + nis(o.amount) + ', ' + tkS(n) + (k ? ', חבילה ' + k.name : ''));
     const lines = (o.lines || []).length > 12 && k ? [M(s, 'ph_4a1b0b')] : (o.lines || []).map(x => { const p = byId(x.p); return p ? T('מוצר ' + p.num + ' ' + p.name + ' ' + tkS(x.n)) : ''; });
-    return [head].concat(lines, +o.don ? [T('תרומה ' + nis(o.don))] : []); };
+    return [head].concat(+o.no > 0 ? [M(s, 'orderNo', { 'מספר': +o.no })] : [], lines, +o.don ? [T('תרומה ' + nis(o.don))] : []); };
+  /* מספרי הכרטיסים של הזמנה ששולמה (מקש 4): טווחים רצופים, למשל "1200 עד 1203, 1250" */
+  const tix = async o => { const S = ((await db('auction_ticket?order_id=eq.' + o.id + '&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => +x.serial).filter(x => x > 0);
+    if (!S.length) return [M(s, 'ordNoTix')]; if (S.length === 1) return [M(s, 'ph_bde230'), 'n-' + S[0]];
+    const R = []; let a = S[0], b = S[0]; for (const x of S.slice(1).concat([null])) { if (x === b + 1) { b = x; continue; } R.push([a, b]); if (x != null) { a = x; b = x; } }
+    if (R.length > 15) return [M(s, 'ordManyTix', { 'מספר': S.length })];
+    return [M(s, 'ordTix')].concat(...R.map(([x, y]) => x === y ? ['n-' + x] : ['n-' + x, M(s, 'ph_344c1d'), 'n-' + y])); };
   let i = 0, pre = [T('נמצאו ' + (paid.length === 1 ? 'הזמנה אחת ששולמה' : paid.length + ' הזמנות ששולמו') + (wait.length ? ' ו ' + (wait.length === 1 ? 'הזמנה אחת שממתינה' : wait.length + ' הזמנות שממתינות') + ' לתשלום' : ''))];
-  for (const a of ans) { const v = String(a || '').replace(/\D/g, ''); pre = []; if (v === '1') i++; else if (v === '2') {} else if (v === '3') i = 0; else if (v === '9') return bye(M(s, 'ph_3175b9')); if (i >= L.length) return bye(M(s, 'ph_838e6d')); }
-  return rd(pre.concat(say(L[i], i), [T((i + 1 < L.length ? 'להזמנה הבאה הקישו 1. ' : 'לסיום הקישו 1. ') + 'לשמיעה חוזרת הקישו 2. מההתחלה הקישו 3. ליציאה הקישו 9')]), 1, 1, '1.2.3.9');
+  let T4 = false;
+  for (const a of ans) { const v = String(a || '').replace(/\D/g, ''); pre = []; T4 = false; if (v === '1') i++; else if (v === '2') {} else if (v === '3') i = 0; else if (v === '4' && L[i] && L[i].status === 'paid') T4 = true; else if (v === '9') return bye(M(s, 'ph_3175b9')); if (i >= L.length) return bye(M(s, 'ph_838e6d')); }
+  const cur = L[i], canT = cur.status === 'paid';
+  return rd(pre.concat(T4 ? await tix(cur) : say(cur, i), [T((i + 1 < L.length ? 'להזמנה הבאה הקישו 1. ' : 'לסיום הקישו 1. ') + 'לשמיעה חוזרת הקישו 2. מההתחלה הקישו 3.'), canT ? M(s, 'ordTixKey') : '', T('ליציאה הקישו 9')]), 1, 1, '1.2.3' + (canT ? '.4' : '') + '.9');
 }
 
 const recName = (s, call, f) => 'rep_' + crypto.createHash('sha256').update(String(call) + ':' + s.slug + ':' + f.label).digest('hex').slice(0, 14);
