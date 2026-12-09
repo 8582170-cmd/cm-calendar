@@ -320,7 +320,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
   const goHome = () => {
     if (mode === 'pay') { if (st.hadSaved) { const H = hear(); st.msg.push(...(H.length > 6 ? [H[0], H[H.length - 1]] : H)); const q = quote(); if (q.error) { st.msg.push(T(q.message || 'הסל ריק')); st.phase = 'menu'; } else goSum(); } else { st.msg.push(M(s, 'ph_5a3e76')); st.phase = 'menu'; } return; }
     if (mode === 'cart' && !st.hadSaved) { st.msg.push(M(s, 'ph_885133')); st.phase = 'menu'; return; }
-    if (st.hadSaved) { if (forced && !st.pkg) st.pkg = forced; st.phase = 'saved'; } else if (forced) { selPkg(forced); st.pkgStart = true; } else if ((pkOnly.length > 1 || mode === 'pkg') && pkgs.length) { st.phase = 'pkg'; st.pkgMenu = true; } else if (mode && mode !== 'cart') entry(mode); else st.phase = 'menu'; };
+    if (st.hadSaved) { if (forced) { st.pkg = forced; st.msg.push(...wonMsgs(forced)); } st.phase = 'saved'; } /* שלוחה של חבילה עם סל שמור: קודם "זכיתם ב...", והחבילה של השלוחה היא החבילה בסל */ else if (forced) { selPkg(forced); st.pkgStart = true; } else if ((pkOnly.length > 1 || mode === 'pkg') && pkgs.length) { st.phase = 'pkg'; st.pkgMenu = true; } else if (mode && mode !== 'cart') entry(mode); else st.phase = 'menu'; };
   const iv0 = (s.cfg || {}).ivr || {}, MENU = Array.isArray(iv0.menu) && iv0.menu.length ? iv0.menu : null, donOn = mode === 'don' || !!(MENU && MENU.some(r => r.a === 'don'));
   /* סכומי תרומה קבועים מראש (כמו באתר), ואחריהם "סכום אחר" */
   const DAM = String((((s.cfg || {}).cine) || {}).donAmts || '180,360,500,1000').split(/[,\s]+/).map(x => Math.floor(+x)).filter(x => x > 0).slice(0, 6);
@@ -374,15 +374,18 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
   const bonusOfPkg = k => { const B = k && (k.cfg || {}).bonus; return B && typeof B === 'object' && Array.isArray(B.items) && B.items.length ? B : null; };
   st.bonusOfPkg = bonusOfPkg;
   /* בחירת חבילה: "זכיתם ב...", פירוט, ומתנת בונוס */
+  /* "זכיתם ב..." של החבילה (או ההקלטה שלה), עם החלקים הנוספים שהוגדרו לחבילה (לפני / אחרי) */
+  function wonMsgs(k) {
+    const nm = String(k.name || '').replace(/^חבילה\s+/, ''), AX = (((s.cfg || {}).ivrAdd || {})['pkgWon@' + k.id]) || [], axs = x => x.t ? T(x.t) : x.y ? fy(s, x.y) : '';
+    const ky = (k.cfg || {}).y, won = ky && fy(s, ky) ? fy(s, ky) : M(s, 'pkgWon', { 'חבילה': pkgNameRaw(s, k) ? { raw: pkgNameRaw(s, k) } : nm });
+    return AX.filter(x => x && x.b).map(axs).concat(won, AX.filter(x => x && !x.b).map(axs)).filter(Boolean);
+  }
   function selPkg(k0) {
     st.pkg = k0; st.cart = []; st.bonus = '';
     const k = st.pkg, nm = String(k.name || '').replace(/^חבילה\s+/, ''), pm = pmOf(k), B = bonusOfPkg(k);
     /* הקלטה של החבילה עצמה (לשונית החבילות) במקום "זכיתם ב..." */
     /* חלקים נוספים לחבילה הזאת (ניהול, לשונית החבילות): טקסט או הקלטה, לפני "זכיתם ב..." או אחריו */
-    const AX = (((s.cfg || {}).ivrAdd || {})['pkgWon@' + k.id]) || [], axs = x => x.t ? T(x.t) : x.y ? fy(s, x.y) : '';
-    AX.filter(x => x && x.b).forEach(x => st.msg.push(axs(x)));
-    const ky = (k.cfg || {}).y; st.msg.push(ky && fy(s, ky) ? fy(s, ky) : M(s, 'pkgWon', { 'חבילה': pkgNameRaw(s, k) ? { raw: pkgNameRaw(s, k) } : nm }));
-    AX.filter(x => x && !x.b).forEach(x => st.msg.push(axs(x)));
+    st.msg.push(...wonMsgs(k));
     if (k.kind === 'fixed') { const pc = pkgCnt(k); if (pc && !(Array.isArray(k.comp) && k.comp.length)) st.msg.push(T('בחבילה ' + (pc.per === 1 ? 'כרטיס אחד' : pc.per + ' כרטיסים') + ' בכל אחד מ ' + pc.prods + ' המוצרים בקטלוג, סך הכל ' + pc.tickets + ' כרטיסים')); st.msg.push(M(s, 'ph_d9d955')); st.phase = 'more'; }
     else { const br = browse === 'auto' || browse === 'menu'; if (br || k.kind !== 'free') st.msg.push(T(k.kind === 'free' ? 'יש לכם ' + k.qty + ' כרטיסים לבחירה' + (pm ? ' עד ' + pm + ' כרטיסים לכל מוצר' : '') : 'יש לכם ' + nis(k.credit) + ' לניצול')); if (br) startBrowse(browse, 0); else st.phase = 'prod'; }
     if (B && B.mode === 'auto') st.msg.push(T('וקיבלתם בונוס מתנה ' + B.items.join(' ו')));
