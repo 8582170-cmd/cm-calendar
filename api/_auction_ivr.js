@@ -248,7 +248,17 @@ function M(s, key, V) {
   const own = ((cfg.ivrtxt) || {})[key], txt = String(own || '').trim() || MSG[key][1];
   /* משתנה שהוא הקלטה (למשל שם חבילה מוקלט): מקריאים חלק אחרי חלק, וההקלטה במקום המשתנה */
   if (V && Object.values(V).some(x => x && typeof x === 'object' && x.raw)) return partsOf(txt.replace(/(^|\s)([בלמ])\{חבילה\}/g, (m0, sp, p) => sp + { 'ב': 'בחבילה', 'ל': 'לחבילה', 'מ': 'מחבילה' }[p] + ' {חבילה}')).map(x => { if (x.v) { const v = val(x.v); return v && typeof v === 'object' ? v.raw : v !== '' && v != null ? ((x.v === 'כרטיסים' || x.v === 'מקש' || x.v === 'מספר') && /^\d+$/.test(String(v)) ? 'n-' + v : T(v)) : ''; } return x.s && /[\u0590-\u05FFA-Za-z0-9]/.test(x.s) ? T(x.s) : ''; }).filter(Boolean).join('.');
-  return T(txt.replace(/\{(מכירה|סכום|כרטיסים|חבילה|מקש|מוצר|שם|מספר|טקסט)\}/g, (x, k) => val(k)));
+  /* מספרים מושמעים כמספר מוקלט של ימות (n-) והטקסט שסביבם בנפרד: כך החלקים הקבועים נשמרים במטמון ההקראה של ימות, ולא נוצרת הקראה חדשה (איטית) לכל מספר */
+  const segs = [], buf = []; const flush = () => { const x = buf.join('').trim(); buf.length = 0; if (x) segs.push(T(x)); };
+  String(txt).split(PH_RE).map(x => { const m = /^\{(.+)\}$/.exec(x); return m ? { v: m[1] } : { s: x }; }).forEach(x => {
+    if (!x.v) { buf.push(x.s || ''); return; }
+    const v = String(val(x.v) == null ? '' : val(x.v)), m = v.match(/^(\d{1,7}) (שקלים|כרטיסים|כרטיס)$/);
+    if (/^\d{1,7}$/.test(v) && ['כרטיסים', 'מספר', 'מקש', 'סכום'].includes(x.v)) { flush(); segs.push('n-' + v); }
+    else if (m && ['סכום', 'טקסט'].includes(x.v)) { flush(); segs.push('n-' + m[1]); buf.push(m[2] + ' '); }
+    else buf.push(v);
+  });
+  flush();
+  return segs.filter(Boolean).join('.');
 }
 /* שם החבילה בטלפון: הקלטה של השם (לשונית החבילות) אם הועלתה, אחרת הקראה */
 const pkgNameRaw = (s, k) => { const yn = ((k && k.cfg) || {}).yn; return yn ? fy(s, yn) : ''; };
@@ -415,7 +425,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
     }
     if (st.phase === 'saved') {
       st.savedSeen = true;
-      if (v === '1') st.phase = 'more';
+      if (v === '1') { st.prodFrom = 'more'; st.fromBrw = false; st.phase = 'prod'; st.noLeft = true; } /* ישר להקשת מוצר נוסף (מצב החבילה כבר נאמר) */
       else if (v === '2') hearStart();
       else if (v === '3') { st.cart = []; st.pkg = null; st.hadSaved = false; st.phase = 'menu'; st.msg.push(M(s, 'ph_347802')); }
       else if (v === '4') { const q = quote(); if (q.error) st.msg.push(T(q.message || 'הסל ריק')); else goSum(); }
@@ -501,6 +511,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
       continue;
     }
     if (st.phase === 'prod') {
+      st.noLeft = false;
       if (WAIT && v) st.msg.push(WAIT); /* שקט קצר אחרי הקשת המוצר: לסולמית ולהחזרת הטלפון לאוזן */
       if (NOMORE && empty && st.prodFrom === 'more') { const q = quote(); if (q.error) st.msg.push(T(q.message || 'לא נבחרו כרטיסים')); else goSum(); continue; }
       const p = prods.find(x => String(x.num) === v);
@@ -528,7 +539,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
       const q = quote(); st.msg.push(M(s, n === 1 ? 'added1' : 'addedN', { 'כרטיסים': n, 'מוצר': p.num }));
       if (NOMORE && !st.fromBrw && st.pkg && q.left && (q.left.tickets === 0 || q.left.credit === 0)) { if (!q.error) { st.pkgDoneGo = true; } }
       if (q.left && q.left.tickets != null && st.pkg) { const tot = +st.pkg.qty || 0, used = tot - q.left.tickets, L = (q.lines || []).find(x => String(x.p) === String(p.id)), paid = L ? L.n - L.pkg - (L.bonus || 0) : 0;
-        st.msg.push(M(s, 'pkgUsed', { 'מספר': used, 'כרטיסים': tot }));
+        st.msg.push(M(s, 'pkgUsed', { 'מספר': used, 'כרטיסים': tot })); st.usedSaid = true;
         if (st.fromBrw && q.left.tickets) st.msg.push(M(s, 'pkgUsedLeft', { 'מספר': q.left.tickets })); else if (!q.left.tickets) st.msg.push(M(s, 'pkgDone'));
         if (paid > 0) st.msg.push(M(s, 'paidSep', { 'טקסט': paid === 1 ? 'כרטיס אחד' : paid + ' כרטיסים', 'סכום': nis(paid * +p.price) })); }
       if (q.left && q.left.credit != null && st.pkg) st.msg.push(q.left.credit ? M(s, 'creditLeft', { 'סכום': nis(q.left.credit) }) : M(s, 'creditDone'));
@@ -537,7 +548,8 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk) {
       continue;
     }
     if (st.phase === 'more') {
-      if (v === '1') { st.prodFrom = 'more'; st.fromBrw = false; st.phase = 'prod'; }
+      st.usedSaid = false;
+      if (v === '1') { st.prodFrom = 'more'; st.fromBrw = false; st.phase = 'prod'; st.noLeft = true; }
       else if (v === '2') { const q = quote(); if (q.error) st.msg.push(T(q.message || 'לא נבחרו כרטיסים')); else goSum(); }
       else if (v === '3') hearStart();
       else if (v === '4' && cartOn) st.phase = 'store';
@@ -973,15 +985,15 @@ module.exports = async (req, res) => {
       case 'after': { const hc = c.hearCart && (st.cart.length > 0 || !!st.pkg); return rd([M(s, 'afterBrw')].concat(hc ? [M(s, 'afterHear')] : []), 1, 1, '1.2.3' + (hc ? '.4' : '')); }
       case 'pkg': return rd((st.pkgList || pkgs).map((k, i) => M(s, 'pkgItem', { 'חבילה': pkgNameRaw(s, k) ? { raw: pkgNameRaw(s, k) } : k.name, 'סכום': nis(k.price), 'מקש': pkgKey(k, i) })), 1, 1);
       case 'allp': return rd([M(s, 'listMore')], 1, 1, '1.2.3');
-      case 'prod': if (((s.cfg || {}).ivr || {}).noMore && st.prodFrom === 'more' && st.cart.length) return rdE([st.leftSay(), M(s, 'nextProd')], PL, 1);
-        return rd([st.leftSay()].concat(pkgFirst ? [M(s, 'ph_09b2e6')] : [], M(s, 'prodAsk')), PL, 1, undefined, undefined, PW);
+      case 'prod': if (((s.cfg || {}).ivr || {}).noMore && st.prodFrom === 'more' && st.cart.length) return rdE([st.noLeft ? '' : st.leftSay(), M(s, 'nextProd')], PL, 1);
+        return rd([st.noLeft ? '' : st.leftSay()].concat(pkgFirst ? [M(s, 'ph_09b2e6')] : [], M(s, 'prodAsk')), PL, 1, undefined, undefined, PW);
       case 'prodok': return rd([M(s, 'prodConfirm')], 1, 1, '1.2');
       case 'qty': return rd([M(s, 'qtyAsk')], 3, 1);
       case 'hearp': return rd([M(s, 'ph_27c4a7')], 1, 1, '1.2');
       case 'bonusAsk': return rd([M(s, 'bonusAsk')], 1, 1, '1.2');
       case 'bonus': { const B = st.bonusOfPkg(st.pkg); return rd([T(B ? 'בחרו את מתנת הבונוס שלכם' : '')].concat(B ? B.items.map((x, i) => T('ל' + x + ' הקישו ' + (i + 1))) : []), 1, 1); }
       case 'qtyok': case 'editok': return rd([M(s, 'qtyConfirm')], 1, 1, '1.2');
-      case 'more': { const ed = st.cart.length > 0; return rd([st.leftSay(), M(s, 'moreMenu')].concat(cartOn ? [M(s, 'moreSave')] : [], ed ? [M(s, 'moreEdit')] : []), 1, 1, '1.2.3' + (cartOn ? '.4' : '') + (ed ? '.5' : '')); }
+      case 'more': { const ed = st.cart.length > 0; return rd([st.usedSaid ? '' : st.leftSay(), M(s, 'moreMenu')].concat(cartOn ? [M(s, 'moreSave')] : [], ed ? [M(s, 'moreEdit')] : []), 1, 1, '1.2.3' + (cartOn ? '.4' : '') + (ed ? '.5' : '')); }
       case 'sum': { const Q = st.quote, dn = st.don > 0 ? T('כולל תרומה בסך ' + nis(st.don)) : ''; return rd([Q.count > 0 || st.pkg ? M(s, 'sum', { 'כרטיסים': Q.count, 'חבילה': st.pkg ? (pkgNameRaw(s, st.pkg) ? { raw: M(s, 'ph_57bd9f') + '.' + pkgNameRaw(s, st.pkg) } : ' בחבילת ' + st.pkg.name) : '', 'סכום': nis(Q.amount) }) : T('תרומה בסך ' + nis(st.don) + ' ללא כרטיסים'), dn && (Q.count > 0 || st.pkg) ? dn : '', M(s, 'sumMenu')], 1, 1, '1.2.3'); }
       case 'later': case 'pay': {
         const payLater = st.phase === 'later' && q.CreditCard_CODE == null;
