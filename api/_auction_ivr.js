@@ -939,7 +939,7 @@ module.exports = async (req, res) => {
     const pkgMenuFirst = !ans.length && st.pkgMenu && st.phase === 'pkg'; /* שלוחת תפריט חבילות: מיד התפריט, בלי פתיחה */
     /* כלל: בכל שלוחה מיוחדת (mode= או pk=) אין הודעת פתיחה – המתקשר כבר שמע אותה בכניסה לקו. מתחילים ישר בעניין, וההסבר על אפס וכוכבית (וההודעות) בסוף */
     const special = !!(String(q.mode || '').trim() || String(q.pk || '').trim());
-    const KEYS = keysOf(s.cfg), keyGo = Object.keys(KEYS).filter(k => KEYS[k] && KEYS[k].a === 'goto' && KEYS[k].to).map(k => M(s, 'keyGo', { 'טקסט': KEYS[k].n || 'מענה אנושי', 'מקש': keyWord(k) }));
+    const KEYS = keysOf(s.cfg), keyGo = Object.keys(KEYS).filter(k => KEYS[k] && KEYS[k].a === 'goto' && KEYS[k].to && String(KEYS[k].n || '').trim()).map(k => M(s, 'keyGo', { 'טקסט': KEYS[k].n, 'מקש': keyWord(k) })); /* מושמע רק כשהוזן שם להשמעה */
     const kx = Object.keys(KEYS).filter(k => /^[6-9]$/.test(k) && KEYS[k] && KEYS[k].a).map(k => '.' + k).join('');
     const pre = ans.length ? st.msg : special ? (st.first || []) : [M(s, 'welcome')].concat(noteParts(), [M(s, 'navHint')], keyGo, st.first || []);
     const post = pkgFirst || (!ans.length && special && !pkgMenuFirst) ? [M(s, 'navHint')].concat(keyGo, noteParts()) : [];
