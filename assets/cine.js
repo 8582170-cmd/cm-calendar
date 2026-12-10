@@ -75,13 +75,16 @@
     var lockBtn = $('.cn-lock'), auto = 0;
     function autoPlay() {
       if (auto) return; var top0 = el.getBoundingClientRect().top + window.scrollY, total = el.offsetHeight - innerHeight; if (total <= 0) return;
-      var p0 = clamp((window.scrollY - top0) / total, 0, 1), PE = .93, T1 = Math.max(600, 2300 * (PE - p0) / PE), HOLD = 700, t0 = 0, id = ++auto, stop = function () { auto = 0; ['wheel', 'touchstart', 'keydown'].forEach(function (n) { removeEventListener(n, stop) }) };
+      var p0 = clamp((window.scrollY - top0) / total, 0, 1), id = ++auto, t0 = 0, stop = function () { auto = 0; ['wheel', 'touchstart', 'keydown'].forEach(function (n) { removeEventListener(n, stop) }) };
+      /* ציר זמן לפי שלבים, כדי שהמפתח ייראה נכנס ומסתובב: [עד מיקום בפתיחה, משך במילישניות] */
+      var SEG = [[.30, 800], [.50, 750], [.52, 120], [.64, 650], [.93, 750], [.93, 650]], segs = [], at = 0, from = p0;
+      SEG.forEach(function (sg, k) { var a = k ? SEG[k - 1][0] : 0; if (sg[0] < from || (sg[0] === from && sg[0] > a)) return; var d = sg[0] > a ? sg[1] * (sg[0] - Math.max(from, a)) / (sg[0] - a) : sg[1]; segs.push({ a: from, b: sg[0], t0: at, t1: at + d }); at += d; from = sg[0] });
       ['wheel', 'touchstart', 'keydown'].forEach(function (n) { addEventListener(n, stop, { passive: true }) });
       var to = function (y) { try { window.scrollTo({ top: y, behavior: 'instant' }) } catch (e) { window.scrollTo(0, y) } };
-      (function step(now) { if (auto !== id) return; if (!t0) t0 = now; var d = now - t0;
-        if (d < T1) { var u = d / T1, e2 = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; to(top0 + (p0 + (PE - p0) * e2) * total) }
-        else if (d < T1 + HOLD) to(top0 + PE * total)
-        else { to(top0 + el.offsetHeight); stop(); return }
+      (function step(now) { if (auto !== id) return; if (!t0) t0 = now; var d = now - t0, s = null;
+        for (var i = 0; i < segs.length; i++) if (d < segs[i].t1) { s = segs[i]; break }
+        if (!s) { to(top0 + el.offsetHeight); stop(); return }
+        var u = (d - s.t0) / (s.t1 - s.t0), e2 = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; to(top0 + (s.a + (s.b - s.a) * e2) * total);
         requestAnimationFrame(step) })(performance.now());
     }
     lockBtn.onclick = autoPlay; hint.style.cursor = 'pointer'; hint.onclick = autoPlay;
