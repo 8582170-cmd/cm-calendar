@@ -41,11 +41,11 @@
       + '<div class="cn-cam"><img class="cn-cam-img" alt="' + esc(k.alt || '') + '" src="' + esc(cam) + '">'
       + (seal ? '<img class="cn-seal" alt="" src="' + esc(seal) + '">' : '')
       + (k.sparks ? '<div class="cn-sparks" aria-hidden="true">' + SPARKS.map(function (a) { return '<i style="left:' + a[0] + '%;top:' + a[1] + '%;--s:' + a[2] + 'px;--d:' + a[3] + 's"></i>' }).join('') + '</div>' : '')
-      + KEYSVG + '<div class="cn-burst" aria-hidden="true"></div></div>'
+      + KEYSVG + '<div class="cn-burst" aria-hidden="true"></div><button type="button" class="cn-lock" aria-label="פתיחת המנעול"></button></div>'
       + '<div class="cn-band"><p class="h">' + br(b1) + '</p>' + (b2 ? '<p class="s">' + br(b2) + '</p>' : '') + '</div>'
       + '<div class="cn-title">' + (logo ? '<h1><img alt="' + esc(o.title || '') + '" src="' + esc(logo) + '"></h1>' : '<h1 class="tx">' + esc(o.title || '') + '</h1>') + (k.sub ? '<p>' + br(k.sub) + '</p>' : '') + '</div>'
       + '<div class="cn-bar t"></div><div class="cn-bar b"></div>'
-      + '<div class="cn-hint"><svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-40 50 50)" fill="currentColor"><circle cx="24" cy="50" r="13" fill="none" stroke="currentColor" stroke-width="11"/><rect x="34" y="45" width="60" height="10" rx="2"/><rect x="68" y="53" width="9" height="17" rx="1.5"/><rect x="82" y="53" width="9" height="12" rx="1.5"/></g></svg><span>' + esc(k.hint || 'גללו למטה, והמפתח יפתח את התיבה') + '</span></div>'
+      + '<div class="cn-hint"><svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-40 50 50)" fill="currentColor"><circle cx="24" cy="50" r="13" fill="none" stroke="currentColor" stroke-width="11"/><rect x="34" y="45" width="60" height="10" rx="2"/><rect x="68" y="53" width="9" height="17" rx="1.5"/><rect x="82" y="53" width="9" height="12" rx="1.5"/></g></svg><span>' + esc(k.hint || 'לחצו על המנעול או גללו למטה') + '</span></div>'
       + '<div class="cn-reveal"><img class="cn-reveal-img" alt="" src="' + esc(rev) + '"><div class="cn-reveal-in"><p class="cn-reveal-t">' + esc(k.rt || 'השערים פתוחים') + '</p>' + ((k.rs == null ? 'האוצרות מחכים רק לכם!' : k.rs) ? '<p class="cn-reveal-s">' + esc(k.rs == null ? 'האוצרות מחכים רק לכם!' : k.rs) + '</p>' : '') + '</div></div>'
       + '<button type="button" class="cn-skip">דילוג על הפתיחה</button></div>';
     root.classList.add('cn', 'cni');
@@ -71,6 +71,20 @@
     var bT = $('.cn-bar.t'), bB = $('.cn-bar.b'), title = $('.cn-title'), band = $('.cn-band'), hint = $('.cn-hint'), sparks = $('.cn-sparks'), sealEl = $('.cn-seal');
     var AR = 2000 / 1396, geo = {}, introP = -1;
     $('.cn-skip').onclick = function () { window.scrollTo(0, el.offsetHeight) };
+    /* לחיצה על המנעול (או על ההנחיה): כל הפתיחה מתנגנת לבד, בערך 3 שניות - המפתח נכנס ומסתובב, הכספת נפתחת, "השערים פתוחים", ומעבר למכירה */
+    var lockBtn = $('.cn-lock'), auto = 0;
+    function autoPlay() {
+      if (auto) return; var top0 = el.getBoundingClientRect().top + window.scrollY, total = el.offsetHeight - innerHeight; if (total <= 0) return;
+      var p0 = clamp((window.scrollY - top0) / total, 0, 1), PE = .93, T1 = Math.max(600, 2300 * (PE - p0) / PE), HOLD = 700, t0 = 0, id = ++auto, stop = function () { auto = 0; ['wheel', 'touchstart', 'keydown'].forEach(function (n) { removeEventListener(n, stop) }) };
+      ['wheel', 'touchstart', 'keydown'].forEach(function (n) { addEventListener(n, stop, { passive: true }) });
+      var to = function (y) { try { window.scrollTo({ top: y, behavior: 'instant' }) } catch (e) { window.scrollTo(0, y) } };
+      (function step(now) { if (auto !== id) return; if (!t0) t0 = now; var d = now - t0;
+        if (d < T1) { var u = d / T1, e2 = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; to(top0 + (p0 + (PE - p0) * e2) * total) }
+        else if (d < T1 + HOLD) to(top0 + PE * total)
+        else { to(top0 + el.offsetHeight); stop(); return }
+        requestAnimationFrame(step) })(performance.now());
+    }
+    lockBtn.onclick = autoPlay; hint.style.cursor = 'pointer'; hint.onclick = autoPlay;
     function layoutCam() {
       var vw = stage.clientWidth, vh = stage.clientHeight, w, h;
       if (vw / vh > AR) { w = vw; h = vw / AR } else { h = vh; w = vh * AR }
@@ -81,6 +95,7 @@
       camEl.style.width = w + 'px'; camEl.style.height = h + 'px';
       var ks = w * .036; key.style.left = (w * KX - ks / 2) + 'px'; key.style.top = (h * KY - ks * .26) + 'px'; key.style.height = ks + 'px';
       burst.style.left = (w * KX - w * .07) + 'px'; burst.style.top = (h * KY - w * .07) + 'px';
+      var lb = w * .09; lockBtn.style.width = lockBtn.style.height = lb + 'px'; lockBtn.style.left = (w * KX - lb / 2) + 'px'; lockBtn.style.top = (h * KY - lb / 2) + 'px';
     }
     function update() {
       var total = el.offsetHeight - innerHeight; if (total <= 0) return;
