@@ -540,7 +540,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
     if (st.phase === 'prod') {
       st.noLeft = false;
       if (WAIT && v) st.msg.push(WAIT); /* שקט קצר אחרי הקשת המוצר: לסולמית ולהחזרת הטלפון לאוזן */
-      if (NOMORE && empty && st.prodFrom === 'more') { const q = quote(); if (q.error) st.msg.push(T(q.message || 'לא נבחרו כרטיסים')); else goSum(); continue; }
+      if (empty && st.prodFrom === 'more' && (st.cart.length || st.pkg)) { /* סולמית לבד: לסיום ולתשלום (גם מהסל השמור וגם מ"למוצר נוסף") */ const q = quote(); if (q.error) st.msg.push(T(q.message || 'לא נבחרו כרטיסים')); else goSum(); continue; }
       const p = prods.find(x => String(x.num) === v);
       if (!p) { st.msg.push(T('מוצר ' + v + ' לא נמצא')); continue; }
       st.cur = p; st.msg.push(M(s, 'prodChosen', { 'מוצר': p.num + ' ' + p.name })); st.msg.push(...prodSay(s, p, true, true, st.incOf(p))); st.phase = 'prodok'; continue;
@@ -1022,7 +1022,7 @@ module.exports = async (req, res) => {
       case 'after': { const hc = c.hearCart && (st.cart.length > 0 || !!st.pkg); return rd([M(s, 'afterBrw')].concat(hc ? [M(s, 'afterHear')] : []), 1, 1, '1.2.3' + (hc ? '.4' : '')); }
       case 'pkg': return rd((st.pkgList || pkgs).map((k, i) => M(s, 'pkgItem', { 'חבילה': pkgNameRaw(s, k) ? { raw: pkgNameRaw(s, k) } : k.name, 'סכום': nis(k.price), 'מקש': pkgKey(k, i) })), 1, 1);
       case 'allp': return rd([M(s, 'listMore')], 1, 1, '1.2.3');
-      case 'prod': if (((s.cfg || {}).ivr || {}).noMore && st.prodFrom === 'more' && st.cart.length) return rdE([st.noLeft ? '' : st.leftSay(), M(s, 'nextProd')], PL, 1);
+      case 'prod': if (st.prodFrom === 'more' && (st.cart.length || st.pkg)) return rdE([st.noLeft ? '' : st.leftSay(), M(s, 'nextProd')], PL, 1);
         return rd([st.noLeft ? '' : st.leftSay()].concat(pkgFirst ? [M(s, 'ph_09b2e6')] : [], M(s, 'prodAsk')), PL, 1, undefined, undefined, PW);
       case 'prodok': return rd([M(s, 'prodConfirm')], 1, 1, '1.2');
       case 'qty': return rd([M(s, 'qtyAsk')], 3, 1);
