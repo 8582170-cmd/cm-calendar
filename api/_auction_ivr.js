@@ -683,9 +683,12 @@ function repReplay(s, R, ans, ph, known) {
   const bonOpts = k => { const B = k && (k.cfg || {}).bonus; return B && B.mode === 'choose' && Array.isArray(B.items) ? B.items : []; };
   const priceOf = items => C.price(s.products, st.pkg || null, items);
   /* אחרי הזנת מוצרים בחבילה: בחבילה חופשית שנותרו בה כרטיסים - שאלה אם להמשיך; אחרת לאישור */
-  const toConfirm = (items, lines) => { const Q = priceOf(items); if (Q.error) { st.msg.push(T(Q.message || 'ההזמנה לא תקינה')); return false; }
-    st.cur = { items, lines, quote: Q, pkg: st.pkg, bonus: st.bonus }; st.phase = st.pkg && st.pkg.kind === 'free' && Q.left && Q.left.tickets > 0 && !st.leftOk ? 'pkleft' : 'confirm'; return true; };
-  const resetPkg = () => { st.pkg = null; st.acc = []; st.accL = []; st.bonus = ''; st.leftOk = false; };
+  /* אחרי כל הזנה: חבילה חופשית שנותרו בה כרטיסים - "להוסיף או לסיים"; חבילה חופשית מלאה בלי כרטיסים נוספים - "להוסיף כרטיסים בודדים או לסיים"; אחרת - אישור */
+  const afterPhase = () => { const Q = st.cur && st.cur.quote; if (!Q || !st.pkg || st.pkg.kind !== 'free') return 'confirm'; if (Q.left && Q.left.tickets > 0 && !st.leftOk) return 'pkleft'; if (!(Q.extra > 0) && !st.moreOk && !(Q.left && Q.left.tickets > 0)) return 'pkmore'; return 'confirm'; };
+  const afterEntry = () => { const Q = priceOf(st.acc); if (Q.error) { st.msg.push(T(Q.message || 'לא נבחרו כרטיסים')); st.phase = 'ehow'; return; }
+    st.cur = { items: st.acc.slice(), lines: st.accL.slice(), quote: Q, pkg: st.pkg, bonus: st.bonus }; st.phase = afterPhase(); };
+  const pkStart = () => st.pkg.kind === 'fixed' ? 'pkhow' : 'ehow';
+  const resetPkg = () => { st.pkg = null; st.acc = []; st.accL = []; st.bonus = ''; st.leftOk = false; st.moreOk = false; st.cur = null; st.g = []; };
   const perm = r => ['off', 'pending', 'paid'].includes(r.perm) ? r.perm : c.repOrders;
   /* השאלות על הרוכש (שם, עיר, כתובת ושדות נוספים) שהמנהל בחר לשאול גם בטלפון. מי שכבר ידוע לפי הטלפון לא נשאל שוב */
   const stepsFor = (phone, how) => {
@@ -733,8 +736,9 @@ function repReplay(s, R, ans, ph, known) {
       st.msg.push(M(s, 'ph_82c2ff')); st.fail = 'pin'; if (++st.tries >= 3) st.phase = 'bye'; continue;
     }
     if (st.phase === 'menu') {
-      if (v === '1') { st.how = 'list'; st.phase = 'items'; } else if (v === '2') { st.how = 'guided'; st.g = []; st.phase = 'gprod'; }
-      else if (v === '3') { st.how = 'self'; st.g = []; st.phase = 'gprod'; } else if (v === '4' && c.cashRep) st.phase = 'cph'; else if (v === '5' && PK.length) { resetPkg(); st.phase = 'pksel'; } else if (raw === '0') st.phase = 'bye'; else st.msg.push(M(s, 'ph_fbcd01'));
+      /* 1 חבילות, 2 כרטיסים בודדים, 3 אישור מזומן של לקוח (אם מופעל). בכל הזנת מוצרים: תפריט דרך מהירה או רגילה */
+      if (v === '1' && PK.length) { resetPkg(); st.phase = 'pksel'; } else if (v === '2') { resetPkg(); st.phase = 'ehow'; }
+      else if (v === '3' && c.cashRep) st.phase = 'cph'; else if (raw === '0') st.phase = 'bye'; else st.msg.push(M(s, 'ph_fbcd01'));
       continue;
     }
     /* אישור תשלום במזומן של הזמנה שהלקוח הזמין בטלפון (במצב המתנה): הנציג מקיש את הטלפון של הלקוח, שומע את הסכום ומאשר */
@@ -757,36 +761,41 @@ function repReplay(s, R, ans, ph, known) {
     if (st.phase === 'pksel') {
       if (raw === '0') { st.phase = 'menu'; continue; }
       const k = PK[+v - 1]; if (!k) { st.msg.push(M(s, 'ph_fbcd01')); continue; }
-      st.pkg = k; st.acc = []; st.accL = []; st.g = []; st.leftOk = false; st.bonus = ''; st.phase = bonOpts(k).length ? 'pkbon' : 'pkhow'; continue;
+      resetPkg(); st.pkg = k; st.phase = bonOpts(k).length ? 'pkbon' : pkStart(); continue;
     }
     if (st.phase === 'pkbon') {
       if (raw === '0') { st.phase = 'pksel'; continue; }
       const b = bonOpts(st.pkg)[+v - 1]; if (!b) { st.msg.push(M(s, 'ph_fbcd01')); continue; }
-      st.bonus = b; st.phase = 'pkhow'; continue;
+      st.bonus = b; st.phase = pkStart(); continue;
     }
+    /* חבילת "כל הקטלוג": להוסיף כרטיסים בודדים או לסיים */
     if (st.phase === 'pkhow') {
       if (raw === '0') { st.phase = 'pksel'; continue; }
-      if (v === '1') { st.how = 'list'; st.phase = 'items'; } else if (v === '2') { st.how = 'guided'; st.g = []; st.phase = 'gprod'; }
-      else if (v === '3' && st.pkg.kind === 'fixed') { st.how = 'list'; toConfirm([], []); } else st.msg.push(M(s, 'ph_fbcd01'));
+      if (v === '1') st.phase = 'ehow'; else if (v === '2') afterEntry(); else st.msg.push(M(s, 'ph_fbcd01'));
       continue;
     }
-    if (st.phase === 'pkleft') {
-      if (v === '1') { st.cur = null; st.phase = st.how === 'list' ? 'items' : 'gprod'; }
-      else if (v === '2') { st.leftOk = true; st.phase = 'confirm'; } else st.msg.push(M(s, 'ph_fbcd01'));
+    if (st.phase === 'pkleft' || st.phase === 'pkmore') {
+      if (v === '1') { st.cur = null; st.phase = 'ehow'; }
+      else if (v === '2') { if (st.phase === 'pkleft') st.leftOk = true; else st.moreOk = true; st.phase = 'confirm'; } else st.msg.push(M(s, 'ph_fbcd01'));
+      continue;
+    }
+    /* דרך ההזנה: 1 רשימה מהירה, 2 מוצר אחרי מוצר. מה שהוזן מצטבר (st.acc) גם כשמחליפים דרך */
+    if (st.phase === 'ehow') {
+      if (raw === '0') { st.phase = st.acc.length ? (st.cur ? 'confirm' : afterPhase()) : st.pkg ? (st.pkg.kind === 'fixed' ? 'pkhow' : 'pksel') : 'menu'; continue; }
+      if (v === '1') { st.how = 'list'; st.phase = 'items'; } else if (v === '2') { st.how = 'guided'; st.g = []; st.phase = 'gprod'; } else st.msg.push(M(s, 'ph_fbcd01'));
       continue;
     }
     if (st.phase === 'items') {
-      if (raw === '0') { st.phase = st.pkg ? 'pkhow' : 'menu'; continue; }
+      if (raw === '0') { st.phase = 'ehow'; continue; }
       const P = parseItems(raw, prods);
       if (P.error) { st.msg.push(T(P.error)); continue; }
-      if (st.pkg) { const items = st.acc.concat(P.items), lines = st.accL.concat(P.lines); if (toConfirm(items, lines)) { st.acc = items; st.accL = lines; } continue; }
-      const Q = C.price(s.products, null, P.items);
+      const items = st.acc.concat(P.items), lines = st.accL.concat(P.lines), Q = priceOf(items);
       if (Q.error) { st.msg.push(T(Q.message || 'הרשימה לא תקינה')); continue; }
-      st.cur = { items: P.items, lines: P.lines, quote: Q }; st.phase = 'confirm'; continue;
+      st.acc = items; st.accL = lines; afterEntry(); continue;
     }
     /* הזנה מודרכת, כמו רוכש רגיל: מספר מוצר, שמיעת שם המוצר, כמות, ועוד מוצר או סיום */
     if (st.phase === 'gprod') {
-      if (raw === '0') { st.phase = st.g.length ? 'gmore' : st.pkg ? 'pkhow' : 'menu'; continue; }
+      if (raw === '0') { st.phase = st.g.length ? 'gmore' : 'ehow'; continue; }
       const p = prods.find(x => String(x.num) === String(+v));
       if (!v || !p) { st.msg.push(T('מוצר מספר ' + (v || '') + ' לא נמצא')); continue; }
       st.gp = p; st.phase = 'gqty'; continue;
@@ -800,17 +809,15 @@ function repReplay(s, R, ans, ph, known) {
     if (st.phase === 'gmore') {
       if (v === '1') st.phase = 'gprod';
       else if (v === '2') {
-        const items = st.g.map(x => ({ p: x.p, n: x.n }));
-        if (st.pkg) { toConfirm(items, st.g.slice()); continue; }
-        const Q = C.price(s.products, null, items);
+        const items = st.acc.concat(st.g.map(x => ({ p: x.p, n: x.n }))), lines = st.accL.concat(st.g), Q = priceOf(items);
         if (Q.error) { st.msg.push(T(Q.message || 'ההזמנה לא תקינה')); continue; }
-        st.cur = { items, lines: st.g.slice(), quote: Q }; st.phase = 'confirm';
+        st.acc = items; st.accL = lines; st.g = []; afterEntry();
       } else if (v === '3') { st.g = []; resetPkg(); st.phase = 'menu'; st.msg.push(M(s, 'ph_9a8004')); }
       else st.msg.push(M(s, 'ph_fbcd01'));
       continue;
     }
     if (st.phase === 'confirm') {
-      if (v === '1') selfOrPhone(); else if (v === '2') { st.cur = null; st.g = []; st.acc = []; st.accL = []; st.leftOk = false; st.phase = st.pkg ? 'pkhow' : st.how === 'list' ? 'items' : 'menu'; } else st.msg.push(M(s, 'ph_fbcd01'));
+      if (v === '1') selfOrPhone(); else if (v === '2') { st.cur = null; st.g = []; st.acc = []; st.accL = []; st.leftOk = false; st.moreOk = false; st.phase = st.pkg ? pkStart() : 'ehow'; } else st.msg.push(M(s, 'ph_fbcd01'));
       continue;
     }
     if (st.phase === 'phone') {
@@ -899,10 +906,12 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
     case 'bye': return bye(pre.concat(M(s, 'ph_3175b9')));
     case 'code': return rd([M(s, 'ph_f022bd')], 10, 1);
     case 'pin': return rd([M(s, 'ph_95ee4e')], 6, 1);
-    case 'menu': { const cr = !!A().cfgOf(s).cashRep, hp = (s.pkgs || []).some(A().pkgLive); return rd([T('לרישום רשימה מהירה של מספרי מוצרים הקישו 1. להזנה מודרכת מוצר אחרי מוצר הקישו 2. לרכישה לעצמכם הקישו 3.' + (cr ? ' לאישור תשלום במזומן של לקוח שהזמין בטלפון הקישו 4.' : '') + (hp ? ' לרישום רכישת חבילה הקישו 5.' : '') + ' לסיום הקישו אפס')], 1, 1, '1.2.3' + (cr ? '.4' : '') + (hp ? '.5' : '')); }
+    case 'menu': { const cr = !!A().cfgOf(s).cashRep, hp = (s.pkgs || []).some(A().pkgLive); return rd([T((hp ? 'לרישום רכישת חבילה הקישו 1. ' : '') + 'לרישום כרטיסים בודדים הקישו 2.' + (cr ? ' לאישור תשלום במזומן של לקוח שהזמין בטלפון הקישו 3.' : '') + ' לסיום הקישו אפס')], 1, 1, (hp ? '1.' : '') + '2' + (cr ? '.3' : '')); }
+    case 'ehow': return rd([T((st.pkg && !st.acc.length && st.pkg.kind === 'free' ? 'חבילת ' + st.pkg.name + ', ' + st.pkg.qty + ' כרטיסים לבחירה. ' : '') + (st.acc.length ? 'להוספת מוצרים: ' : '') + 'להקשה מהירה של רשימת מוצרים הקישו 1. להקשה רגילה מוצר אחרי מוצר הקישו 2. לחזרה הקישו אפס')], 1, 1, '1.2');
+    case 'pkmore': return rd([T('החבילה מלאה. להוספת כרטיסים בודדים הקישו 1. לסיום הקישו 2')], 1, 1, '1.2');
     case 'pksel': { const L = (s.pkgs || []).filter(A().pkgLive); return rd(L.map((k, i) => T('לחבילת ' + k.name + ' הקישו ' + (i + 1))).concat(T('לחזרה הקישו אפס')), 2, 1); }
     case 'pkbon': { const B = ((st.pkg.cfg || {}).bonus || {}).items || []; return rd([T('בחירת הבונוס לחבילת ' + st.pkg.name)].concat(B.map((b, i) => T('ל' + b + ' הקישו ' + (i + 1))), T('לחזרה הקישו אפס')), 2, 1); }
-    case 'pkhow': return rd([T('חבילת ' + st.pkg.name + (st.pkg.kind === 'free' ? ', ' + st.pkg.qty + ' כרטיסים לבחירה' : '') + '. לרשימה מהירה של מספרי מוצרים הקישו 1. להזנה מודרכת מוצר אחרי מוצר הקישו 2.' + (st.pkg.kind === 'fixed' ? ' לחבילה בלי כרטיסים נוספים הקישו 3.' : '') + ' לחזרה הקישו אפס')], 1, 1, st.pkg.kind === 'fixed' ? '1.2.3' : '1.2');
+    case 'pkhow': return rd([T('חבילת ' + st.pkg.name + '. להוספת כרטיסים בודדים הקישו 1. לסיום בלי כרטיסים נוספים הקישו 2. לחזרה הקישו אפס')], 1, 1, '1.2');
     case 'pkleft': return rd([T(tkLeft(st.cur.quote.left.tickets) + '. להוספת מוצרים הקישו 1. לסיום בכל זאת הקישו 2')], 1, 1, '1.2');
     case 'cph': return rd([M(s, 'ph_b2cf40')], 10, 1);
     case 'cok': {
@@ -917,7 +926,7 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
     }
     case 'gprod': return rd([T(st.g.length ? 'הקישו מספר מוצר נוסף וסולמית' : 'הקישו מספר מוצר וסולמית. לחזרה הקישו אפס')], 5, 1);
     case 'gqty': return rd([T('מוצר ' + st.gp.num + ' ' + st.gp.name), M(s, 'ph_b91c1c')], 3, 1);
-    case 'gmore': { const lf = st.pkg && st.pkg.kind === 'free' ? C.price(s.products, st.pkg, st.g.map(x => ({ p: x.p, n: x.n }))) : null; return rd(st.g.map(lineSay).concat(lf && lf.left && !lf.error ? T(tkLeft(lf.left.tickets)) : '', M(s, 'ph_af93dd')), 1, 1, '1.2.3'); }
+    case 'gmore': { const lf = st.pkg && st.pkg.kind === 'free' ? C.price(s.products, st.pkg, st.acc.concat(st.g.map(x => ({ p: x.p, n: x.n })))) : null; return rd(st.g.map(lineSay).concat(lf && lf.left && !lf.error ? T(tkLeft(lf.left.tickets)) : '', M(s, 'ph_af93dd')), 1, 1, '1.2.3'); }
     case 'data': {
       const S = st.steps[st.si], m = S.ph.m, e = S.ph.e, lab = S.label, raw = parts => out('read=' + pre.concat(parts).filter(Boolean).join('.') + '=' + parts.__p.join(','));
       const mk = (parts, p) => { parts = parts.slice(); parts.__p = p; return raw(parts); };
@@ -933,7 +942,7 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
       /* הקשה באותיות: ימות מקריאה בעצמה כל אות ואחר כך מבקשת אישור (sys), או שהשרת מקריא ושואל (say) או בלי הקראה (none) */
       return mk([T('נא להקיש ' + lab + ' באותיות במקשי הטלפון. בסיום בחרו באפשרות סיום ההקלדה')], [next, 'no', 40, 1, 30, 'HebrewKeyboard', 'no', 'no', '', '', '', '', '', '', e === 'sys' ? '' : 'no']);
     }
-    case 'items': { const strict = s.products.some(p => p.active !== false && +p.num < 100); return rd([T(st.jobs.length ? 'הקישו את הרשימה של הרוכש הבא' : strict ? 'הקישו מספר מוצר כוכבית כמות, ואחריהם כוכבית ומוצר הבא עם הכמות שלו. בסיום סולמית. לסיום השיחה הקישו אפס וסולמית' : 'הקישו מספר מוצר כוכבית כמות. לכרטיס אחד אפשר לדלג על הכמות. בין מוצר למוצר מקישים כוכבית. בסיום סולמית. לסיום השיחה הקישו אפס וסולמית')], 60, 1); }
+    case 'items': { const strict = s.products.some(p => p.active !== false && +p.num < 100); return rd([T(st.jobs.length ? 'הקישו את הרשימה של הרוכש הבא' : strict ? 'הקישו מספר מוצר כוכבית כמות, ואחריהם כוכבית ומוצר הבא עם הכמות שלו. בסיום סולמית. לחזרה הקישו אפס וסולמית' : 'הקישו מספר מוצר כוכבית כמות. לכרטיס אחד אפשר לדלג על הכמות. בין מוצר למוצר מקישים כוכבית. בסיום סולמית. לחזרה הקישו אפס וסולמית')], 60, 1); }
     case 'confirm': { const Q = st.cur.quote, k = st.cur.pkg;
       if (k) { const inP = Q.lines.reduce((a, L) => a + (L.pkg || 0), 0), paid = Q.lines.reduce((a, L) => a + L.n - (L.pkg || 0) - (L.bonus || 0), 0);
         return rd([T('חבילת ' + k.name + (st.cur.bonus ? ' עם בונוס ' + st.cur.bonus : '') + ', ' + inP + ' כרטיסים מהחבילה' + (paid ? ' ועוד ' + paid + ' כרטיסים בתשלום נפרד' : '') + '. סך הכל ' + nis(Q.amount) + '. לאישור הקישו 1. להקשה מחדש הקישו 2')], 1, 1, '1.2'); }
