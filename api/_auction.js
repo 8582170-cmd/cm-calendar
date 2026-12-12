@@ -133,6 +133,25 @@ async function pickRep(s, link, typed) {
   return b ? { rep: b, src: 'code' } : { rep: null };
 }
 /* לקוח לפי טלפון או מייל במכירה. אין: נוצר */
+/* תשלום בטלפון (סליקת ימות מול נדרים פלוס): נדרים לא מפיקים לו קבלה אוטומטית ולא משייכים קטגוריה.
+   עם מפתח API של המוסד (cfg.pay.apiKey, npk_...): עדכון העסקה (UpdateRagil: קטגוריה, שם, כתובת, טלפון) והפקת קבלה (TamalCreate, cfg.pay.rcpType).
+   מזהה העסקה בנדרים: השדה השלישי בתשובת ימות (CreditCard_All), בתנאי שהסכום שבתשובה תואם להזמנה. התוצאה נשמרת ב-callback.ned */
+const nedTid = (o) => { const a = String((((o || {}).callback || {}).phonecc || {}).all || '').split('#'); return a[0] === 'OK' && /^\d{5,12}$/.test(a[2] || '') && Math.abs((+a[10] || 0) - (+o.amount || 0)) < 0.01 ? a[2] : ''; };
+async function nedPhone(s, oid, force) {
+  const P = (s.cfg || {}).pay || {}; if (!P.apiKey || !/^\d{3,10}$/.test(String(P.mosad || '')) || ((s.cfg || {}).ivr || {}).cc && (s.cfg.ivr.cc.type || 'nedarim_plus') !== 'nedarim_plus') return { skip: 'config' };
+  const o = (await db('auction_order?id=eq.' + oid + '&select=id,amount,status,name,phone,email,answers,callback&limit=1'))[0]; if (!o || o.status !== 'paid') return { skip: 'order' };
+  const tid = nedTid(o); if (!tid) return { skip: 'tid' };
+  const N = (o.callback || {}).ned || {}; if (N.rcp === 'OK' && !force) return { skip: 'done' };
+  const call = async (url, p) => { const q = new URLSearchParams({ MosadId: String(P.mosad), ApiPassword: P.apiKey, ...p }); const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: q.toString(), signal: AbortSignal.timeout(20000) }); const x = (await r.text()).trim(); try { const j = JSON.parse(x); return j.Result === 'OK' ? 'OK' : String(j.Message || j.Result || x).slice(0, 200); } catch (e) { return x.slice(0, 200); } };
+  const an = o.answers || {}, adr = [an.addr, an.city].filter(Boolean).join(', '), up = { Action: 'UpdateRagil', TransactionId: tid, RagilId: tid };
+  if (P.groupe) up.Groupe = String(P.groupe).slice(0, 500); if (o.name) up.ClientName = String(o.name).slice(0, 100); if (adr) up.Adresse = adr.slice(0, 100); if (o.phone) up.Phone = String(o.phone).slice(0, 50); if (o.email) up.Mail = String(o.email).slice(0, 50);
+  const res = { tid, at: new Date().toISOString() };
+  try { res.upd = await call('https://matara.pro/nedarimplus/Reports/Manage3.aspx', up); } catch (e) { res.upd = 'ERR ' + e.message; }
+  if (P.rcpType && N.rcp !== 'OK') { try { res.rcp = await call('https://matara.pro/nedarimplus/Reports/Tamal3.aspx', { Action: 'TamalCreate', TransactionId: tid, TamalType: P.rcpType }); } catch (e) { res.rcp = 'ERR ' + e.message; } } else if (N.rcp === 'OK') res.rcp = 'OK';
+  const o2 = (await db('auction_order?id=eq.' + oid + '&select=callback&limit=1'))[0] || {};
+  await db('auction_order?id=eq.' + oid, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { ...(o2.callback || {}), ned: res } }) });
+  return res;
+}
 async function customer(s, o, meta) {
   const ph = phoneN(o.phone), em = mailN(o.email);
   let L = [];
@@ -294,6 +313,7 @@ const hasTz = s => !!s && (s.slug === 'otzroteinu' || (((s.cfg || {}).admin || {
 function mgrView(s, S) {
   const c = { ...(s.cfg || {}) }, iv = { ...(c.ivr || {}) }; const hasTok = !!iv.token; delete iv.token; if (Array.isArray(iv.lines)) iv.lines = iv.lines.map(x => ({ hasToken: !!x.token })); c.ivr = { ...iv, hasToken: hasTok };
   if (iv.cc) { const cc = { ...iv.cc }; const hp = !!cc.password; delete cc.password; c.ivr.cc = { ...cc, hasPassword: hp }; }
+  if (c.pay && c.pay.apiKey) { const p = { ...c.pay }; delete p.apiKey; c.pay = { ...p, hasApiKey: true }; }
   if (c.pay && c.pay.kesher) { const k = { ...c.pay.kesher }; const hp = !!k.password; delete k.password; c.pay = { ...c.pay, kesher: { ...k, hasPassword: hp } }; }
   return { treasure: hasTz(s), openFee: require('./_openfee').need(s, S), feePlans: FEE.plansPub(s.cfg, S.fee), id: s.id, slug: s.slug, name: s.name, status: s.status, open: isOpen(s), cfg: c, eff: cfgOf(s), products: s.products, pkgs: s.pkgs, provs: PAY.provs(s, S),
     ivrUrl: SITE() + '/api/pricing?c=_auctionivr&s=' + s.slug + '&k=' + (iv.key || ''), ivrBase: SITE() + '/api/pricing?c=_auctionivr', ivrSlug: s.slug, ivrKey: iv.key || '', site: S, managers: managersOf(s), ivrDefaults: Object.fromEntries(Object.entries(require('./_auction_ivr').MSG).map(([k, v]) => [k, [v[0], v[1], require('./_auction_ivr').partsOf(v[1])]])), ivrHold: ((s.cfg || {}).ivr || {}).hold || null, giveOk: giveOk(s, S), give: (s.cfg || {}).give || null, fee: FEE.pub(FEE.eff(s.cfg, S.fee)) };
@@ -361,7 +381,8 @@ function cleanCfg(old, b) {
   if (b.repOrders != null) c.repOrders = ['pending', 'paid'].includes(b.repOrders) ? b.repOrders : 'off';
   if (b.progress && typeof b.progress === 'object') c.progress = { on: !!b.progress.on, amount: b.progress.amount !== false, reps: b.progress.reps !== false, groups: b.progress.groups !== false, products: b.progress.products !== false };
   if (b.pay && typeof b.pay === 'object') { const p = { ...(c.pay || {}) }; if (b.pay.prov != null) p.prov = ['nedarim', 'kehilot', 'site'].includes(b.pay.prov) ? b.pay.prov : 'nedarim';
-    if (b.pay.mosad != null) p.mosad = String(b.pay.mosad).replace(/\D/g, '').slice(0, 10); if (b.pay.apiValid != null) p.apiValid = clean(b.pay.apiValid, 60); if (b.pay.groupe != null) p.groupe = clean(b.pay.groupe, 60); c.pay = p; }
+    if (b.pay.mosad != null) p.mosad = String(b.pay.mosad).replace(/\D/g, '').slice(0, 10); if (b.pay.apiValid != null) p.apiValid = clean(b.pay.apiValid, 60); if (b.pay.groupe != null) p.groupe = clean(b.pay.groupe, 60);
+    if (b.pay.apiKey) { const k = String(b.pay.apiKey).trim(); if (/^npk_[^\s,&=]{6,200}$/.test(k)) p.apiKey = k; } if (b.pay.clearApiKey) delete p.apiKey; if (b.pay.rcpType != null) p.rcpType = ['405', '400', '320'].includes(String(b.pay.rcpType)) ? String(b.pay.rcpType) : ''; c.pay = p; }
   if (b.give && typeof b.give === 'object' && c.give) c.give = { ...c.give, on: !!b.give.on, mode: b.give.mode === 'button' ? 'button' : 'progress', prog: !!b.give.prog, ...(b.give.joint != null ? { joint: !!b.give.joint } : {}), ...(b.give.jointReps != null ? { jointReps: !!b.give.jointReps } : {}) };
   if (b.mailName != null) c.mailName = clean(b.mailName, 60);
   if (Array.isArray(b.notify)) c.notify = [...new Set(b.notify.map(mailN).filter(Boolean))].slice(0, 4);
@@ -384,7 +405,7 @@ function cleanCfg(old, b) {
     if (b.ivr.keys && typeof b.ivr.keys === 'object') { const K = {}; ['0', '6', '7', '8', '9', '*'].forEach(k => { const x = b.ivr.keys[k]; if (!x || !['back', 'exit', 'goto'].includes(x.a)) return; const to = String(x.to || '').replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40); if (x.a === 'goto' && !to) return; K[k] = x.a === 'goto' ? { a: 'goto', to, n: clean(x.n || '', 40) } : { a: x.a }; }); v.keys = K; }
     if (b.ivr.browseWait != null) v.browseWait = Math.max(1, Math.min(8, Math.round(+b.ivr.browseWait) || 2));
     if (b.ivr.repJoin != null) v.repJoin = b.ivr.repJoin === true;
-    if (b.ivr.repCat != null) v.repCat = b.ivr.repCat === true; if (b.ivr.noMore != null) v.noMore = b.ivr.noMore === true; if (b.ivr.prevOrd != null) v.prevOrd = b.ivr.prevOrd === true; if (b.ivr.prodTmo != null) v.prodTmo = Math.max(3, Math.min(15, Math.round(+b.ivr.prodTmo) || 7)); if (Array.isArray(b.ivr.after)) { const seen = new Set(); v.after = b.ivr.after.map(x => typeof x === 'string' ? { k: x, m: 'stt', ok: true } : x || {}).filter(x => ['name', 'addr', 'city'].includes(x.k) && ['stt', 'rec', 'kb', 'crec', 'cstt'].includes(x.m) && !seen.has(x.k) && seen.add(x.k)).map(x => ({ k: x.k, m: x.m, ok: x.ok !== false })); }
+    if (b.ivr.repCat != null) v.repCat = b.ivr.repCat === true; if (b.ivr.noMore != null) v.noMore = b.ivr.noMore === true; if (b.ivr.prevOrd != null) v.prevOrd = b.ivr.prevOrd === true; if (b.ivr.prodTmo != null) v.prodTmo = Math.max(3, Math.min(15, Math.round(+b.ivr.prodTmo) || 7)); if (b.ivr.afterWhen != null) v.afterWhen = b.ivr.afterWhen === 'before' ? 'before' : 'after'; if (Array.isArray(b.ivr.after)) { const seen = new Set(); v.after = b.ivr.after.map(x => typeof x === 'string' ? { k: x, m: 'stt', ok: true } : x || {}).filter(x => ['name', 'addr', 'city'].includes(x.k) && ['stt', 'rec', 'kb', 'crec', 'cstt'].includes(x.m) && !seen.has(x.k) && seen.add(x.k)).map(x => ({ k: x.k, m: x.m, ok: x.ok !== false })); }
     if (b.ivr.repGoal != null) v.repGoal = b.ivr.repGoal !== false;
     if (b.ivr.join && typeof b.ivr.join === 'object') { const j = b.ivr.join, t = x => ['ask', 'req'].includes(x) ? x : ''; v.join = { name: ['ask', 'req', 'off'].includes(j.name) ? j.name : 'ask', how: ['both', 'stt', 'kb'].includes(j.how) ? j.how : 'both', city: t(j.city), addr: t(j.addr), grp: t(j.grp), phone2: j.phone2 === '' ? '' : 'ask', fields: (Array.isArray(j.fields) ? j.fields : []).slice(0, 15).map(f => ({ label: clean(f && f.label, 60), type: ['text', 'voice', 'heb', 'eng', 'email', 'digits', 'num', 'phone', 'tz', 'price', 'digitskb', 'choice', 'rec'].includes(f && f.type) ? f.type : 'text', req: !!(f && f.req), opts: (f && f.type === 'choice' ? String(Array.isArray(f.opts) ? f.opts.join(',') : f.opts || '').split(/[,\n]+/).map(x => clean(x, 40)).filter(Boolean).slice(0, 9) : []) })).filter(f => f.label) }; }
     if (b.ivr.ext && typeof b.ivr.ext === 'object') { const e = {}; ['num', 'list', 'auto', 'menu', 'rep'].forEach(k => { const x = String(b.ivr.ext[k] || '').replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40); if (x) e[k] = x; }); v.ext = e; }
@@ -1005,6 +1026,15 @@ module.exports = async (req, res) => {
       if (!next && (SY.gone || []).length) await save({ ...SY, gone: [] });
       return json(res, 200, { ok: true, total: T.length, next, rep });
     }
+    /* קבלות ועדכון קטגוריה לתשלומים בטלפון שכבר עברו: one = הזמנה אחת לבדיקה. אחרת עד 5 בכל קריאה (from) */
+    if (a === 'nedFix') {
+      const P = (s.cfg || {}).pay || {}; if (!P.apiKey) return json(res, 400, { error: 'key', message: 'חסר מפתח API של נדרים (npk_) בהגדרות הסליקה' });
+      const L = ((await db('auction_order?sale_id=eq.' + s.id + '&status=eq.paid&channel=eq.phone&select=id,no,amount,callback&order=paid_at.asc&limit=1000')) || []).filter(o => nedTid(o) && (b.one ? o.id === b.one : ((o.callback || {}).ned || {}).rcp !== 'OK'));
+      if (b.list) return json(res, 200, { ok: true, list: L.map(o => ({ id: o.id, no: o.no, amount: +o.amount, ned: (o.callback || {}).ned || null })) });
+      const part = b.one ? L.slice(0, 1) : L.slice(0, 5), rep = [];
+      for (const o of part) { const r = await nedPhone(s, o.id).catch(e => ({ err: e.message })); rep.push({ no: o.no, id: o.id, ...r }); }
+      return json(res, 200, { ok: true, rep, left: b.one ? 0 : Math.max(0, L.length - part.length) });
+    }
     if (a === 'msgAddSave' || a === 'msgAddUrl' || a === 'msgAddRec') {
       const IV = require('./_auction_ivr'), key = String(b.key || ''); if (!IV.MSG[key] && !(/^pkgWon@\d+$/.test(key) && s.pkgs.some(k => 'pkgWon@' + k.id === key))) return json(res, 400, { error: 'key' }); /* pkgWon@<חבילה>: הודעה נוספת לחבילה אחת, סביב "זכיתם ב..." */
       const AD = { ...((s.cfg || {}).ivrAdd || {}) }, cur = Array.isArray(AD[key]) ? AD[key] : [], iv = (s.cfg || {}).ivr || {}; let warn = '';
@@ -1107,4 +1137,4 @@ async function ymUpload(token, path, buf) {
   const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {}
   if (!j || (j.responseStatus && j.responseStatus !== 'OK')) throw new Error((j && (j.message || j.responseStatus)) || r.status + ' ' + t.slice(0, 80));
 }
-module.exports.customer = customer; module.exports.noteLive = PG.noteLive; module.exports.markPaid = markPaid; module.exports.phoneN = phoneN;; module.exports.drop = drop; module.exports.nedPaid = nedPaid; module.exports.notify = notify; module.exports.load = load; module.exports.tbOf = tbOf; module.exports.makeOrder = makeOrder; module.exports.cfgOf = cfgOf; module.exports.isOpen = isOpen; module.exports.repBy = repBy; module.exports.customer = customer; module.exports.markPaid = markPaid; module.exports.pkgLive = pkgLive;
+module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.noteLive = PG.noteLive; module.exports.markPaid = markPaid; module.exports.phoneN = phoneN;; module.exports.drop = drop; module.exports.nedPaid = nedPaid; module.exports.notify = notify; module.exports.load = load; module.exports.tbOf = tbOf; module.exports.makeOrder = makeOrder; module.exports.cfgOf = cfgOf; module.exports.isOpen = isOpen; module.exports.repBy = repBy; module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.markPaid = markPaid; module.exports.pkgLive = pkgLive;

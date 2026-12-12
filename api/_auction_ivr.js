@@ -926,6 +926,8 @@ module.exports = async (req, res) => {
     /* ניתוק באמצע: הסל נשמר אוטומטית להתקשרות הבאה (אם לא נוצרה הזמנה בשיחה הזאת) */
     if (q.hangup === 'yes' && ['rep', 'orders', 'join', 'repme'].includes(q.mode)) return out('');
     if (q.hangup === 'yes') {
+      /* ניתוק אחרי תשלום, לפני שנמסרו הפרטים: עדיין מפיקים קבלה בנדרים (עם מה שיש) */
+      if (((s.cfg || {}).pay || {}).apiKey) { const oH = (await db('auction_order?id=eq.' + orderId + '&select=id,status,channel,callback&limit=1').catch(() => []))[0]; if (oH && oH.status === 'paid' && oH.channel === 'phone' && !(oH.callback || {}).ned) await A().nedPhone(s, oH.id).catch(e => console.error('ned hangup', e.message)); }
       const ans0 = []; for (let i = 1; i <= 1500 && q['X' + i] != null; i++) ans0.push(q['X' + i]);
       if (cartOn && ph && ans0.length) { const o0 = (await db('auction_order?id=eq.' + orderId + '&select=id&limit=1').catch(() => []))[0];
         if (!o0) { const st0 = replay(s, await reps(s), ans0, saved, q.mode, [], '', q.pk); await saveCart(s, ph, call, row, st0).catch(e => console.error('cart save', e.message)); } }
@@ -1036,7 +1038,7 @@ module.exports = async (req, res) => {
         const payLater = st.phase === 'later' && q.CreditCard_CODE == null;
         /* ההזמנה נוצרת פעם אחת לכל שיחה (המזהה נגזר ממזהה השיחה, כך שבקשה חוזרת לא יוצרת כפילות) */
         const id = orderId;
-        let o = (await db('auction_order?id=eq.' + id + '&select=id,amount,status,callback,items,pkg_id,no,rep_id&limit=1').catch(() => []))[0];
+        let o = (await db('auction_order?id=eq.' + id + '&select=id,amount,status,callback,items,pkg_id,no,rep_id,answers&limit=1').catch(() => []))[0];
         if (!o && q.CreditCard_CODE != null) return bye(M(s, 'ph_3bfe97'));
         if (!o) {
           const r = await A().makeOrder(s, { pkg: st.pkg ? st.pkg.id : null, items: st.cart, don: st.don || 0, bonus: st.bonus || '', repId: st.rep ? st.rep.id : null, repSrc: 'code', phone: ph, name: '' }, 'phone', null, id);
@@ -1054,10 +1056,11 @@ module.exports = async (req, res) => {
            משתנים לכל שדה fi וניסיון n (עד 3): C<fi>_<n> בחירת דרך, I<fi>_<n> התשובה, K<fi>_<n> אישור (1) או מחדש (2) */
         const INFO = (Array.isArray(iv.after) ? iv.after : []).map(x => typeof x === 'string' ? { k: x, m: 'stt', ok: true } : x).filter(x => x && ['name', 'addr', 'city'].includes(x.k) && x.m);
         const RD = (((s.cfg || {}).ivr || {}).recDir || iv.path || '').replace(/^\/+|\/+$/g, '');
-        const fin = async parts => {
-          if (!INFO.length) return bye(parts.concat(M(s, 'end')));
+        /* איסוף הפרטים: מחזיר { resp } כשצריך לשאול, או { got, recs } כשהכול נענה. BEFORE = לפני התשלום (cfg.ivr.afterWhen = before) */
+        const BEFORE = iv.afterWhen === 'before';
+        const collect = async parts => {
           const got = {}, recs = {}, clean = x => String(x || '').replace(/^Digits-.*$/, '').replace(/[=&,.<>"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
-          const R = (P, v, prm) => out('read=' + parts.concat(P).filter(Boolean).join('.') + '=' + [v].concat(prm).join(','));
+          const R = (P, v, prm) => ({ resp: 1, v: out('read=' + parts.concat(P).filter(Boolean).join('.') + '=' + [v].concat(prm).join(',')) });
           const cap = { name: 'Name', addr: 'Addr', city: 'City' };
           for (let fi = 0; fi < INFO.length; fi++) {
             const F = INFO[fi], C = cap[F.k]; let n = 1, val = null, rv = null;
@@ -1078,16 +1081,26 @@ module.exports = async (req, res) => {
             }
             if (val) got[F.k] = val; if (rv) recs['rec_' + F.k] = (RD ? '/' + RD : '') + '|' + rv;
           }
-          /* שמירה בהזמנה ובכרטיס הלקוח (בקשה חוזרת כותבת אותו דבר). הקלטות: answers.rec_<שדה> = נתיב|שם, להאזנה בניהול */
-          try { const o3 = (await db('auction_order?id=eq.' + o.id + '&select=answers&limit=1'))[0] || {}, an = { ...(o3.answers || {}), ...recs }; if (got.city) an.city = got.city; if (got.addr) an.addr = got.addr;
+          return { got, recs };
+        };
+        /* שמירה בהזמנה ובכרטיס הלקוח (בקשה חוזרת כותבת אותו דבר). הקלטות: answers.rec_<שדה> = נתיב|שם, להאזנה בניהול */
+        const saveInfo = async ({ got, recs }) => {
+          try { const o3 = (await db('auction_order?id=eq.' + o.id + '&select=answers&limit=1'))[0] || {}, an = { ...(o3.answers || {}), ...recs, infoDone: 1 }; if (got.city) an.city = got.city; if (got.addr) an.addr = got.addr;
             await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ...(got.name ? { name: got.name } : {}), answers: an }) });
             if (ph && (got.name || got.city || got.addr)) await A().customer(s, { phone: ph, name: got.name || '', city: got.city || '', addr: got.addr || '' }); } catch (e) { console.error('phone info', e.message); }
+        };
+        /* קבלה ועדכון העסקה בנדרים (אם הוגדר מפתח API) - אחרי שהפרטים נשמרו */
+        const nedDone = () => A().nedPhone(s, o.id).catch(e => console.error('ned phone', e.message));
+        const fin = async parts => {
+          if (!INFO.length || BEFORE) { await nedDone(); return bye(parts.concat(M(s, 'end'))); }
+          const r = await collect(parts); if (r.resp) return r.v;
+          await saveInfo(r); await nedDone();
           return bye(parts.concat(M(s, 'end')));
         };
         const wantRep = o.status === 'paid' && c.repAfterPhone && !o.rep_id;
         const askRep = (parts, v) => out('read=' + parts.filter(Boolean).join('.') + '=' + [v, 'no', 10, 1, 15, 'NO', 'no', 'no', '', '', '', '', '', '', 'no'].join(','));
         const repQ = M(s, 'ph_96cc9f'), askRQ = parts => out('read=' + parts.concat(M(s, 'repHas')).filter(Boolean).join('.') + '=' + ['RQ', 'no', 1, 1, 10, 'NO', 'no', 'no', '', '1.2', '', '', '', '', 'no'].join(','));
-        if (o.status === 'paid' && INFO.length && Object.keys(q).some(k => /^[ICK]\d_\d$/.test(k))) return fin([]); /* כבר בשלב פרטי הרוכש */
+        if (o.status === 'paid' && INFO.length && !BEFORE && Object.keys(q).some(k => /^[ICK]\d_\d$/.test(k))) return fin([]); /* כבר בשלב פרטי הרוכש */
         /* קוד נציג אחרי התשלום: קודם תפריט "האם יש לכם קוד" (RQ: 1 כן, 2 לא), ורק אחר כך הקשת הקוד (RA) */
         if (wantRep && q.RQ != null && q.RA == null && q.RA2 == null) { if (String(q.RQ) === '1') return askRep([repQ], 'RA'); return fin([]); }
         if (wantRep && (q.RA != null || q.RA2 != null)) {
@@ -1118,8 +1131,14 @@ module.exports = async (req, res) => {
           return bye(M(s, 'ph_1a99c5'));
         }
         /* סליקת אשראי בטלפון דרך מודול הסליקה של ימות (credit_card) עם הסכום הקבוע של ההזמנה */
+        /* פרטי הרוכש לפני התשלום: נשאלים כאן, לפני המעבר לסליקה. ההודעות הקודמות (pre) מושמעות רק בשאלה הראשונה */
+        let preP = pre;
+        if (BEFORE && INFO.length && o.status !== 'paid' && q.CreditCard_CODE == null && !(o.answers || {}).infoDone) {
+          const first = !Object.keys(q).some(k => /^[ICK]\d_\d$/.test(k)), r = await collect(first ? pre : []); if (r.resp) return r.v;
+          await saveInfo(r); preP = [];
+        }
         if (payLater) { await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { ...(o.callback || {}), later: true } }) }).catch(() => {}); }
-        if (payLater) return bye(pre.concat(M(s, 'later', { 'סכום': nis(o.amount) })));
+        if (payLater) return bye(preP.concat(M(s, 'later', { 'סכום': nis(o.amount) })));
         if (cc.on && cc.type) {
           const sum = Number.isInteger(+o.amount) ? String(+o.amount) : (+o.amount).toFixed(2);
           const P = (s.cfg || {}).pay || {}, K = P.kesher || {};
@@ -1130,10 +1149,10 @@ module.exports = async (req, res) => {
           /* ערך 4: מקסימום תשלומים (ברירת מחדל 12, המתקשר בוחר), ערך 5: מינימום, ערך 6: עסקת תשלומים רגילה (לפי התיעוד של ימות, חובה כשמאפשרים תשלומים) */
           const mxP = Math.max(1, Math.min(36, Math.floor(+cc.maxPay || 12))), mnP = Math.max(1, Math.min(mxP, Math.floor(+cc.minPay || 1)));
           const v = [cc.type, sum, f.reg, String(mxP), String(mnP), mxP > 1 ? 'DebitPaymntsType' : '', f.user, f.term, f.pass, 'all', '', '', '', '', 'GoBack'].map(x => String(x).replace(/[,&=]/g, ''));
-          return out('id_list_message=' + pre.concat(M(s, 'toPay', { 'סכום': nis(o.amount) })).filter(Boolean).join('.') + '&credit_card=' + v.join(','));
+          return out('id_list_message=' + preP.concat(M(s, 'toPay', { 'סכום': nis(o.amount) })).filter(Boolean).join('.') + '&credit_card=' + v.join(','));
         }
         /* מעבר לשלוחת סליקה של הארגון (אם הוגדרה). אחרת ההזמנה נשארת ממתינה, ומנהל המכירה משלים אותה */
-        if (iv.payPath) return out('id_list_message=' + pre.concat(T('ההזמנה נרשמה, הסכום לתשלום, ' + nis(o.amount) + ' מעבירים אתכם לתשלום מאובטח')).join('.') + '&go_to_folder=/' + iv.payPath);
+        if (iv.payPath) return out('id_list_message=' + preP.concat(T('ההזמנה נרשמה, הסכום לתשלום, ' + nis(o.amount) + ' מעבירים אתכם לתשלום מאובטח')).join('.') + '&go_to_folder=/' + iv.payPath);
         return bye(pre.concat(M(s, 'pending', { 'סכום': nis(o.amount) })));
       }
     }
