@@ -92,6 +92,9 @@ const MSG = {
   ordManyTix: ['שמיעת ההזמנות: יותר מדי טווחים להקראה', 'בהזמנה זו {מספר} כרטיסים. את המספרים המלאים אפשר לראות במייל או באתר'],
   repHas: ['אחרי התשלום: האם יש קוד נציג', 'האם יש לכם קוד של נציג? אם כן הקישו 1, אם לא הקישו 2'],
   infoBad: ['אחרי התשלום: לא נקלט דיבור', 'לא נקלט, נסו שוב'],
+  infoPhone2: ['פרטי הרוכש: טלפון נוסף לזכייה', 'אם תרצו שבמקרה של זכייה נתקשר למספר טלפון אחר, הקישו אותו וסולמית. לדילוג הקישו סולמית'],
+  infoPhone2Bad: ['פרטי הרוכש: מספר טלפון לא תקין', 'המספר לא תקין, נסו שוב'],
+  infoPhone2Echo: ['פרטי הרוכש: השמעת הטלפון שהוקש', 'הקשתם {מספר}. לאישור הקישו 1, להקשה מחדש הקישו 2'],
   nextProd: ['בלי תפריט אחרי הוספה: בקשת המוצר הבא', 'הקישו את מספר המוצר הבא וסולמית, לסיום ולתשלום הקישו סולמית'],
   pkgItem: ['תפריט החבילות: כל חבילה', 'ל{חבילה} במחיר {סכום} הקישו {מקש}'],
   priceOne: ['מחיר כרטיס של מוצר', 'מחיר כרטיס {סכום}'],
@@ -1116,7 +1119,7 @@ module.exports = async (req, res) => {
         /* פרטי הרוכש אחרי התשלום (cfg.ivr.after: [{k: name/addr/city, m, ok}]).
            m: stt = הקלטה עם זיהוי דיבור (מנוע ההקלטות של ימות), rec = הקלטה בלי זיהוי, kb = הקלדה באותיות, crec / cstt = תפריט: הקלטה (רגילה / עם זיהוי) או הקלדה. ok = להשמיע ולבקש אישור.
            משתנים לכל שדה fi וניסיון n (עד 3): C<fi>_<n> בחירת דרך, I<fi>_<n> התשובה, K<fi>_<n> אישור (1) או מחדש (2) */
-        const INFO = (Array.isArray(iv.after) ? iv.after : []).map(x => typeof x === 'string' ? { k: x, m: 'stt', ok: true } : x).filter(x => x && ['name', 'addr', 'city'].includes(x.k) && x.m);
+        const INFO = (Array.isArray(iv.after) ? iv.after : []).map(x => typeof x === 'string' ? { k: x, m: 'stt', ok: true } : x).filter(x => x && ['name', 'addr', 'city', 'phone2'].includes(x.k) && x.m);
         const RD = (((s.cfg || {}).ivr || {}).recDir || iv.path || '').replace(/^\/+|\/+$/g, '');
         /* איסוף הפרטים: מחזיר { resp } כשצריך לשאול, או { got, recs } כשהכול נענה. BEFORE = לפני התשלום (cfg.ivr.afterWhen = before) */
         const BEFORE = iv.afterWhen === 'before';
@@ -1126,6 +1129,17 @@ module.exports = async (req, res) => {
           const cap = { name: 'Name', addr: 'Addr', city: 'City' };
           for (let fi = 0; fi < INFO.length; fi++) {
             const F = INFO[fi], C = cap[F.k]; let n = 1, val = null, rv = null;
+            if (F.k === 'phone2') { /* טלפון נוסף לזכייה: הקשה, סולמית לבד = דילוג */
+              for (; n <= 3; n++) { const iK = 'I' + fi + '_' + n, kK = 'K' + fi + '_' + n;
+                if (q[iK] == null) return R([n > 1 ? M(s, 'infoPhone2Bad') : '', M(s, 'infoPhone2')], iK, ['no', 10, 1, 10, 'NO', 'no', 'no', '', '', '', 'Ok', 'E', '', 'no']);
+                const d = String(q[iK]).replace(/\D/g, ''); if (!d || String(q[iK]) === 'E') break;
+                const p2 = A().phoneN(d); if (!p2) continue;
+                if (!F.ok) { val = p2; break; }
+                if (q[kK] == null) return R([M(s, 'infoPhone2Echo', { 'מספר': p2.split('').join(' ') })], kK, ['no', 1, 1, 10, 'NO', 'no', 'no', '', '1.2', '', '', '', '', 'no']);
+                if (String(q[kK]) === '1') { val = p2; break; }
+              }
+              if (val) got.phone2 = val; continue;
+            }
             for (; n <= 3; n++) {
               const iK = 'I' + fi + '_' + n, cK = 'C' + fi + '_' + n, kK = 'K' + fi + '_' + n;
               let m = F.m; if (m === 'crec' || m === 'cstt') { if (q[cK] == null) return R([M(s, 'infoHow')], cK, ['no', 1, 1, 10, 'NO', 'no', 'no', '', '1.2', '', '', '', '', 'no']); m = String(q[cK]) === '2' ? 'kb' : m === 'crec' ? 'rec' : 'stt'; }
@@ -1147,7 +1161,7 @@ module.exports = async (req, res) => {
         };
         /* שמירה בהזמנה ובכרטיס הלקוח (בקשה חוזרת כותבת אותו דבר). הקלטות: answers.rec_<שדה> = נתיב|שם, להאזנה בניהול */
         const saveInfo = async ({ got, recs }) => {
-          try { const o3 = (await db('auction_order?id=eq.' + o.id + '&select=answers&limit=1'))[0] || {}, an = { ...(o3.answers || {}), ...recs, infoDone: 1 }; if (got.city) an.city = got.city; if (got.addr) an.addr = got.addr;
+          try { const o3 = (await db('auction_order?id=eq.' + o.id + '&select=answers&limit=1'))[0] || {}, an = { ...(o3.answers || {}), ...recs, infoDone: 1 }; if (got.city) an.city = got.city; if (got.addr) an.addr = got.addr; if (got.phone2) an.phone2 = got.phone2;
             await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ...(got.name ? { name: got.name } : {}), answers: an }) });
             if (ph && (got.name || got.city || got.addr)) await A().customer(s, { phone: ph, name: got.name || '', city: got.city || '', addr: got.addr || '' }); } catch (e) { console.error('phone info', e.message); }
         };
