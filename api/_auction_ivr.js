@@ -71,27 +71,27 @@ const MSG = {
   paidSep: ['בחבילה: כרטיסים במוצר שמעבר לחבילה', 'למוצר הזה {טקסט} בתשלום נפרד, {סכום}'],
   creditLeft: ['חבילת סכום: כמה נותר לניצול', 'נותרו לכם {סכום} לניצול'],
   creditDone: ['חבילת סכום: הכל נוצל', 'ניצלתם את כל החבילה'],
-  infoName: ['אחרי התשלום: הקלטת השם', 'נא הקליטו את השם שלכם בקול ברור ואיטי, ובסיום המתינו'],
-  infoAddr: ['אחרי התשלום: הקלטת הכתובת', 'נא הקליטו את כתובת המגורים שלכם בקול ברור ואיטי, ובסיום המתינו'],
-  infoCity: ['אחרי התשלום: הקלטת העיר', 'נא הקליטו את שם העיר בקול ברור ואיטי, ובסיום המתינו'],
-  infoEcho: ['אחרי התשלום: השמעת מה שנקלט', 'נקלט, {טקסט}. אם נקלט נכון הקישו 1, להקלטה מחדש הקישו 2'],
-  infoEchoRec: ['אחרי התשלום: אחרי השמעת ההקלטה', 'אם ההקלטה תקינה הקישו 1, להקלטה מחדש הקישו 2'],
-  infoEchoKb: ['אחרי התשלום: השמעת מה שהוקלד', 'הוקלד, {טקסט}. אם נכון הקישו 1, להקלדה מחדש הקישו 2'],
-  infoHow: ['אחרי התשלום: בחירה בין הקלטה להקלדה', 'להקלטה הקישו 1, להקלדה במקשי הטלפון הקישו 2'],
-  infoKbName: ['אחרי התשלום: הקלדת השם', 'נא הקלידו את השם שלכם באותיות במקשי הטלפון'],
-  infoKbAddr: ['אחרי התשלום: הקלדת הכתובת', 'נא הקלידו את כתובת המגורים באותיות במקשי הטלפון'],
-  infoKbCity: ['אחרי התשלום: הקלדת העיר', 'נא הקלידו את שם העיר באותיות במקשי הטלפון'],
-  infoRecName: ['אחרי התשלום: הקלטת השם (בלי זיהוי דיבור)', 'נא הקליטו את השם שלכם בקול ברור ואיטי, ולסיום הקישו סולמית'],
-  infoRecAddr: ['אחרי התשלום: הקלטת הכתובת (בלי זיהוי דיבור)', 'נא הקליטו את כתובת המגורים בקול ברור ואיטי, ולסיום הקישו סולמית'],
-  infoRecCity: ['אחרי התשלום: הקלטת העיר (בלי זיהוי דיבור)', 'נא הקליטו את שם העיר בקול ברור ואיטי, ולסיום הקישו סולמית'],
+  infoName: ['פרטי הרוכש: הקלטת השם', 'נא הקליטו את השם שלכם בקול ברור ואיטי, ובסיום הקישו סולמית'],
+  infoAddr: ['פרטי הרוכש: הקלטת הכתובת', 'נא הקליטו את כתובת המגורים שלכם בקול ברור ואיטי, ובסיום הקישו סולמית'],
+  infoCity: ['פרטי הרוכש: הקלטת העיר', 'נא הקליטו את שם העיר בקול ברור ואיטי, ובסיום הקישו סולמית'],
+  infoEcho: ['פרטי הרוכש: השמעת מה שנקלט', 'נקלט, {טקסט}. אם נקלט נכון הקישו 1, להקלטה מחדש הקישו 2'],
+  infoEchoRec: ['פרטי הרוכש: אחרי השמעת ההקלטה', 'אם ההקלטה תקינה הקישו 1, להקלטה מחדש הקישו 2'],
+  infoEchoKb: ['פרטי הרוכש: השמעת מה שהוקלד', 'הוקלד, {טקסט}. אם נכון הקישו 1, להקלדה מחדש הקישו 2'],
+  infoHow: ['פרטי הרוכש: בחירה בין הקלטה להקלדה', 'להקלטה הקישו 1, להקלדה במקשי הטלפון הקישו 2'],
+  infoKbName: ['פרטי הרוכש: הקלדת השם', 'נא הקלידו את השם שלכם באותיות במקשי הטלפון'],
+  infoKbAddr: ['פרטי הרוכש: הקלדת הכתובת', 'נא הקלידו את כתובת המגורים באותיות במקשי הטלפון'],
+  infoKbCity: ['פרטי הרוכש: הקלדת העיר', 'נא הקלידו את שם העיר באותיות במקשי הטלפון'],
+  infoRecName: ['פרטי הרוכש: הקלטת השם (בלי זיהוי דיבור)', 'נא הקליטו את השם שלכם בקול ברור ואיטי, ולסיום הקישו סולמית'],
+  infoRecAddr: ['פרטי הרוכש: הקלטת הכתובת (בלי זיהוי דיבור)', 'נא הקליטו את כתובת המגורים בקול ברור ואיטי, ולסיום הקישו סולמית'],
+  infoRecCity: ['פרטי הרוכש: הקלטת העיר (בלי זיהוי דיבור)', 'נא הקליטו את שם העיר בקול ברור ואיטי, ולסיום הקישו סולמית'],
   prevKey: ['תפריט ראשי: למי שכבר רכש', 'יש לכם {טקסט} במכירה, לשמיעת הפרטים הקישו 7'],
   prevHead: ['פרטי רכישה קודמת: לכל רכישה', 'רכישה מספר {מספר}'],
   ordTixKey: ['שמיעת ההזמנות: מקש לשמיעת מספרי הכרטיסים', 'לשמיעת מספרי הכרטיסים של הזמנה זו הקישו 4'],
   ordTix: ['שמיעת ההזמנות: לפני מספרי הכרטיסים', 'מספרי הכרטיסים בהזמנה זו'],
   ordNoTix: ['שמיעת ההזמנות: אין עדיין מספרי כרטיסים', 'לרכישה זו עדיין לא הוקצו מספרי כרטיסים'],
   ordManyTix: ['שמיעת ההזמנות: יותר מדי טווחים להקראה', 'בהזמנה זו {מספר} כרטיסים. את המספרים המלאים אפשר לראות במייל או באתר'],
-  repHas: ['אחרי התשלום: האם יש קוד נציג', 'האם יש לכם קוד של נציג? אם כן הקישו 1, אם לא הקישו 2'],
-  infoBad: ['אחרי התשלום: לא נקלט דיבור', 'לא נקלט, נסו שוב'],
+  repHas: ['פרטי הרוכש: האם יש קוד נציג', 'האם יש לכם קוד של נציג? אם כן הקישו 1, אם לא הקישו 2'],
+  infoBad: ['פרטי הרוכש: לא נקלט דיבור', 'לא נקלט, נסו שוב'],
   infoToKb: ['פרטי הרוכש: אחרי 3 ניסיונות דיבור שלא נקלטו', 'לא הצלחנו לזהות את הדיבור. נא להקליד באותיות'],
   infoPhone2: ['פרטי הרוכש: טלפון נוסף לזכייה', 'אם תרצו שבמקרה של זכייה נתקשר למספר טלפון אחר, הקישו אותו וסולמית. לדילוג הקישו סולמית'],
   infoPhone2Bad: ['פרטי הרוכש: מספר טלפון לא תקין', 'המספר לא תקין, נסו שוב'],
@@ -259,7 +259,7 @@ function M0(s, key, V) {
   if (P.some((x, i) => x.s && au(i) && (au(i).mute || ivp))) {
     const out = [];
     P.forEach((x, i) => {
-      if (x.v) { const v = val(x.v); if (v !== '' && v != null) out.push((x.v === 'כרטיסים' || x.v === 'מקש' || x.v === 'מספר') && /^\d+$/.test(String(v)) ? 'n-' + v : T(v)); }
+      if (x.v) { const v = val(x.v); if (v && typeof v === 'object' && v.d) { out.push('d-' + v.d); return; } if (v !== '' && v != null) out.push((x.v === 'כרטיסים' || x.v === 'מקש' || x.v === 'מספר') && /^\d+$/.test(String(v)) ? 'n-' + v : T(v)); }
       else if (x.s) { const a = au(i); if (a && a.mute) return; if (a && a.y && ivp) out.push(fy(s, a.y)); else out.push(T(x.s)); }
     });
     return out.join('.');
@@ -271,6 +271,7 @@ function M0(s, key, V) {
   const segs = [], buf = []; const flush = () => { const x = buf.join('').trim(); buf.length = 0; if (x) segs.push(T(x)); };
   String(txt).split(PH_RE).map(x => { const m = /^\{(.+)\}$/.exec(x); return m ? { v: m[1] } : { s: x }; }).forEach(x => {
     if (!x.v) { buf.push(x.s || ''); return; }
+    { const o = val(x.v); if (o && typeof o === 'object' && o.d) { flush(); segs.push('d-' + o.d); return; } } /* ספרות אחת אחת (טלפון, מספר רכישה) */
     const v = String(val(x.v) == null ? '' : val(x.v)), m = v.match(/^(\d{1,7}) (שקלים|כרטיסים|כרטיס)$/);
     if (/^\d{1,7}$/.test(v) && ['כרטיסים', 'מספר', 'מקש', 'סכום'].includes(x.v)) { flush(); segs.push('n-' + v); }
     else if (m && ['סכום', 'טקסט'].includes(x.v)) { flush(); segs.push('n-' + m[1]); buf.push(m[2] + ' '); }
@@ -1058,7 +1059,7 @@ module.exports = async (req, res) => {
       case 'payhow': { const o = st.payOpts(), k = [o.includes('pay') ? '1' : null, o.includes('later') ? '2' : null, o.includes('rep') ? '3' : null].filter(Boolean); return rd([M(s, 'payhow')].concat(o.includes('rep') ? [M(s, 'payhowRep')] : []), 1, 1, k.join('.')); }
       case 'repinfo': return st.PUB.length ? rd([M(s, 'repinfo')], 1, 1, '1.2') : rd([M(s, 'repinfo')], 1, 1, '2');
       case 'repArea': return rd(st.areas.map((a, i) => T('ל' + st.areaName(a) + ' הקישו ' + (i + 1))), String(st.areas.length).length, 1);
-      case 'repList': { const L = st.PUB.filter(r => (r.city || '') === (st.area || '')).slice(0, 8); return rd([T('הנציגים ב' + st.areaName(st.area))].concat(L.flatMap(r => [T((r.name || '') + (r.addr ? ' ' + r.addr : '')), r.phone ? T('טלפון ' + String(r.phone).split('').join(' ')) : '']), T('לשמיעה חוזרת הקישו 1' + (st.areas.length > 1 ? ' לאזור אחר הקישו 2' : '') + ' להזמנה ותשלום במזומן לנציג הקישו 3')), 1, 1, '1.3' + (st.areas.length > 1 ? '.2' : '')); }
+      case 'repList': { const L = st.PUB.filter(r => (r.city || '') === (st.area || '')).slice(0, 8); return rd([T('הנציגים ב' + st.areaName(st.area))].concat(L.flatMap(r => [T((r.name || '') + (r.addr ? ' ' + r.addr : ''))].concat(r.phone ? [T('טלפון'), 'd-' + String(r.phone).replace(/\D/g, '')] : [])), T('לשמיעה חוזרת הקישו 1' + (st.areas.length > 1 ? ' לאזור אחר הקישו 2' : '') + ' להזמנה ותשלום במזומן לנציג הקישו 3')), 1, 1, '1.3' + (st.areas.length > 1 ? '.2' : '')); }
       case 'cashph': return rd([M(s, 'ph_dee2e4')], 10, 1);
       case 'cash': {
         const id = orderId, phn = st.cashPhone || ph;
@@ -1115,7 +1116,7 @@ module.exports = async (req, res) => {
           await dropCart(s, ph); /* הסל עבר להזמנה */
           A().notify(s, 'הזמנה חדשה בטלפון', '<p>מתקשר ' + ph + ' הזמין ' + (st.quote.count || '') + ' כרטיסים בסך ' + (+o.amount) + ' ₪.' + (iv.cc && iv.cc.on && !payLater ? ' מועבר לתשלום בטלפון.' : ' ההזמנה ממתינה לתשלום: צריך לחזור אליו ולסמן "שולם" אחרי הגבייה.') + '</p>').catch(() => {});
         }
-        const noSay = n => +n > 0 ? [M(s, 'orderNo', { 'מספר': +n })] : [];
+        const noSay = n => +n > 0 ? [M(s, 'orderNo', { 'מספר': { d: String(+n) } })] : [];
         const said = o2 => { const L = o2.serials || []; return !L.length ? [] : L.length === 1 ? [M(s, 'ph_bde230'), 'n-' + L[0]] : [M(s, 'ph_577fcc'), 'n-' + L[0], M(s, 'ph_344c1d'), 'n-' + L[L.length - 1]]; };
         const serials = async () => ((await db('auction_ticket?order_id=eq.' + o.id + '&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => x.serial);
         /* קוד נציג אחרי התשלום (cfg.repAfterPhone): למי שלא הקיש קוד לפני. נשאל במשתנה RA (ניסיון שני RA2), כדי לא להזיז את מספור ההקשות */
@@ -1138,7 +1139,7 @@ module.exports = async (req, res) => {
                 const d = String(q[iK]).replace(/\D/g, ''); if (!d || String(q[iK]) === 'E') break;
                 const p2 = A().phoneN(d); if (!p2) continue;
                 if (!F.ok) { val = p2; break; }
-                if (q[kK] == null) return R([M(s, 'infoPhone2Echo', { 'מספר': p2.split('').join(' ') })], kK, ['no', 1, 1, 10, 'NO', 'no', 'no', '', '1.2', '', '', '', '', 'no']);
+                if (q[kK] == null) return R([M(s, 'infoPhone2Echo', { 'מספר': { d: p2 } })], kK, ['no', 1, 1, 10, 'NO', 'no', 'no', '', '1.2', '', '', '', '', 'no']);
                 if (String(q[kK]) === '1') { val = p2; break; }
               }
               if (val) got.phone2 = val; continue;
@@ -1250,7 +1251,7 @@ async function prevSay(s, L) {
   const out = [];
   for (const o of (L || []).slice(0, 5)) {
     const n = (o.lines || []).reduce((t, x) => t + (+x.n || 0), 0), S = ((await db('auction_ticket?order_id=eq.' + o.id + '&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => +x.serial).filter(x => x > 0);
-    out.push(+o.no > 0 ? M(s, 'prevHead', { 'מספר': +o.no }) : '', T('בסך ' + nis(o.amount) + ', ' + (n === 1 ? 'כרטיס אחד' : n + ' כרטיסים')));
+    out.push(+o.no > 0 ? M(s, 'prevHead', { 'מספר': { d: String(+o.no) } }) : '', T('בסך ' + nis(o.amount) + ', ' + (n === 1 ? 'כרטיס אחד' : n + ' כרטיסים')));
     if (S.length === 1) out.push(M(s, 'ph_bde230'), 'n-' + S[0]);
     else if (S.length) { const R = []; let a = S[0], b = S[0]; for (const x of S.slice(1).concat([null])) { if (x === b + 1) { b = x; continue; } R.push([a, b]); if (x != null) { a = x; b = x; } }
       if (R.length <= 10) out.push(M(s, 'ordTix'), ...[].concat(...R.map(([x, y]) => x === y ? ['n-' + x] : ['n-' + x, M(s, 'ph_344c1d'), 'n-' + y]))); }
@@ -1268,7 +1269,7 @@ async function ordersFlow(s, ans, ph, out, bye) {
   const say = (o, i) => { const k = o.pkg_id ? pk(o.pkg_id) : null, n = (o.lines || []).reduce((t, x) => t + (+x.n || 0), 0), b = (o.callback || {}).bonus || '';
     const head = T('הזמנה ' + (i + 1) + ' מתוך ' + L.length + (o.status === 'paid' ? ', שולמה' + (o.paid_at ? ' ב ' + dateSay(o.paid_at) : '') : ', ממתינה לתשלום') + ', בסך ' + nis(o.amount) + ', ' + tkS(n) + (k ? ', חבילה ' + k.name : ''));
     const lines = (o.lines || []).length > 12 && k ? [M(s, 'ph_4a1b0b')] : (o.lines || []).map(x => { const p = byId(x.p); return p ? T('מוצר ' + p.num + ' ' + p.name + ' ' + tkS(x.n)) : ''; });
-    return [head].concat(+o.no > 0 ? [M(s, 'orderNo', { 'מספר': +o.no })] : [], lines, +o.don ? [T('תרומה ' + nis(o.don))] : []); };
+    return [head].concat(+o.no > 0 ? [M(s, 'orderNo', { 'מספר': { d: String(+o.no) } })] : [], lines, +o.don ? [T('תרומה ' + nis(o.don))] : []); };
   /* (ordersFlow) מספרי הכרטיסים של הזמנה ששולמה (מקש 4): טווחים רצופים, למשל "1200 עד 1203, 1250" */
   const tix = async o => { const S = ((await db('auction_ticket?order_id=eq.' + o.id + '&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => +x.serial).filter(x => x > 0);
     if (!S.length) return [M(s, 'ordNoTix')]; if (S.length === 1) return [M(s, 'ph_bde230'), 'n-' + S[0]];
