@@ -975,13 +975,15 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
 
 module.exports = async (req, res) => {
   const q = { ...(req.query || {}), ...(req.body && typeof req.body === 'object' ? req.body : {}) };
-  const out = t => { res.statusCode = 200; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.end(t); };
+  let SAY = null; /* תיקוני הגייה (cfg.ivr.say): מילה שלמה בעברית מוחלפת בהקראה */
+  const out = t => { if (SAY) for (const [re, to] of SAY) t = t.replace(re, (m, p) => p + to); res.statusCode = 200; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.end(t); };
   const bye = parts => out('id_list_message=' + [].concat(parts).filter(Boolean).join('.') + '&go_to_folder=hangup');
   try {
     const cfgP = require('./_lib').loadConfigCached().catch(() => ({})); /* במקביל לטעינת המכירה */
     const slug = String(q.s || '').toLowerCase(), s = /^[a-z0-9-]{1,60}$/.test(slug) ? await shared('auc:' + slug, 60000, () => A().load(slug, true)) : null; /* בטלפון: נתוני המכירה מזיכרון משותף, מתעדכנים עד דקה אחרי שינוי בניהול */
     if (s && s.products && s.products.tb === undefined) s.products.tb = A().tbOf(s.cfg); /* (לא נשמר ב-JSON) */
     const iv = s && (s.cfg || {}).ivr || {}; /* בטלפון: נתוני המכירה מתעדכנים עד דקה אחרי שינוי בניהול */
+    if (iv.say) SAY = String(iv.say).split('\n').map(l => { const i = l.indexOf('='), f = l.slice(0, i).trim(), to = l.slice(i + 1).trim().replace(/[.=&,]/g, ' '); return f && to ? [new RegExp('(^|[^\u0590-\u05FF])' + f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\u0590-\u05FF])', 'g'), to] : null; }).filter(Boolean);
     if (!s || !iv.key || String(q.k || '') !== iv.key || iv.on === false) return q.hangup === 'yes' ? out('') : bye(M(s, 'ph_dd58ac'));
     const call = String(q.ApiCallId || ''), ph = String(q.ApiPhone || '').replace(/\D/g, ''), cartOn = (s.cfg || {}).phoneCart !== false;
     { const ex = String(q.ApiExtension || '').replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40); if (ex && !EXTSEEN.has(s.id + ':' + ex)) { EXTSEEN.add(s.id + ':' + ex); /* שלוחות שמפנות למכירה הזאת: כדי להעלות אליהן את הקלטות המערכת של הסליקה */ await db('auction_ivr_ext', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ sale_id: s.id, ext: ex }) }).catch(() => {}); } }
