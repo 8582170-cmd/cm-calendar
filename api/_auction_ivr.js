@@ -92,6 +92,7 @@ const MSG = {
   ordManyTix: ['שמיעת ההזמנות: יותר מדי טווחים להקראה', 'בהזמנה זו {מספר} כרטיסים. את המספרים המלאים אפשר לראות במייל או באתר'],
   repHas: ['אחרי התשלום: האם יש קוד נציג', 'האם יש לכם קוד של נציג? אם כן הקישו 1, אם לא הקישו 2'],
   infoBad: ['אחרי התשלום: לא נקלט דיבור', 'לא נקלט, נסו שוב'],
+  infoToKb: ['פרטי הרוכש: אחרי 3 ניסיונות דיבור שלא נקלטו', 'לא הצלחנו לזהות את הדיבור. נא להקליד באותיות'],
   infoPhone2: ['פרטי הרוכש: טלפון נוסף לזכייה', 'אם תרצו שבמקרה של זכייה נתקשר למספר טלפון אחר, הקישו אותו וסולמית. לדילוג הקישו סולמית'],
   infoPhone2Bad: ['פרטי הרוכש: מספר טלפון לא תקין', 'המספר לא תקין, נסו שוב'],
   infoPhone2Echo: ['פרטי הרוכש: השמעת הטלפון שהוקש', 'הקשתם {מספר}. לאישור הקישו 1, להקשה מחדש הקישו 2'],
@@ -1142,13 +1143,14 @@ module.exports = async (req, res) => {
               }
               if (val) got.phone2 = val; continue;
             }
-            for (; n <= 3; n++) {
+            const NMAX = F.m === 'stt' || F.m === 'cstt' ? 4 : 3; /* זיהוי דיבור: אחרי 3 ניסיונות - ניסיון רביעי בהקלדה */
+            for (; n <= NMAX; n++) {
               const iK = 'I' + fi + '_' + n, cK = 'C' + fi + '_' + n, kK = 'K' + fi + '_' + n;
-              let m = F.m; if (m === 'crec' || m === 'cstt') { if (q[cK] == null) return R([M(s, 'infoHow')], cK, ['no', 1, 1, 10, 'NO', 'no', 'no', '', '1.2', '', '', '', '', 'no']); m = String(q[cK]) === '2' ? 'kb' : m === 'crec' ? 'rec' : 'stt'; }
+              let m = F.m; if (n === 4) m = 'kb'; else if (m === 'crec' || m === 'cstt') { if (q[cK] == null) return R([M(s, 'infoHow')], cK, ['no', 1, 1, 10, 'NO', 'no', 'no', '', '1.2', '', '', '', '', 'no']); m = String(q[cK]) === '2' ? 'kb' : m === 'crec' ? 'rec' : 'stt'; }
               const recNm = 'rp' + crypto.createHash('sha256').update(call + ':' + fi + ':' + n).digest('hex').slice(0, 14);
               if (q[iK] == null) {
                 if (m === 'rec') return R([M(s, 'infoRec' + C)], iK, ['no', 'record', RD ? '/' + RD : '', recNm, 'no', 'yes', '', '1', '40']);
-                if (m === 'kb') return R([M(s, 'infoKb' + C)], iK, ['no', 60, 1, 40, 'HebrewKeyboard', 'no', 'no', '', '', '', '', '', '', 'no']);
+                if (m === 'kb') return R([n === 4 ? M(s, 'infoToKb') : '', M(s, 'infoKb' + C)], iK, ['no', 60, 1, 40, 'HebrewKeyboard', 'no', 'no', '', '', '', '', '', '', 'no']);
                 return R([n > 1 && !clean(q['I' + fi + '_' + (n - 1)]) && F.m !== 'rec' ? M(s, 'infoBad') : '', M(s, 'info' + C)], iK, ['no', 'voice', '', 'no', '', 'record', '3', '25']);
               }
               const txt = m === 'rec' ? '' : clean(q[iK]);
