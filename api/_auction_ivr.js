@@ -105,7 +105,7 @@ const MSG = {
   donOther: ['תרומה: סכום אחר', 'לסכום אחר הקישו {מקש}'],
   repOk: ['קונה הקיש קוד נציג נכון', 'תודה, הרכישה תירשם על שם {שם}'],
   repHello: ['נציג נכנס לשלוחת הנציגים', 'שלום {שם}'],
-  repCode: ['אזור אישי של נציג: קוד הנציג (אחרי הברכה ובסוף ההתקדמות; {מספר} מוקרא ספרה ספרה)', 'קוד הנציג שלכם למסירה לתורמים {מספר}'],
+  repCode: ['אזור אישי של נציג: קוד הנציג (בתפריט, מקש ההתקדמות, לפני הפירוט; {מספר} מוקרא ספרה ספרה)', 'קוד הנציג שלכם למסירה לתורמים {מספר}'],
   repPhoneEcho: ['רישום רכישה בידי נציג: השמעת טלפון הרוכש שהוקש', 'הקשתם {מספר}. לאישור הקישו 1, להקשה מחדש הקישו 2'],
   orderNo: ['מספר הרכישה (אחרי התשלום)', 'מספר הרכישה שלכם {מספר}'],
   bonusAsk: ['חבילה עם מתנת בונוס: מתי לבחור', 'אתם זכאים למתנה מיוחדת בונוס, לבחירת המתנה עכשיו הקישו 1, לבחירה לפני התשלום הקישו 2'],
@@ -1413,14 +1413,14 @@ async function repMeFlow(s, ans, ph, out, bye, off = 0, q = {}, call = '') {
   };
   /* רישום רכישה במזומן מאותה שלוחה: רק לנציג שיש לו הרשאה (לפי הנציג, או לפי ברירת המחדל של המכירה) */
   const cashOk = (['off', 'pending', 'paid'].includes(r.perm) ? r.perm : c.repOrders) !== 'off';
-  const goalOn = ((s.cfg || {}).ivr || {}).repGoal !== false, catOn = !!((s.cfg || {}).ivr || {}).repCat; /* קביעת יעד ודיווח קטלוגים בטלפון (הגדרות בניהול) */
+  const goalOn = ((s.cfg || {}).ivr || {}).repGoal !== false, catOn = !!((s.cfg || {}).ivr || {}).repCat, saleOn = ((s.cfg || {}).ivr || {}).repSale !== false; /* קביעת יעד ודיווח קטלוגים בטלפון (הגדרות בניהול) */
   /* מקשי תפריט הנציגים: 1 דיווח קטלוגים, 2 רישום רכישה, 3 ההתקדמות שלי, 4 מצב המכירה, 5 דירוג, 6 קביעת יעד, 9 יציאה. אפשרות כבויה לא מושמעת והמקש שלה לא פעיל */
   const KY = { cat: '1', cash: '2', mine: '3', sale: '4', board: '5', goal: '6' };
-  const MI = [[catOn, 'cat', 'לדיווח על חלוקת קטלוגים'], [cashOk, 'cash', 'לרישום רכישה של לקוח'], [true, 'mine', 'לשמיעת ההתקדמות שלכם'], [true, 'sale', 'למצב המכירה כולה'], [true, 'board', 'לדירוג המגייסים'], [goalOn, 'goal', 'לקביעת יעד']].filter(x => x[0]);
+  const MI = [[catOn, 'cat', 'לדיווח על חלוקת קטלוגים'], [cashOk, 'cash', 'לרישום רכישה של לקוח'], [true, 'mine', 'לשמיעת קוד הנציג שלכם ומצב ההתקדמות'], [saleOn, 'sale', 'למצב המכירה כולה'], [true, 'board', 'לדירוג המגייסים'], [goalOn, 'goal', 'לקביעת יעד']].filter(x => x[0]);
   const MENU = T(MI.map(x => x[2] + ' הקישו ' + KY[x[1]]).concat('ליציאה הקישו 9').join(', '));
   const catSay = n => n === 1 ? 'קטלוג אחד' : n + ' קטלוגים';
   const codeSay = () => r.code ? [M(s, 'repCode', { 'מספר': { d: String(r.code) } })] : [];
-  let pre = [M(s, 'repHello', { 'שם': r.name && !/^נציג טלפוני/.test(r.name) ? r.name : '' })].concat(codeSay()), mode = 'menu';
+  let pre = [M(s, 'repHello', { 'שם': r.name && !/^נציג טלפוני/.test(r.name) ? r.name : '' })], mode = 'menu';
   for (let i = 2; i < v.length; i++) {
     const x = v[i]; pre = [];
     if (mode === 'goal') { const g = Math.max(0, Math.min(1e7, Math.floor(+x || 0))); if (i === v.length - 1) { await db('auction_rep?id=eq.' + r.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ goal: g }) }).catch(() => {}); } r.goal = g; pre = [T(g ? 'היעד שלכם נקבע ל ' + nis(g) : 'היעד בוטל')]; mode = 'menu'; continue; }
@@ -1433,7 +1433,7 @@ async function repMeFlow(s, ans, ph, out, bye, off = 0, q = {}, call = '') {
       pre = [T('נרשמו ' + catSay(n) + ', סך הכל חילקתם ' + catSay(+r.catalogs || 0) + ', תודה')]; continue; }
     if (x === KY.cat && catOn) { mode = 'cat'; continue; }
     if (x === KY.cash && cashOk) return await repFlow(s, q, [ans[0], ans[1]].concat(ans.slice(i + 1)), call, ph, out, bye, off + i - 1); /* מעבר לרישום רכישות: הקוד וקוד הכניסה כבר הוקשו, ממשיכים מהתפריט שלו */
-    if (x === KY.mine) pre = (await mine()).concat(catOn && +r.catalogs > 0 ? [T('וחילקתם ' + catSay(+r.catalogs))] : [], codeSay()); else if (x === KY.goal && goalOn) mode = 'goal'; else if (x === KY.sale) pre = await sale(); else if (x === KY.board) pre = await board(); else if (x === '9') return bye(M(s, 'ph_3175b9')); else pre = [M(s, 'ph_fbcd01')];
+    if (x === KY.mine) pre = codeSay().concat(await mine(), catOn && +r.catalogs > 0 ? [T('וחילקתם ' + catSay(+r.catalogs))] : []); else if (x === KY.goal && goalOn) mode = 'goal'; else if (x === KY.sale && saleOn) pre = await sale(); else if (x === KY.board) pre = await board(); else if (x === '9') return bye(M(s, 'ph_3175b9')); else pre = [M(s, 'ph_fbcd01')];
   }
   if (mode === 'goal') return rd([M(s, 'ph_c9ab95')], 7, 1);
   if (mode === 'cat') return rd([T('עד עכשיו דיווחתם על ' + catSay(+r.catalogs || 0)), M(s, 'ph_7c0ed9')], 6, 1);
