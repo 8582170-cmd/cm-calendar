@@ -266,6 +266,14 @@ async function nedHookApply(s, oid, tid) {
   if (nm) an.nedName = nm;
   await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ...(nm && !o.name ? { name: nm } : {}), answers: an }) });
   if (nm && !o.name && o.phone) await customer(s, { phone: o.phone, name: nm }).catch(() => {});
+  /* בנדרים: שם בעל הכרטיס, ובסוגריים שם הרוכש מהאתר (כשהם שונים). פעם אחת לעסקה */
+  const P = (s.cfg || {}).pay || {}, bn = String(o.name || '').trim();
+  if (nm && bn && bn !== nm && nm.indexOf('(') < 0 && !an.nedJoin && P.apiKey && P.mosad) {
+    try { const q = new URLSearchParams({ Action: 'UpdateRagil', MosadId: String(P.mosad), ApiPassword: P.apiKey, TransactionId: t2, RagilId: t2, ClientName: (nm + ' (' + bn + ')').replace(/[<>]/g, '').slice(0, 100) });
+      const r = await fetch('https://matara.pro/nedarimplus/Reports/Manage3.aspx', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: q.toString(), signal: AbortSignal.timeout(20000) }), x = await r.text();
+      let ok = false; try { ok = JSON.parse(x).Result === 'OK'; } catch (e) {}
+      if (ok) await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ answers: { ...an, nedJoin: 1 } }) });
+    } catch (e) { console.error('ned join name', e.message); } }
   return { ok: true, name: !!nm };
 }
 async function nedPaid(p, ip) {
