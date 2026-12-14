@@ -544,7 +544,7 @@ const mkRep = x => {
 /* ===== דוחות ===== */
 async function report(s) {
   const [O, T, R, CU] = await Promise.all([
-    all('auction_order?sale_id=eq.' + s.id + '&select=id,customer_id,rep_id,channel,pkg_id,lines,pkg_left,amount,don,status,created_at,paid_at,txn,cbm:callback->>method,cbr:callback->>byRep,cbl:callback->>later,cbv:callback->>via&order=created_at.asc'),
+    all('auction_order?sale_id=eq.' + s.id + '&select=id,customer_id,rep_id,channel,pkg_id,lines,pkg_left,amount,don,status,created_at,paid_at,txn,cbm:callback->>method,cbr:callback->>byRep,cbl:callback->>later,cbv:callback->>via,pcc:callback->phonecc->>all,tash:callback->>Tashloumim&order=created_at.asc'),
     all('auction_ticket?sale_id=eq.' + s.id + '&void=is.false&select=product_id,customer_id,order_id,pkg'),
     db('auction_rep?sale_id=eq.' + s.id + '&select=id,code,name,grp,goal,active&order=code.asc&limit=2000'),
     all('auction_customer?sale_id=eq.' + s.id + '&select=id,city')]);
@@ -554,7 +554,9 @@ async function report(s) {
   const P = {}; s.products.forEach(p => { P[p.id] = { id: p.id, num: p.num, name: p.name, price: +p.price, draws: +p.draws || 1, tickets: 0, buyers: new Set(), web: 0, phone: 0, manual: 0, pkg: 0, revenue: 0 }; });
   T.forEach(t => { const x = P[t.product_id], o = oById.get(t.order_id); if (!x || !o) return; x.tickets++; if (t.customer_id) x.buyers.add(t.customer_id); x[o.channel] = (x[o.channel] || 0) + 1; if (t.pkg) x.pkg++; else x.revenue += x.price; });
   const reps = {}; (R || []).forEach(r => { reps[r.id] = { ...r, amount: 0, orders: 0, tickets: 0 }; });
-  const groups = {}, pk = {}, ch = {}, day = {}, cities = {}, pm = {}, pmRep = {};
+  const groups = {}, pk = {}, ch = {}, day = {}, cities = {}, pm = {}, pmRep = {}, inst = { orders: 0, amount: 0, first: 0 };
+  /* תשלומים: בטלפון מתשובת ימות (מספר תשלומים, סכום לתשלום), באתר מעדכון נדרים (Tashloumim) */
+  const instOf = o => { if (o.pcc) { const f = String(o.pcc).split('#'); return { n: +f[18] || 0, p: +f[19] || 0 }; } const n = +o.tash || 0; return { n, p: n ? r2((+o.amount + o.don) / n) : 0 }; };
   /* אמצעי תשלום: לפי סימון העסקה (txn) - קשר, אשראי בטלפון, נציג (מזומן / צ'ק / ...), ידני, תשלום מאוחר; השאר אשראי באתר */
   const payOf = o => { const x = String(o.txn || ''); if (/^YM-/.test(x)) return 'אשראי בטלפון'; if (/^rep:/.test(x) || o.cbr) return 'אצל נציג: ' + (o.cbm || x.split(':')[2] || 'מזומן'); if (/^manual:/.test(x)) return o.cbl ? 'תשלום מאוחר (סומן ידנית)' : 'ידני' + (o.cbm ? ': ' + o.cbm : ''); if (/^K-/.test(x)) return 'אשראי באתר (קהילות)'; return 'אשראי באתר'; };
   s.pkgs.forEach(k => { pk[k.id] = { id: k.id, name: k.name, kind: k.kind, sold: 0, amount: 0, leftTickets: 0, leftCredit: 0 }; });
@@ -564,6 +566,7 @@ async function report(s) {
     if (o.pkg_id && pk[o.pkg_id]) { const k = pk[o.pkg_id]; k.sold++; k.amount += +(s.pkgs.find(x => x.id === o.pkg_id) || {}).price || 0; if (o.pkg_left) { k.leftTickets += +o.pkg_left.tickets || 0; k.leftCredit += +o.pkg_left.credit || 0; } }
     const c = ch[o.channel] = ch[o.channel] || { channel: o.channel, orders: 0, amount: 0 }; c.orders++; c.amount += +o.amount;
     { const m = payOf(o), M = pm[m] = pm[m] || { method: m, orders: 0, amount: 0 }; M.orders++; M.amount += +o.amount + o.don;
+      if (/^אשראי/.test(m)) { const I = instOf(o); if (I.n > 1) { inst.orders++; inst.amount += +o.amount + o.don; inst.first += I.p || 0; } }
       if (/^אצל נציג/.test(m)) { const rr = reps[o.rep_id] || reps[+o.cbr] || {}, key = (rr.code || '') + '|' + m, Q = pmRep[key] = pmRep[key] || { code: rr.code || '', name: rr.name || '', method: m.replace('אצל נציג: ', ''), orders: 0, amount: 0 }; Q.orders++; Q.amount += +o.amount + o.don; } }
     const d = new Date(o.paid_at || o.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }); const D = day[d] = day[d] || { day: d, orders: 0, amount: 0 }; D.orders++; D.amount += +o.amount;
     const ci = city.get(o.customer_id) || 'לא ידוע'; const Ci = cities[ci] = cities[ci] || { city: ci, orders: 0, amount: 0, buyers: new Set() }; Ci.orders++; Ci.amount += +o.amount; if (o.customer_id) Ci.buyers.add(o.customer_id);
@@ -577,7 +580,7 @@ async function report(s) {
     reps: Object.values(reps).map(fix).sort((a, b) => b.amount - a.amount),
     groups: Object.values(groups).map(fix).sort((a, b) => b.amount - a.amount),
     pkgs: Object.values(pk).map(fix), channels: Object.values(ch).map(fix),
-    pay: Object.values(pm).map(fix).sort((a, b) => b.amount - a.amount), payReps: Object.values(pmRep).map(fix).sort((a, b) => b.amount - a.amount),
+    pay: Object.values(pm).map(fix).sort((a, b) => b.amount - a.amount), inst: fix(inst), payReps: Object.values(pmRep).map(fix).sort((a, b) => b.amount - a.amount),
     days: Object.values(day).map(fix).sort((a, b) => a.day < b.day ? -1 : 1),
     cities: Object.values(cities).map(x => fix({ ...x, buyers: x.buyers.size })).sort((a, b) => b.amount - a.amount)
   };
