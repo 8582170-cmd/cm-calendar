@@ -996,7 +996,7 @@ module.exports = async (req, res) => {
     if (q.hangup === 'yes' && ['rep', 'orders', 'join', 'repme'].includes(q.mode)) return out('');
     if (q.hangup === 'yes') {
       /* ניתוק אחרי תשלום, לפני שנמסרו הפרטים: עדיין מפיקים קבלה בנדרים (עם מה שיש) */
-      if (((s.cfg || {}).pay || {}).apiKey) { const oH = (await db('auction_order?id=eq.' + orderId + '&select=id,status,channel,callback&limit=1').catch(() => []))[0]; if (oH && oH.status === 'paid' && oH.channel === 'phone' && !(oH.callback || {}).ned) await A().nedPhone(s, oH.id).catch(e => console.error('ned hangup', e.message)); }
+      if (((s.cfg || {}).pay || {}).apiKey) { const oH = (await db('auction_order?id=eq.' + orderId + '&select=id,status,channel,callback&limit=1').catch(() => []))[0]; if (oH && oH.status === 'paid' && oH.channel === 'phone' && !(oH.callback || {}).ned) await A().nedPhone(s, oH.id).catch(e => console.error('ned hangup', e.message));  if (oH && oH.status === 'paid' && oH.channel === 'phone') await A().nedPull(s).catch(e => console.error('ned pull', e.message)); }
       const ans0 = []; for (let i = 1; i <= 1500 && q['X' + i] != null; i++) ans0.push(q['X' + i]);
       if (cartOn && ph && ans0.length) { const o0 = (await db('auction_order?id=eq.' + orderId + '&select=id&limit=1').catch(() => []))[0];
         if (!o0) { const st0 = replay(s, await reps(s), ans0, saved, q.mode, [], '', q.pk); await saveCart(s, ph, call, row, st0).catch(e => console.error('cart save', e.message)); } }

@@ -226,6 +226,30 @@ async function nedHook(p, ip, slug) {
   await db('auction_ned_hook', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ tid, sale_id: s.id, data, at: new Date().toISOString() }) }).catch(e => console.error('ned hook save', e.message));
   return nedHookApply(s, null, tid);
 }
+/* משיכת שמות מנדרים (GetHistoryJson) לתשלומים בטלפון שעוד אין להם שם באתר - במקום Webhook (כשבמוסד כבר מוגדרת כתובת אחרת).
+   המגבלה של נדרים: 20 פניות בשעה למוסד, לכן לכל היותר פעם ב-4 דקות (בלחיצה בניהול: פעם בדקה). פניה אחת מביאה את כל העסקאות מהממתינה הוותיקה ואילך */
+async function nedPull(s, force) {
+  const P = (s.cfg || {}).pay || {}; if (!P.apiKey || !/^\d{3,10}$/.test(String(P.mosad || ''))) return { skip: 'config' };
+  const L = ((await db('auction_order?sale_id=eq.' + s.id + '&channel=eq.phone&status=eq.paid&or=(name.is.null,name.eq.)&answers->>nedChecked=is.null&select=id,amount,callback,answers,name,phone&order=paid_at.asc&limit=300').catch(() => [])) || []).map(o => ({ o, tid: nedTid(o) })).filter(x => x.tid);
+  if (!L.length) return { none: true };
+  const KEY = 'pull:' + s.id, last = (await db('auction_ned_hook?tid=eq.' + encodeURIComponent(KEY) + '&select=at&limit=1').catch(() => []))[0];
+  if (last && Date.now() - Date.parse(last.at) < (force ? 60e3 : 4 * 60e3)) return { skip: 'throttle', wait: Math.ceil(((force ? 60e3 : 4 * 60e3) - (Date.now() - Date.parse(last.at))) / 1000) };
+  await db('auction_ned_hook', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ tid: KEY, sale_id: s.id, data: {}, at: new Date().toISOString() }) }).catch(() => {});
+  const lo = Math.min(...L.map(x => +x.tid)) - 1;
+  const q = new URLSearchParams({ Action: 'GetHistoryJson', MosadId: String(P.mosad), ApiPassword: P.apiKey, LastId: String(lo), MaxId: '2000' });
+  let arr; try { const r = await fetch('https://matara.pro/nedarimplus/Reports/Manage3.aspx', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: q.toString(), signal: AbortSignal.timeout(25000) }), x = await r.text(), j = JSON.parse(x);
+    arr = Array.isArray(j) ? j : Array.isArray(j.Data) ? j.Data : Array.isArray(j.data) ? j.data : null; if (!arr) return { error: String(j.Message || j.Result || x).slice(0, 200) }; } catch (e) { return { error: e.message }; }
+  const by = {}; let hi = 0; arr.forEach(r => { const id = String(r.TransactionId || ''); if (id) { by[id] = r; hi = Math.max(hi, +id); } });
+  let found = 0, empty = 0;
+  for (const { o, tid } of L) {
+    const r = by[tid]; if (!r) continue;
+    const nm = String(r.ClientName || '').trim();
+    if (nm) { await db('auction_ned_hook', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ tid, sale_id: s.id, data: { ClientName: nm.slice(0, 120), Adresse: String(r.Adresse || '').slice(0, 200), Amount: String(r.Amount || ''), Groupe: String(r.Groupe || '').slice(0, 200), src: 'pull' }, at: new Date().toISOString() }) }).catch(() => {});
+      const a2 = await nedHookApply(s, o.id, tid).catch(() => null); if (a2 && a2.ok) found++; }
+    else { empty++; await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ answers: { ...(o.answers || {}), nedChecked: 1 } }) }).catch(() => {}); }
+  }
+  return { ok: true, pending: L.length, found, empty, got: arr.length };
+}
 async function nedHookApply(s, oid, tid) {
   let o = null;
   if (oid) o = (await db('auction_order?id=eq.' + oid + '&select=id,sale_id,amount,status,name,phone,answers,callback&limit=1'))[0];
@@ -916,6 +940,7 @@ module.exports = async (req, res) => {
       return json(res, 200, { mime: 'audio/wav', b64: buf.toString('base64') });
     }
     if (a === 'orders') {
+      if (((s.cfg || {}).pay || {}).apiKey) await nedPull(s).catch(e => console.error('ned pull', e.message)); /* שמות מנדרים לתשלומים בטלפון (לכל היותר פעם ב-4 דקות) */
       const st = ['paid', 'pending', 'failed', 'refunded', 'underpaid'].includes(b.status) ? '&status=eq.' + b.status : '';
       const O = await db('auction_order?sale_id=eq.' + s.id + st + '&select=*&order=created_at.desc&limit=' + Math.min(2000, Math.max(1, +b.limit || 500)));
       return json(res, 200, { orders: (O || []).map(o => { const x = { ...o }, cb = o.callback || {}; x.callback = { later: !!cb.later, method: cb.method || '', note: cb.note || '' }; delete x.ua; return x; }) });
@@ -1059,6 +1084,7 @@ module.exports = async (req, res) => {
     }
     /* קבלות ועדכון קטגוריה לתשלומים בטלפון שכבר עברו: one = הזמנה אחת לבדיקה. אחרת עד 5 בכל קריאה (from) */
     /* חיבור עדכוני העסקאות של מוסד הארגון בנדרים לאתר (SetWebhook). כתובת קיימת אחרת לא נדרסת בלי אישור (force) */
+    if (a === 'nedPull') return json(res, 200, await nedPull(s, true));
     if (a === 'nedHookSet') {
       const P = (s.cfg || {}).pay || {}; if (!P.apiKey || !P.mosad) return json(res, 400, { error: 'key', message: 'חסר מפתח API או מספר מוסד בהגדרות הסליקה' });
       const url = (env('SITE_URL') || 'https://www.myluach.org').replace(/\/$/, '') + '/api/nedarim-callback?au=' + s.slug;
@@ -1176,4 +1202,4 @@ async function ymUpload(token, path, buf) {
   const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {}
   if (!j || (j.responseStatus && j.responseStatus !== 'OK')) throw new Error((j && (j.message || j.responseStatus)) || r.status + ' ' + t.slice(0, 80));
 }
-module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.nedHook = nedHook; module.exports.nedHookApply = nedHookApply; module.exports.noteLive = PG.noteLive; module.exports.markPaid = markPaid; module.exports.phoneN = phoneN;; module.exports.drop = drop; module.exports.nedPaid = nedPaid; module.exports.notify = notify; module.exports.load = load; module.exports.tbOf = tbOf; module.exports.makeOrder = makeOrder; module.exports.cfgOf = cfgOf; module.exports.isOpen = isOpen; module.exports.repBy = repBy; module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.markPaid = markPaid; module.exports.pkgLive = pkgLive;
+module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.nedHook = nedHook; module.exports.nedHookApply = nedHookApply; module.exports.nedPull = nedPull; module.exports.noteLive = PG.noteLive; module.exports.markPaid = markPaid; module.exports.phoneN = phoneN;; module.exports.drop = drop; module.exports.nedPaid = nedPaid; module.exports.notify = notify; module.exports.load = load; module.exports.tbOf = tbOf; module.exports.makeOrder = makeOrder; module.exports.cfgOf = cfgOf; module.exports.isOpen = isOpen; module.exports.repBy = repBy; module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.markPaid = markPaid; module.exports.pkgLive = pkgLive;
