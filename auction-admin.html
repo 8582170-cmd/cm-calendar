@@ -874,7 +874,7 @@ function orders(st){box.innerHTML='<h1>הזמנות</h1><p>טוען…</p>';Prom
   var tkOf=function(o){var m=TK[o.id.slice(2,10)];return m?Object.keys(m).map(function(k){return k+': '+rng(m[k])}).join(' | '):''};
 
   var rn={};REPS.forEach(function(r){rn[r.id]=r.name||r.code});var pn={};S.products.forEach(function(p){pn[p.id]=p});var kn={};S.pkgs.forEach(function(k){kn[k.id]=k.name});
-  var FX=((S.eff||{}).fields||{}).extra||[],ans=function(o){var a=o.answers||{};return FX.filter(function(x){return a[x.id]!=null&&a[x.id]!==''}).map(function(x){return x.label+': '+(a[x.id]===true?'כן':a[x.id])}).concat(a.bonus?['בונוס: '+a.bonus]:[],a.phone2?['טלפון לזכייה: '+a.phone2]:[]).join(' | ')};
+  var FX=((S.eff||{}).fields||{}).extra||[],ans=function(o){var a=o.answers||{};return FX.filter(function(x){return a[x.id]!=null&&a[x.id]!==''}).map(function(x){return x.label+': '+(a[x.id]===true?'כן':a[x.id])}).concat(a.bonus?['בונוס: '+a.bonus]:[],a.phone2?['טלפון לזכייה: '+a.phone2]:[],a.nedName?['בעל הכרטיס (נדרים): '+a.nedName]:[]).join(' | ')};
   var RL={rec_name:'שם',rec_city:'עיר',rec_addr:'כתובת'};FX.forEach(function(x){RL['rec_'+x.id]=x.label});
   var recBtns=function(o){var a=o.answers||{};return Object.keys(a).filter(function(k){return /^rec_/.test(k)}).map(function(k){return '<br><button class="btn" data-rec="'+o.id+'|'+k+'" aria-label="האזנה להקלטה">&#9654; '+esc(RL[k]||'הקלטה')+'</button>'}).join('')};
   var desc=function(o){var cb=o.callback||{};return (cb.later?'תשלום מאוחר · ':'')+(cb.method?cb.method+' · ':'')+(o.pkg_id?'חבילה: '+(kn[o.pkg_id]||'')+' · ':'')+(o.lines||[]).map(function(l){return l.n+'×'+((pn[l.p]||{}).num||'')}).join(', ')};

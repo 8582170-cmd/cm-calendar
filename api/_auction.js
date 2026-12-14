@@ -139,12 +139,16 @@ async function pickRep(s, link, typed) {
 const nedTid = (o) => { const a = String((((o || {}).callback || {}).phonecc || {}).all || '').split('#'); return a[0] === 'OK' && /^\d{5,12}$/.test(a[2] || '') && Math.abs((+a[10] || 0) - (+o.amount || 0)) < 0.01 ? a[2] : ''; };
 async function nedPhone(s, oid, force) {
   const P = (s.cfg || {}).pay || {}; if (!P.apiKey || !/^\d{3,10}$/.test(String(P.mosad || '')) || ((s.cfg || {}).ivr || {}).cc && (s.cfg.ivr.cc.type || 'nedarim_plus') !== 'nedarim_plus') return { skip: 'config' };
-  const o = (await db('auction_order?id=eq.' + oid + '&select=id,amount,status,name,phone,email,answers,callback&limit=1'))[0]; if (!o || o.status !== 'paid') return { skip: 'order' };
+  const o = (await db('auction_order?id=eq.' + oid + '&select=id,no,amount,status,name,phone,email,answers,callback&limit=1'))[0]; if (!o || o.status !== 'paid') return { skip: 'order' };
   const tid = nedTid(o); if (!tid) return { skip: 'tid' };
   const N = (o.callback || {}).ned || {}; if (N.rcp === 'OK' && !force) return { skip: 'done' };
   const call = async (url, p) => { const q = new URLSearchParams({ MosadId: String(P.mosad), ApiPassword: P.apiKey, ...p }); const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: q.toString(), signal: AbortSignal.timeout(20000) }); const x = (await r.text()).trim(); try { const j = JSON.parse(x); return j.Result === 'OK' ? 'OK' : String(j.Message || j.Result || x).slice(0, 200); } catch (e) { return x.slice(0, 200); } };
   const an = o.answers || {}, adr = [an.addr, an.city].filter(Boolean).join(', '), up = { Action: 'UpdateRagil', TransactionId: tid, RagilId: tid };
-  if (P.groupe) up.Groupe = String(P.groupe).slice(0, 500); if (o.name) up.ClientName = String(o.name).slice(0, 100); if (adr) up.Adresse = adr.slice(0, 100); if (o.phone) up.Phone = String(o.phone).slice(0, 50); if (o.email) up.Mail = String(o.email).slice(0, 50);
+  if (P.groupe) up.Groupe = String(P.groupe).slice(0, 500);
+  /* שם: כשימות שואלים את שם בעל הכרטיס (nameStt) - לא נוגעים בו בנדרים; שם הרוכש נכנס להערת העסקה */
+  const nameStt = !!((((s.cfg || {}).ivr || {}).cc || {}).nameStt);
+  if (o.name && !nameStt) up.ClientName = String(o.name).slice(0, 100);
+  up.Avour = ('רכישה ' + (o.no || '') + (o.name ? ' · רוכש: ' + o.name : '')).replace(/[<>]/g, '').slice(0, 480); if (adr) up.Adresse = adr.slice(0, 100); if (o.phone) up.Phone = String(o.phone).slice(0, 50); if (o.email) up.Mail = String(o.email).slice(0, 50);
   const res = { tid, at: new Date().toISOString() };
   try { res.upd = await call('https://matara.pro/nedarimplus/Reports/Manage3.aspx', up); } catch (e) { res.upd = 'ERR ' + e.message; }
   if (P.rcpType && N.rcp !== 'OK') { try { res.rcp = await call('https://matara.pro/nedarimplus/Reports/Tamal3.aspx', { Action: 'TamalCreate', TransactionId: tid, TamalType: P.rcpType }); } catch (e) { res.rcp = 'ERR ' + e.message; } } else if (N.rcp === 'OK') res.rcp = 'OK';
@@ -230,7 +234,7 @@ async function nedHook(p, ip, slug) {
    המגבלה של נדרים: 20 פניות בשעה למוסד, לכן לכל היותר פעם ב-4 דקות (בלחיצה בניהול: פעם בדקה). פניה אחת מביאה את כל העסקאות מהממתינה הוותיקה ואילך */
 async function nedPull(s, force) {
   const P = (s.cfg || {}).pay || {}; if (!P.apiKey || !/^\d{3,10}$/.test(String(P.mosad || ''))) return { skip: 'config' };
-  const L = ((await db('auction_order?sale_id=eq.' + s.id + '&channel=eq.phone&status=eq.paid&or=(name.is.null,name.eq.)&answers->>nedChecked=is.null&select=id,amount,callback,answers,name,phone&order=paid_at.asc&limit=300').catch(() => [])) || []).map(o => ({ o, tid: nedTid(o) })).filter(x => x.tid);
+  const L = ((await db('auction_order?sale_id=eq.' + s.id + '&channel=eq.phone&status=eq.paid&answers->>nedName=is.null&answers->>nedChecked=is.null&select=id,amount,callback,answers,name,phone&order=paid_at.asc&limit=300').catch(() => [])) || []).map(o => ({ o, tid: nedTid(o) })).filter(x => x.tid);
   if (!L.length) return { none: true };
   const KEY = 'pull:' + s.id, last = (await db('auction_ned_hook?tid=eq.' + encodeURIComponent(KEY) + '&select=at&limit=1').catch(() => []))[0];
   if (last && Date.now() - Date.parse(last.at) < (force ? 60e3 : 4 * 60e3)) return { skip: 'throttle', wait: Math.ceil(((force ? 60e3 : 4 * 60e3) - (Date.now() - Date.parse(last.at))) / 1000) };
