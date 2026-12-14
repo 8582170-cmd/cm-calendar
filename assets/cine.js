@@ -176,6 +176,8 @@
     ST.topUp = function () {
       var y = window.scrollY, iel = ST.introEl, ih = iel ? iel.offsetHeight : 0;
       if (!iel) return;
+      /* מצב באנר: הסרגל תמיד מלא, והבאנר מתחיל מתחתיו (לא מוסתר מאחוריו) */
+      if (iel.classList.contains('cn-bnr')) { t.classList.add('solid'); t.classList.remove('hide'); var th = t.offsetHeight; if (th && iel.style.paddingTop !== th + 'px') iel.style.paddingTop = th + 'px'; return; }
       t.classList.toggle('solid', y > ih - 90); t.classList.toggle('hide', y > 200 && y < ih - 120);
     };
     ST.topUp(); bind();
