@@ -36,6 +36,17 @@
     var KX = clamp(num(k.kx, 46), 5, 95) / 100, KY = clamp(num(k.ky, 67.9), 5, 95) / 100;
     var logo = ok(k.logo) || ok(o.logo), seal = ok(k.seal);
     var b1 = k.b1 == null || k.b1 === '' ? 'המכירה\nהסינית\nהגדולה' : k.b1, b2 = k.b2 || '';
+    /* באנר במקום הפתיחה המונפשת (k.bv: סרטון או GIF): מוצג בראש הדף, ולחיצה עליו או על הכפתור יורדת למכירה */
+    if (ok(k.bv)) {
+      var bv = ok(k.bv), gif = /\.gif(\?|$)/i.test(bv), pst = ok(k.bvp);
+      el.className = 'cn-bnr'; el.setAttribute('aria-label', o.title || 'כניסה');
+      el.innerHTML = '<div class="cn-bnr-m">' + (gif ? '<img src="' + esc(bv) + '" alt="' + esc(k.alt || '') + '">' : '<video autoplay muted loop playsinline preload="auto"' + (pst ? ' poster="' + esc(pst) + '"' : '') + ' aria-label="' + esc(k.alt || '') + '"><source src="' + esc(bv) + '" type="video/' + (/\.webm(\?|$)/i.test(bv) ? 'webm' : 'mp4') + '"></video>') + '</div>'
+        + '<div class="cn-bnr-b">' + (logo ? '<img class="cn-bnr-l" alt="' + esc(o.title || '') + '" src="' + esc(logo) + '">' : '<p class="h">' + br(b1) + '</p>') + (b2 ? '<p class="s">' + br(b2) + '</p>' : '') + '<button type="button" class="cn-bnr-go">' + esc(k.rt || 'כניסה למכירה') + '</button></div>';
+      var go = function () { var y = el.getBoundingClientRect().top + window.scrollY + el.offsetHeight; try { window.scrollTo({ top: y, behavior: 'smooth' }) } catch (e) { window.scrollTo(0, y) } };
+      el.querySelector('.cn-bnr-go').onclick = go; el.querySelector('.cn-bnr-m').onclick = go;
+      var vd = el.querySelector('video'); if (vd) { vd.muted = true; var pl = vd.play(); if (pl && pl.catch) pl.catch(function () {}); }
+      ST.introEl = el; bind(); frameAll(); return;
+    }
     el.className = 'cn-intro'; el.setAttribute('aria-label', o.title || 'כניסה');
     el.innerHTML = '<div class="cn-stage">'
       + '<div class="cn-cam"><img class="cn-cam-img" alt="' + esc(k.alt || '') + '" src="' + esc(cam) + '">'
