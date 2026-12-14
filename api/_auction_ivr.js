@@ -1204,6 +1204,7 @@ module.exports = async (req, res) => {
             return bye(M(s, 'ph_4855de')); }
           if (okL.includes(code.toLowerCase())) {
             const r = await A().markPaid(o.id, { txn: 'YM-' + (code + '-' + call).slice(0, 60), callback: rec }), no = (r && r.order && r.order.no) || o.no;
+            await A().nedHookApply(s, o.id).catch(e => console.error('ned hook apply', e.message)); /* השם שימות קלטו, אם עדכון נדרים כבר הגיע */
             const P1 = [M(s, 'paidOk')].concat(noSay(no), said({ serials: await serials() }));
             return c.repAfterPhone && !o.rep_id ? askRQ(P1) : fin(P1);
           }

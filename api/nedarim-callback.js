@@ -12,6 +12,8 @@ module.exports = async (req, res) => {
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
   console.log('nedarim callback', ip, JSON.stringify(p).slice(0, 1500));
   try {
+    /* עדכוני עסקאות של מוסד של ארגון במכירה סינית (?au=<slug>): חתימת האתר לא חלה עליהם, לכן מאמתים לפי כתובות ה-IP של נדרים */
+    if ((req.query || {}).au) { const NIP = ['18.196.146.117', '18.194.219.73'].concat(env('NEDARIM_CALLBACK_IPS').split(',').map(s => s.trim()).filter(Boolean)); if (!NIP.includes(ip)) return json(res, 403, { error: 'ip' }); return json(res, 200, await require('./_auction').nedHook(p, ip, String(req.query.au))); }
     const sig = require('./_nedarim').verify(req);
     if (sig === false) return json(res, 403, { error: 'signature' });
     if (sig === null) { const allowed = env('NEDARIM_CALLBACK_IPS').split(',').map(s => s.trim()).filter(Boolean); if (allowed.length && !allowed.includes(ip)) return json(res, 403, { error: 'ip' }); }

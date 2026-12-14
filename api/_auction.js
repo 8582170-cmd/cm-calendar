@@ -215,6 +215,31 @@ async function markPaid(id, extra) {
   return { ok: true, order: o };
 }
 /* עדכון מנדרים פלוס (מנותב מ-nedarim-callback.js כש-Param1 מתחיל ב-au) */
+/* Webhook "עדכוני עסקאות" של מוסד הארגון (נדרים): כתובת ?au=<slug>. לתשלום בטלפון (סליקת ימות) - לוקחים מנדרים את השם שימות קלטו.
+   נשמר ב-auction_ned_hook לפי מזהה העסקה, כי העדכון יכול להגיע לפני שימות מחזירים את המתקשר אלינו */
+async function nedHook(p, ip, slug) {
+  const s = (await db('auction_sale?slug=eq.' + enc(String(slug || '').toLowerCase()) + '&select=id,slug,cfg&limit=1'))[0]; if (!s) return { skipped: 'sale' };
+  const P = (s.cfg || {}).pay || {}; if (!P.mosad || String(p.MosadNumber || '') !== String(P.mosad)) return { skipped: 'mosad' };
+  if (/^au[0-9a-f]{22}$/.test(String(p.Param1 || ''))) return nedPaid(p, ip); /* תשלום מהאתר: כמו CallBack רגיל */
+  const tid = String(p.TransactionId || ''); if (!/^\d{5,12}$/.test(tid)) return { skipped: 'tid' };
+  const data = { ClientName: String(p.ClientName || '').slice(0, 120), Adresse: String(p.Adresse || '').slice(0, 200), Phone: String(p.Phone || '').slice(0, 30), Mail: String(p.Mail || '').slice(0, 80), Amount: String(p.Amount || ''), Groupe: String(p.Groupe || '').slice(0, 200), Comments: String(p.Comments || '').slice(0, 120), _ip: ip || '' };
+  await db('auction_ned_hook', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ tid, sale_id: s.id, data, at: new Date().toISOString() }) }).catch(e => console.error('ned hook save', e.message));
+  return nedHookApply(s, null, tid);
+}
+async function nedHookApply(s, oid, tid) {
+  let o = null;
+  if (oid) o = (await db('auction_order?id=eq.' + oid + '&select=id,sale_id,amount,status,name,phone,answers,callback&limit=1'))[0];
+  else o = (await db('auction_order?sale_id=eq.' + s.id + '&channel=eq.phone&callback->phonecc->>all=like.' + encodeURIComponent('*#' + tid + '#*') + '&select=id,sale_id,amount,status,name,phone,answers,callback&limit=1'))[0];
+  if (!o) return { pending: true };
+  const t2 = nedTid(o); if (!t2 || (tid && t2 !== tid)) return { skipped: 'tid' };
+  const h = (await db('auction_ned_hook?tid=eq.' + t2 + '&select=data&limit=1'))[0]; if (!h) return { pending: true };
+  const D = h.data || {}; if (D.Amount && Math.abs(+D.Amount - +o.amount) > 0.01) return { skipped: 'amount' };
+  const nm = String(D.ClientName || '').trim(), an = { ...(o.answers || {}) };
+  if (nm) an.nedName = nm;
+  await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ...(nm && !o.name ? { name: nm } : {}), answers: an }) });
+  if (nm && !o.name && o.phone) await customer(s, { phone: o.phone, name: nm }).catch(() => {});
+  return { ok: true, name: !!nm };
+}
 async function nedPaid(p, ip) {
   if (ip) p = { ...p, _ip: ip };
   const id = String(p.Param1 || p.param1 || ''); if (!/^au[0-9a-f]{22}$/.test(id)) return { skipped: 'id' };
@@ -395,7 +420,7 @@ function cleanCfg(old, b) {
     if (X.on != null) cc.on = !!X.on; ['type', 'register', 'user', 'terminal', 'okCodes'].forEach(k => { if (X[k] != null) cc[k] = String(X[k]).replace(/[,&=\s]/g, k === 'okCodes' ? '' : '').replace(/[^\w.:;|-]/g, k === 'okCodes' ? ',' : '').slice(0, 60); });
     if (X.okCodes != null) cc.okCodes = String(X.okCodes).split(/[,\s]+/).map(x => x.replace(/[^\w-]/g, '')).filter(Boolean).slice(0, 10).join(',');
     if (X.password) cc.password = String(X.password).trim().replace(/[,&=]/g, '').slice(0, 120); if (X.clearPassword) delete cc.password;
-    if (X.maxPay != null) cc.maxPay = Math.max(1, Math.min(36, Math.floor(+X.maxPay) || 12)); if (X.minPay != null) cc.minPay = Math.max(1, Math.min(cc.maxPay || 12, Math.floor(+X.minPay) || 1)); if (X.skipOk != null) cc.skipOk = !!X.skipOk;
+    if (X.maxPay != null) cc.maxPay = Math.max(1, Math.min(36, Math.floor(+X.maxPay) || 12)); if (X.minPay != null) cc.minPay = Math.max(1, Math.min(cc.maxPay || 12, Math.floor(+X.minPay) || 1)); if (X.skipOk != null) cc.skipOk = !!X.skipOk; if (X.sendCat != null) cc.sendCat = !!X.sendCat; if (X.nameStt != null) cc.nameStt = !!X.nameStt;
     c.ivr = { ...v0, cc }; delete b.ivr.cc; }
   if (b.ivr && typeof b.ivr === 'object') { const v = { ...(c.ivr || {}) }; if (!v.key) v.key = crypto.randomBytes(8).toString('hex');
     if (b.ivr.path != null) v.path = String(b.ivr.path).replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40); if (b.ivr.recDir != null) v.recDir = String(b.ivr.recDir).replace(/[^A-Za-z0-9/]/g, '').replace(/\/{2,}/g, '/').replace(/^\/+|\/+$/g, '').slice(0, 60); if (b.ivr.payPath != null) v.payPath = String(b.ivr.payPath).replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40);
@@ -1012,14 +1037,20 @@ module.exports = async (req, res) => {
       if (!L.length) return json(res, 400, { error: 'ivr', message: 'חסר טוקן של ימות בהגדרות הטלפון' }); if (!T.length) return json(res, 400, { error: 'none', message: 'עוד לא זוהו שלוחות. הן מזוהות אוטומטית בכל שיחה, ואפשר גם לכתוב אותן ידנית' });
       const from = Math.max(0, +b.from || 0), part = T.slice(from, from + 4), rep = [], bufs = {}, cc = iv.cc || {};
       for (const [c0, r] of Object.entries(SY.recs || {})) { try { const f = await fetch(r.url, { signal: AbortSignal.timeout(20000) }); if (!f.ok) throw new Error('fetch ' + f.status); bufs[c0] = await f.arrayBuffer(); } catch (e) { rep.push(c0 + ': ' + String(e.message).slice(0, 60)); } }
-      const YM = 'https://www.call2all.co.il/ym/api/', SK = ['credit_card_skip_play_ok_number=yes', 'credit_card_menu_another_confirmation_number_hearing=no'];
+      const YM = 'https://www.call2all.co.il/ym/api/', SK = 0;
       for (const [e, l] of part) { const nm = (l.n ? 'קו ' + (l.n + 1) : 'הקו הראשי') + ' ' + e;
         try { const r = await fetch(YM + 'GetTextFile?' + new URLSearchParams({ token: l.token, what: 'ivr2:/' + e + '/ext.ini' }), { signal: AbortSignal.timeout(15000) }), j = await r.json().catch(() => null), ini = String((j && j.contents) || '');
           if (!/_auctionivr/.test(ini) || ini.indexOf('s=' + s.slug) < 0) { rep.push(nm + ': לא שלוחה של המכירה בקו הזה, דילגנו'); continue; }
           for (const [c0, buf] of Object.entries(bufs)) await ymUpload(l.token, 'ivr2:/' + e + '/' + c0 + '.wav', buf);
           for (const c0 of (SY.gone || [])) await fetch(YM + 'FileAction?' + new URLSearchParams({ token: l.token, action: 'delete', what: 'ivr2:/' + e + '/' + c0 + '.wav' }), { signal: AbortSignal.timeout(15000) }).catch(() => {});
-          const lines = ini.split(/\r?\n/), has = SK.every(x => lines.includes(x)); let nl = null;
-          if (cc.skipOk && !has) nl = lines.filter(x => !SK.some(y => x.split('=')[0] === y.split('=')[0])).concat(SK); else if (!cc.skipOk && lines.some(x => SK.includes(x))) nl = lines.filter(x => !SK.includes(x));
+          /* שורות שהמערכת מנהלת ב-ext.ini: דילוג על מספר האישור, קטגוריה בנדרים, שם בעל הכרטיס (זיהוי דיבור של ימות). שורה שהוגדרה ידנית עם ערך אחר מוחלפת */
+          const lines = ini.split(/\r?\n/), WANT = {}, PG = String(((s.cfg || {}).pay || {}).groupe || '').replace(/[\r\n]/g, ' ').trim();
+          if (cc.skipOk) { WANT.credit_card_skip_play_ok_number = 'yes'; WANT.credit_card_menu_another_confirmation_number_hearing = 'no'; }
+          if (cc.sendCat && PG) WANT.credit_card_category_nedarim_plus = PG;
+          if (cc.nameStt) WANT.credit_card_name_stt = 'yes';
+          const MK = ['credit_card_skip_play_ok_number', 'credit_card_menu_another_confirmation_number_hearing', 'credit_card_category_nedarim_plus', 'credit_card_name_stt'], keyOf = x => x.split('=')[0].trim();
+          const ok0 = Object.keys(WANT).every(k => lines.includes(k + '=' + WANT[k])) && !lines.some(x => MK.includes(keyOf(x)) && !(keyOf(x) in WANT));
+          let nl = null; if (!ok0) nl = lines.filter(x => !MK.includes(keyOf(x))).concat(Object.keys(WANT).map(k => k + '=' + WANT[k]));
           if (nl) { const w = await fetch(YM + 'UploadTextFile', { method: 'POST', body: new URLSearchParams({ token: l.token, what: 'ivr2:/' + e + '/ext.ini', contents: nl.filter((x, i) => x.trim() || i < nl.length - 1).join('\n') }), signal: AbortSignal.timeout(15000) }), wj = await w.json().catch(() => null); if (!wj || wj.responseStatus !== 'OK') throw new Error('עדכון ext.ini: ' + String((wj && (wj.message || wj.responseStatus)) || w.status).slice(0, 60)); }
           rep.push(nm + ': עודכן'); } catch (er) { rep.push(nm + ': ' + String(er.message).slice(0, 80)); } }
       const next = from + part.length < T.length ? from + part.length : 0;
@@ -1027,6 +1058,14 @@ module.exports = async (req, res) => {
       return json(res, 200, { ok: true, total: T.length, next, rep });
     }
     /* קבלות ועדכון קטגוריה לתשלומים בטלפון שכבר עברו: one = הזמנה אחת לבדיקה. אחרת עד 5 בכל קריאה (from) */
+    /* חיבור עדכוני העסקאות של מוסד הארגון בנדרים לאתר (SetWebhook). כתובת קיימת אחרת לא נדרסת בלי אישור (force) */
+    if (a === 'nedHookSet') {
+      const P = (s.cfg || {}).pay || {}; if (!P.apiKey || !P.mosad) return json(res, 400, { error: 'key', message: 'חסר מפתח API או מספר מוסד בהגדרות הסליקה' });
+      const url = (env('SITE_URL') || 'https://www.myluach.org').replace(/\/$/, '') + '/api/nedarim-callback?au=' + s.slug;
+      const q = new URLSearchParams({ Action: 'SetWebhook', MosadId: String(P.mosad), ApiPassword: P.apiKey, Type: 'Transaction', Url: url }); if (b.force) q.set('Force', '1');
+      try { const r = await fetch('https://matara.pro/nedarimplus/Reports/Manage3.aspx', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: q.toString(), signal: AbortSignal.timeout(20000) }), j = JSON.parse(await r.text());
+        return json(res, 200, { ok: j.Result === 'OK', url, existing: j.Existing || '', message: j.Message || '', changed: j.Changed }); } catch (e) { return json(res, 502, { error: 'ned', message: 'אין תשובה מנדרים: ' + e.message }); }
+    }
     if (a === 'nedFix') {
       const P = (s.cfg || {}).pay || {}; if (!P.apiKey) return json(res, 400, { error: 'key', message: 'חסר מפתח API של נדרים (npk_) בהגדרות הסליקה' });
       const L = ((await db('auction_order?sale_id=eq.' + s.id + '&status=eq.paid&channel=eq.phone&select=id,no,amount,callback&order=paid_at.asc&limit=1000')) || []).filter(o => nedTid(o) && (b.one ? o.id === b.one : ((o.callback || {}).ned || {}).rcp !== 'OK'));
@@ -1137,4 +1176,4 @@ async function ymUpload(token, path, buf) {
   const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {}
   if (!j || (j.responseStatus && j.responseStatus !== 'OK')) throw new Error((j && (j.message || j.responseStatus)) || r.status + ' ' + t.slice(0, 80));
 }
-module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.noteLive = PG.noteLive; module.exports.markPaid = markPaid; module.exports.phoneN = phoneN;; module.exports.drop = drop; module.exports.nedPaid = nedPaid; module.exports.notify = notify; module.exports.load = load; module.exports.tbOf = tbOf; module.exports.makeOrder = makeOrder; module.exports.cfgOf = cfgOf; module.exports.isOpen = isOpen; module.exports.repBy = repBy; module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.markPaid = markPaid; module.exports.pkgLive = pkgLive;
+module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.nedHook = nedHook; module.exports.nedHookApply = nedHookApply; module.exports.noteLive = PG.noteLive; module.exports.markPaid = markPaid; module.exports.phoneN = phoneN;; module.exports.drop = drop; module.exports.nedPaid = nedPaid; module.exports.notify = notify; module.exports.load = load; module.exports.tbOf = tbOf; module.exports.makeOrder = makeOrder; module.exports.cfgOf = cfgOf; module.exports.isOpen = isOpen; module.exports.repBy = repBy; module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.markPaid = markPaid; module.exports.pkgLive = pkgLive;
