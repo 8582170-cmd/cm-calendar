@@ -1073,7 +1073,9 @@ module.exports = async (req, res) => {
           if (cc.skipOk) { WANT.credit_card_skip_play_ok_number = 'yes'; WANT.credit_card_menu_another_confirmation_number_hearing = 'no'; }
           if (cc.sendCat && PG) WANT.credit_card_category_nedarim_plus = PG;
           if (cc.nameStt) WANT.credit_card_name_stt = 'yes';
-          const MK = ['credit_card_skip_play_ok_number', 'credit_card_menu_another_confirmation_number_hearing', 'credit_card_category_nedarim_plus', 'credit_card_name_stt'], keyOf = x => x.split('=')[0].trim();
+          /* זיהוי דיבור בפרטי הרוכש: ימות משמיעים לבד את מה שזוהה, ואז אנחנו שוב (השמעה ואישור). api_say_tts=no מבטל את ההשמעה של ימות */
+          if ((iv.after || []).some(x => x && ['stt', 'cstt'].includes(x.m))) WANT.api_say_tts = 'no';
+          const MK = ['credit_card_skip_play_ok_number', 'credit_card_menu_another_confirmation_number_hearing', 'credit_card_category_nedarim_plus', 'credit_card_name_stt', 'api_say_tts'], keyOf = x => x.split('=')[0].trim();
           const ok0 = Object.keys(WANT).every(k => lines.includes(k + '=' + WANT[k])) && !lines.some(x => MK.includes(keyOf(x)) && !(keyOf(x) in WANT));
           let nl = null; if (!ok0) nl = lines.filter(x => !MK.includes(keyOf(x))).concat(Object.keys(WANT).map(k => k + '=' + WANT[k]));
           if (nl) { const w = await fetch(YM + 'UploadTextFile', { method: 'POST', body: new URLSearchParams({ token: l.token, what: 'ivr2:/' + e + '/ext.ini', contents: nl.filter((x, i) => x.trim() || i < nl.length - 1).join('\n') }), signal: AbortSignal.timeout(15000) }), wj = await w.json().catch(() => null); if (!wj || wj.responseStatus !== 'OK') throw new Error('עדכון ext.ini: ' + String((wj && (wj.message || wj.responseStatus)) || w.status).slice(0, 60)); }
