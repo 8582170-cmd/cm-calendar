@@ -988,9 +988,9 @@ module.exports = async (req, res) => {
     }
     if (a === 'report') return json(res, 200, await report(s));
     if (a === 'tickets') {
-      const T = await all('auction_ticket?sale_id=eq.' + s.id + '&void=is.false&select=serial,product_id,customer_id,order_id,pkg&order=serial.asc'), CU = await all('auction_customer?sale_id=eq.' + s.id + '&select=id,name,phone,city');
-      const cu = new Map(CU.map(c => [c.id, c])), pn = new Map(s.products.map(p => [p.id, p]));
-      return json(res, 200, { tickets: T.map(t => { const c = cu.get(t.customer_id) || {}, p = pn.get(t.product_id) || {}; return { serial: t.serial, num: p.num, product: p.name, name: c.name || '', phone: c.phone || '', city: c.city || '', order: t.order_id.slice(2, 10), pkg: t.pkg }; }) });
+      const T = await all('auction_ticket?sale_id=eq.' + s.id + '&void=is.false&select=serial,product_id,customer_id,order_id,pkg&order=serial.asc'), CU = await all('auction_customer?sale_id=eq.' + s.id + '&select=id,name,phone,city,addr'), OA = await all('auction_order?sale_id=eq.' + s.id + '&status=eq.paid&select=id,p2:answers->>phone2');
+      const cu = new Map(CU.map(c => [c.id, c])), pn = new Map(s.products.map(p => [p.id, p])), p2 = new Map(OA.filter(o => o.p2).map(o => [o.id, o.p2]));
+      return json(res, 200, { tickets: T.map(t => { const c = cu.get(t.customer_id) || {}, p = pn.get(t.product_id) || {}; return { serial: t.serial, num: p.num, product: p.name, name: c.name || '', phone: c.phone || '', city: c.city || '', addr: c.addr || '', phone2: p2.get(t.order_id) || '', order: t.order_id.slice(2, 10), pkg: t.pkg }; }) });
     }
     if (a === 'draw') { const r = await doDraw(s, u, b); return json(res, r.status, r); }
     if (a === 'draws') {
