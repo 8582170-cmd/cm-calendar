@@ -105,6 +105,8 @@ const MSG = {
   donOther: ['תרומה: סכום אחר', 'לסכום אחר הקישו {מקש}'],
   repOk: ['קונה הקיש קוד נציג נכון', 'תודה, הרכישה תירשם על שם {שם}'],
   repHello: ['נציג נכנס לשלוחת הנציגים', 'שלום {שם}'],
+  repCode: ['אזור אישי של נציג: קוד הנציג (אחרי הברכה ובסוף ההתקדמות; {מספר} מוקרא ספרה ספרה)', 'קוד הנציג שלכם למסירה לתורמים {מספר}'],
+  repPhoneEcho: ['רישום רכישה בידי נציג: השמעת טלפון הרוכש שהוקש', 'הקשתם {מספר}. לאישור הקישו 1, להקשה מחדש הקישו 2'],
   orderNo: ['מספר הרכישה (אחרי התשלום)', 'מספר הרכישה שלכם {מספר}'],
   bonusAsk: ['חבילה עם מתנת בונוס: מתי לבחור', 'אתם זכאים למתנה מיוחדת בונוס, לבחירת המתנה עכשיו הקישו 1, לבחירה לפני התשלום הקישו 2'],
   menuCart: ['תפריט ראשי: מעבר לסל (כשיש בו כרטיסים)', 'למעבר לסל ולתשלום הקישו 9'],
@@ -729,7 +731,7 @@ function repReplay(s, R, ans, ph, known) {
   };
   /* מקשים מיוחדים (cfg.ivr.keys, כמו אצל הרוכשים): חזרה שלב אחורה, יציאה או מעבר לשלוחה (למשל אפס = מענה אנושי) */
   const RBACK = { pin: 'code', menu: 'bye', pksel: 'menu', pkbon: 'pksel', pkhow: () => bonOpts(st.pkg).length ? 'pkbon' : 'pksel', ehow: () => st.acc.length ? (afterEntry(), st.phase) : st.pkg ? (st.pkg.kind === 'fixed' ? 'pkhow' : (bonOpts(st.pkg).length ? 'pkbon' : 'pksel')) : 'menu',
-    items: 'ehow', gprod: () => st.g.length ? 'gmore' : 'ehow', gqty: 'gprod', gmore: 'gprod', pkleft: 'ehow', pkmore: 'ehow', confirm: 'ehow', phone: 'confirm', data: 'confirm', cph: 'menu', cok: 'cph', adone: 'menu', done: 'menu' };
+    items: 'ehow', gprod: () => st.g.length ? 'gmore' : 'ehow', gqty: 'gprod', gmore: 'gprod', pkleft: 'ehow', pkmore: 'ehow', confirm: 'ehow', phone: 'confirm', phok: 'phone', data: 'confirm', cph: 'menu', cok: 'cph', adone: 'menu', done: 'menu' };
   for (const v0 of ans) {
     const raw = String(v0 == null ? '' : v0).trim(), v = raw.replace(/\D/g, ''); st.msg = []; st.fail = '';
     { const r0 = raw.replace(/#/g, ''), KK = (st.phase === 'items' || st.phase === 'data' ? r0 === '*' : raw.includes('*')) ? '*' : r0 === '0' ? '0' : '', ka = KK && !(st.phase === 'data' && st.sub === 'in' && KK === '0') ? RKEYS[KK] : null;
@@ -837,8 +839,10 @@ function repReplay(s, R, ans, ph, known) {
     if (st.phase === 'phone') {
       if (raw === '0') { st.phase = 'confirm'; continue; }
       const ph2 = A().phoneN(v); if (!ph2) { st.msg.push(M(s, 'ph_e98240')); continue; }
-      startData(ph2); continue;
+      st.pend = ph2; st.phase = 'phok'; continue;
     }
+    /* השמעת הטלפון שהוקש ובקשת אישור, לפני שממשיכים לפרטים */
+    if (st.phase === 'phok') { if (v === '1') { const p = st.pend; st.pend = null; startData(p); } else if (v === '2') { st.pend = null; st.phase = 'phone'; } else st.msg.push(M(s, 'ph_fbcd01')); continue; }
     if (st.phase === 'data') {
       const S = st.steps[st.si], m = S.ph.m, e = S.ph.e;
       if (st.sub === 'gate') { if (v === '1') st.sub = 'in'; else if (v === '2') nextStep(); else st.msg.push(M(s, 'ph_fbcd01')); continue; }
@@ -966,6 +970,7 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
         return rd([T('חבילת ' + k.name + (st.cur.bonus ? ' עם בונוס ' + st.cur.bonus : '') + ', ' + inP + ' כרטיסים מהחבילה' + (paid ? ' ועוד ' + paid + ' כרטיסים בתשלום נפרד' : '') + '. סך הכל ' + nis(Q.amount) + '. לאישור הקישו 1. להקשה מחדש הקישו 2')], 1, 1, '1.2'); }
       return rd(st.cur.lines.map(lineSay).concat(T('סך הכל ' + Q.count + ' כרטיסים ' + nis(Q.amount) + '. לאישור הקישו 1. להקשה מחדש הקישו 2')), 1, 1, '1.2'); }
     case 'phone': return rd([M(s, 'ph_aef1f4', { 'מקש': BW })], 10, 1);
+    case 'phok': return rd([M(s, 'repPhoneEcho', { 'מספר': { d: st.pend } })], 1, 1, '1.2');
     case 'done': {
       const said = [T(st.perm === 'paid' ? 'ההזמנה נרשמה ושולמה' : 'ההזמנה נרשמה וממתינה לאישור מנהל המכירה')];
       if (st.perm === 'paid' && last) { const L = ((await db('auction_ticket?order_id=eq.' + last.id + '&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => x.serial); if (L.length === 1) said.push(M(s, 'ph_533194'), 'n-' + L[0]); else if (L.length) said.push(M(s, 'ph_422f5e'), 'n-' + L[0], M(s, 'ph_344c1d'), 'n-' + L[L.length - 1]); }
@@ -1414,7 +1419,8 @@ async function repMeFlow(s, ans, ph, out, bye, off = 0, q = {}, call = '') {
   const MI = [[catOn, 'cat', 'לדיווח על חלוקת קטלוגים'], [cashOk, 'cash', 'לרישום רכישה של לקוח'], [true, 'mine', 'לשמיעת ההתקדמות שלכם'], [true, 'sale', 'למצב המכירה כולה'], [true, 'board', 'לדירוג המגייסים'], [goalOn, 'goal', 'לקביעת יעד']].filter(x => x[0]);
   const MENU = T(MI.map(x => x[2] + ' הקישו ' + KY[x[1]]).concat('ליציאה הקישו 9').join(', '));
   const catSay = n => n === 1 ? 'קטלוג אחד' : n + ' קטלוגים';
-  let pre = [M(s, 'repHello', { 'שם': r.name && !/^נציג טלפוני/.test(r.name) ? r.name : '' })], mode = 'menu';
+  const codeSay = () => r.code ? [M(s, 'repCode', { 'מספר': { d: String(r.code) } })] : [];
+  let pre = [M(s, 'repHello', { 'שם': r.name && !/^נציג טלפוני/.test(r.name) ? r.name : '' })].concat(codeSay()), mode = 'menu';
   for (let i = 2; i < v.length; i++) {
     const x = v[i]; pre = [];
     if (mode === 'goal') { const g = Math.max(0, Math.min(1e7, Math.floor(+x || 0))); if (i === v.length - 1) { await db('auction_rep?id=eq.' + r.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ goal: g }) }).catch(() => {}); } r.goal = g; pre = [T(g ? 'היעד שלכם נקבע ל ' + nis(g) : 'היעד בוטל')]; mode = 'menu'; continue; }
@@ -1427,7 +1433,7 @@ async function repMeFlow(s, ans, ph, out, bye, off = 0, q = {}, call = '') {
       pre = [T('נרשמו ' + catSay(n) + ', סך הכל חילקתם ' + catSay(+r.catalogs || 0) + ', תודה')]; continue; }
     if (x === KY.cat && catOn) { mode = 'cat'; continue; }
     if (x === KY.cash && cashOk) return await repFlow(s, q, [ans[0], ans[1]].concat(ans.slice(i + 1)), call, ph, out, bye, off + i - 1); /* מעבר לרישום רכישות: הקוד וקוד הכניסה כבר הוקשו, ממשיכים מהתפריט שלו */
-    if (x === KY.mine) pre = (await mine()).concat(catOn && +r.catalogs > 0 ? [T('וחילקתם ' + catSay(+r.catalogs))] : []); else if (x === KY.goal && goalOn) mode = 'goal'; else if (x === KY.sale) pre = await sale(); else if (x === KY.board) pre = await board(); else if (x === '9') return bye(M(s, 'ph_3175b9')); else pre = [M(s, 'ph_fbcd01')];
+    if (x === KY.mine) pre = (await mine()).concat(catOn && +r.catalogs > 0 ? [T('וחילקתם ' + catSay(+r.catalogs))] : [], codeSay()); else if (x === KY.goal && goalOn) mode = 'goal'; else if (x === KY.sale) pre = await sale(); else if (x === KY.board) pre = await board(); else if (x === '9') return bye(M(s, 'ph_3175b9')); else pre = [M(s, 'ph_fbcd01')];
   }
   if (mode === 'goal') return rd([M(s, 'ph_c9ab95')], 7, 1);
   if (mode === 'cat') return rd([T('עד עכשיו דיווחתם על ' + catSay(+r.catalogs || 0)), M(s, 'ph_7c0ed9')], 6, 1);
