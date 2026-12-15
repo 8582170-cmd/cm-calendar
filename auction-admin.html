@@ -1097,14 +1097,15 @@ function ivr(){var v=S.cfg.ivr||{},cc=v.cc||{};
   if($('ct'))$('ct').onclick=function(){saveCfg({ivr:{clearToken:true}})}}
 
 /* --- הגרלות --- */
-var NEXTGO=0;
+var NEXTGO=0,AUTO=0,AUTOW=15;try{AUTOW=Math.max(3,Math.min(300,+localStorage.getItem('drawWait')||15))}catch(e){}
+function autoStop(msg){AUTO=0;var b=document.getElementById('autostop');if(b)b.remove();if(msg)flash(msg)}
 function drawOrd(L){var o=(S.cfg||{}).drawOrder||[],ix=function(id){var i=o.indexOf(+id);return i<0?1e9:i};return L.slice().sort(function(x,y){return ix(x.id)-ix(y.id)||x.num-y.num})}
 function draw(){box.innerHTML='<h1>ביצוע ההגרלות</h1><p>טוען…</p>';call({a:'draws'}).then(function(j){DRAWS=j;var P=drawOrd(S.products.filter(function(p){return (j.counts[p.id]||0)>0||p.active!==false}));
   if(!SEL||!P.some(function(p){return p.id===SEL}))SEL=P[0]&&P[0].id;
   var by=function(pid,k){return j.draws.filter(function(d){return d.product_id===pid&&d.kind===k})};
   var done=P.filter(function(p){return by(p.id,'win').length>=(p.draws||1)}).length,cur=P.filter(function(p){return p.id===SEL})[0];
   var nx=P.filter(function(p){return by(p.id,'win').length<(p.draws||1)})[0];
-  var h='<div class="hd noprint"><h1>ביצוע ההגרלות</h1><div class="acts">'+(nx?'<button class="btn pri" id="nxg"'+(j.open?' disabled':'')+'>הגרלה הבאה: '+esc(nx.num+' · '+nx.name)+'</button>':'<span class="pill ok">כל ההגרלות בוצעו</span>')+'<button class="btn" id="ord" aria-expanded="false" aria-controls="ordbox">סדר ההגרלות</button><button class="btn" id="fs">תצוגת מסך מלא לאירוע</button><button class="btn" id="pr">הדפסת פרוטוקול</button></div></div>';
+  var h='<div class="hd noprint"><h1>ביצוע ההגרלות</h1><div class="acts">'+(nx?'<button class="btn pri" id="nxg"'+(j.open?' disabled':'')+'>הגרלה הבאה: '+esc(nx.num+' · '+nx.name)+'</button>':'<span class="pill ok">כל ההגרלות בוצעו</span>')+(nx?'<span style="display:inline-flex;gap:6px;align-items:center"><button class="btn" id="autog"'+(j.open?' disabled':'')+'>הגרלה אוטומטית ברצף</button><label style="display:inline-flex;gap:4px;align-items:center;font-size:14px">המתנה בין הגרלות <input id="autow" type="number" min="3" max="300" value="'+AUTOW+'" style="width:64px" dir="ltr"> שניות</label></span>':'')+'<button class="btn" id="ord" aria-expanded="false" aria-controls="ordbox">סדר ההגרלות</button><button class="btn" id="fs">תצוגת מסך מלא לאירוע</button><button class="btn" id="pr">הדפסת פרוטוקול</button></div></div>';
   var LV=S.eff.live||{},LU=location.origin+'/auction-live?s='+S.slug;
   h+='<div class="card noprint"><h2>צפייה חיה בהגרלות</h2><p class="hint" style="margin:0 0 8px">דף ציבורי שבו כל אחד יכול לצפות בהגרלות בזמן אמת: ערבוב, ואז הזוכה עם "מזל טוב" וקונפטי. כבוי כברירת מחדל.</p><label class="ck"><input type="checkbox" id="lv1"'+(LV.on?' checked':'')+'> להפעיל את דף הצפייה החיה</label><p class="hint">שמות הזוכים והצגת העיר נקבעים בהגדרות, בחלק "פרסום הזוכים".</p><label class="ck"><input type="checkbox" id="lv3"'+(LV.conf!==false?' checked':'')+'> קונפטי בחשיפת הזוכה (גם במסך שלכם)</label><label class="f" for="lvb" style="margin-top:8px">סגנון ההגרלה בצפייה ובמסך שלכם<select id="lvb"><option value="scene"'+((LV.box||'scene')==='scene'?' selected':'')+'>הוויטרינה מהתמונה של המכירה (מפתח, מנעול ויד)</option><option value="sale"'+(LV.box==='sale'?' selected':'')+'>קופסה בצבעי המכירה עם חותם</option><option value="navy"'+(LV.box==='navy'?' selected':'')+'>קופסה כחולה</option><option value="wood"'+(LV.box==='wood'?' selected':'')+'>ארגז אוצר מעץ</option><option value="glass"'+(LV.box==='glass'?' selected':'')+'>צנצנת זכוכית</option></select></label><p class="hint">סגנון הוויטרינה פועל כשהתצוגה הקולנועית פעילה ותמונת הפתיחה היא התמונה הרגילה. אחרת תוצג הקופסה בצבעי המכירה.</p><div class="acts"><button class="btn pri" id="lvs">שמירה</button></div>'+(LV.on?'<div class="note" style="margin-top:10px">קישור לצפייה: <span class="mono">'+esc(LU)+'</span> <button class="btn" type="button" data-cpw="'+esc(LU)+'">העתקה</button> <a class="btn" href="'+esc(LU)+'" target="_blank" rel="noopener">פתיחה ↗</a></div>':'')+'</div>';
   if(j.open)h+='<div class="note noprint">המכירה עדיין פתוחה. כדי שרשימת הכרטיסים תינעל, סוגרים את המכירה לפני ההגרלה. <button class="btn bad" id="cl">סגירת המכירה עכשיו</button></div>';
@@ -1120,14 +1121,20 @@ function draw(){box.innerHTML='<h1>ביצוע ההגרלות</h1><p>טוען…<
       +'<p class="hint" style="max-width:560px">לכל כרטיס ששולם יש מספר סידורי. לפני כל הגרלה רשימת הכרטיסים של המוצר מעורבבת שלוש פעמים, ורק אז מוגרל כרטיס אחד, בשרת, עם מחולל אקראיות קריפטוגרפי. במוצר עם כמה הגרלות כל הגרלה נעשית בנפרד. כל תוצאה נשמרת עם טביעת אצבע של רשימת הכרטיסים, ואי אפשר למחוק אותה.</p>'+(W.length>=d?'<p class="hint" style="max-width:560px">זוכה חלופי מקבל את הפרס רק אם הזוכה לא נמצא, מוותר או לא עומד בתנאים, לפי הסדר: חלופי 1, אחריו חלופי 2 וכן הלאה.</p>':'')+'</div>'}
   h+='</div><div id="proto" style="display:none"></div>';
   box.innerHTML=h;
-  var hd=box.querySelector('.hd');if(hd){var ob=document.createElement('div');ob.id='ordbox';ob.className='card noprint';ob.hidden=true;
+  var hd=box.querySelector('.hd');if(hd){var ob=document.createElement('div');ob.id='ordbox';ob.className='card noprint';ob.hidden=true;ob.style.display='none';
     ob.innerHTML='<h2>סדר ההגרלות</h2><p class="hint" style="margin:0 0 8px">הכפתור "הגרלה הבאה", דף השידור החי וההדגמה הולכים לפי הסדר הזה. הגרלות שכבר בוצעו לא מושפעות.</p><ol id="ordl" style="margin:0;padding-inline-start:28px">'+P.map(function(p,i){return '<li data-oid="'+p.id+'" style="display:flex;gap:8px;align-items:center;padding:3px 0"><span style="flex:1">'+esc(p.num+' · '+p.name)+'</span><button type="button" class="btn" data-om="-1" aria-label="להזיז למעלה: '+esc(p.name)+'">▲</button><button type="button" class="btn" data-om="1" aria-label="להזיז למטה: '+esc(p.name)+'">▼</button></li>'}).join('')+'</ol><div class="acts" style="margin-top:10px"><button type="button" class="btn pri" id="ordsv">שמירת הסדר</button><button type="button" class="btn" id="ordnum">לפי מספר מוצר</button></div>';
     hd.parentNode.insertBefore(ob,hd.nextSibling);
-    $('ord').onclick=function(){ob.hidden=!ob.hidden;this.setAttribute('aria-expanded',String(!ob.hidden))};
+    $('ord').onclick=function(){ob.hidden=!ob.hidden;ob.style.display=ob.hidden?'none':'';this.setAttribute('aria-expanded',String(!ob.hidden))};
     $('ordl').onclick=function(e){var b=e.target.closest('[data-om]');if(!b)return;var li=b.closest('li'),m=+b.dataset.om,o=m<0?li.previousElementSibling:li.nextElementSibling;if(!o)return;if(m<0)li.parentNode.insertBefore(li,o);else li.parentNode.insertBefore(o,li);b.focus()};
     $('ordnum').onclick=function(){var l=$('ordl'),L=[].slice.call(l.children);L.sort(function(a,b){var pa=S.products.filter(function(p){return p.id===+a.dataset.oid})[0]||{},pb=S.products.filter(function(p){return p.id===+b.dataset.oid})[0]||{};return pa.num-pb.num}).forEach(function(x){l.appendChild(x)})};
     $('ordsv').onclick=function(){saveCfg({drawOrder:[].map.call($('ordl').children,function(x){return +x.dataset.oid})})}}
   if($('nxg'))$('nxg').onclick=function(){SEL=nx.id;NEXTGO=1;draw()};
+  if($('autow'))$('autow').onchange=function(){AUTOW=Math.max(3,Math.min(300,Math.round(+this.value)||15));this.value=AUTOW;try{localStorage.setItem('drawWait',AUTOW)}catch(e){}};
+  if($('autog'))$('autog').onclick=function(){if($('autow'))$('autow').onchange.call($('autow'));
+    if(!confirm('להתחיל הגרלה אוטומטית ברצף? כל ההגרלות שנותרו יבוצעו לפי סדר ההגרלות, עם '+AUTOW+' שניות המתנה אחרי כל זוכה. כל הגרלה נרשמת לצמיתות. אפשר לעצור בכל רגע.'))return;
+    AUTO=1;var sb=document.createElement('button');sb.id='autostop';sb.type='button';sb.textContent='עצירת ההגרלה האוטומטית';sb.style.cssText='position:fixed;top:14px;left:14px;z-index:2147483647;background:#B3261E;color:#fff;border:0;border-radius:999px;padding:12px 22px;font:inherit;font-weight:700;font-size:17px;box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer';
+    sb.onclick=function(){autoStop('ההגרלה האוטומטית נעצרה. הגרלה שכבר התחילה תסתיים כרגיל')};document.body.appendChild(sb);SEL=nx.id;NEXTGO=1;draw()};
+  if(AUTO&&!NEXTGO){if(!nx||j.open)autoStop(nx?'המכירה פתוחה. ההגרלה האוטומטית נעצרה':'כל ההגרלות בוצעו. ההגרלה האוטומטית הסתיימה');else{NEXTGO=1;if(SEL!==nx.id){SEL=nx.id;draw();return}}}
   box.onclick=function(e){var b=e.target.closest('[data-p]');if(b){SEL=+b.dataset.p;draw();return}
     var a=e.target.closest('[data-alt]');if(a){var sel=box.querySelector('[data-altr="'+a.dataset.alt+'"]'),r=a.dataset.r!=null?0:(sel?+sel.value:1);
       if(r&&!confirm('לפרסם את הזוכה החלופי ברשימת הזוכים, במקום הזוכה המקורי? הזוכה המקורי יוסר מהרשימה הציבורית.'))return;
@@ -1142,13 +1149,14 @@ function draw(){box.innerHTML='<h1>ביצוע ההגרלות</h1><p>טוען…<
   function run(kind){var b=$('dg')||$('dr');if(b)b.disabled=true;
     /* ההגרלה נרשמת בשרת מיד, והצופים בדף החי רואים את אותו ערבוב (ROLL). אחרי הערבוב חושפים את הזוכה עם קונפטי */
     call({a:'draw',product:cur.id,kind:kind}).then(function(r){
-      if(!r.draw){flash(r.message||'ההגרלה לא בוצעה',1);draw();return}
+      if(!r.draw){if(AUTO)autoStop();flash(r.message||'ההגרלה לא בוצעה',1);draw();return}
       var d=r.draw,ms=Math.max(1500,(r.roll||4000)-250),pn=cur.num+' · '+cur.name,rp=r.pool||[],useBox=window.MLDrawBox&&MLDrawBox.supported()&&rp.length,
         bx=(S.eff.live||{}).box||'scene',scene=bx==='scene'&&!!(S.eff.cine&&S.eff.cine.on&&!S.eff.cine.cam)&&window.MLDrawScene&&MLDrawScene.supported(),
         po={product:pn,logo:(S.eff||{}).logo,color:(S.eff||{}).color,pool:rp.length>400?rp.slice().sort(function(){return Math.random()-.5}).slice(0,400):rp,n:rp.length,ms:ms,theme:bx==='scene'?'sale':bx,seal:'/assets/cine/seal.webp'},
         sh=useBox?(scene?MLDrawScene.play(document.body,po):MLDrawBox.play(document.body,po)):MLDrawFX.shuffle(document.body,{product:pn,ms:ms});
-      var fin=function(){sh.stop();MLDrawFX.reveal(document.body,{product:pn,round:d.round,draws:cur.draws||1,kind:d.kind,serial:d.serial,name:d.name||d.phone||'',city:d.city||''},{conf:(S.eff.live||{}).conf!==false,onClose:function(){draw()}})};
-      setTimeout(function(){if(useBox)sh.flip(d.serial,fin);else fin()},ms)})}
+      var fin=function(){sh.stop();var rv=MLDrawFX.reveal(document.body,{product:pn,round:d.round,draws:cur.draws||1,kind:d.kind,serial:d.serial,name:d.name||d.phone||'',city:d.city||''},{conf:(S.eff.live||{}).conf!==false,onClose:function(){draw()}});
+        if(AUTO&&kind==='win')setTimeout(function(){if(!AUTO||!rv.el.isConnected)return;rv.close();draw()},AUTOW*1000)};
+      setTimeout(function(){if(useBox)sh.flip(d.serial,fin);else fin()},ms)}).catch(function(){if(AUTO)autoStop();flash('אין חיבור. ההגרלה לא בוצעה',1);draw()})}
 })}
 function winBox(w,lab){return '<div class="win"><div><div class="k">'+esc(lab)+'</div><div style="font-family:Frank Ruhl Libre,serif;font-size:24px;font-weight:700">'+esc(w.name||w.phone||'—')+'</div><small>'+esc([w.city,w.channel?'נרכש '+(w.channel==='phone'?'בטלפון':w.channel==='manual'?'ידנית':'באתר'):'',w.rep?'מגייס: '+w.rep:''].filter(Boolean).join(' · '))+'</small></div><div style="text-align:center"><small>כרטיס מספר</small><div class="s">'+w.serial+'</div></div></div>'}
 /* אנימציה של ערבוב במסך מלא, בזמן שההגרלה רצה בשרת */
