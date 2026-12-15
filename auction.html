@@ -535,13 +535,13 @@ function buyView(){
     Object.keys(sums).forEach(function(pr){var s=sums[pr],m,ad;if(tr){var nx=tr.filter(function(t){return t[0]>s})[0];if(!nx)return;var cb=0;tr.forEach(function(t){if(s>=t[0])cb=t[1]});m=nx[0]-s;ad=nx[1]-cb}else{m=tb.per-(s%tb.per);ad=tb.add}if(!best||m<best.m)best={m:m,pr:+pr,ad:ad}});
     if(best)hint='עוד '+best.m+(best.m>1?' כרטיסים':' כרטיס')+' של '+nis(best.pr)+' ותקבלו '+best.ad+(best.ad>1?' כרטיסי בונוס':' כרטיס בונוס')+' במתנה';
     else if(!(r.lines||[]).length||!r.bonus)hint=tr?'קונים '+tr[0][0]+' כרטיסים מאותו מחיר ומקבלים '+tr[0][1]+' במתנה':'קונים '+tb.per+' כרטיסים מאותו מחיר ומקבלים '+tb.add+(tb.add>1?' כרטיסים':' כרטיס')+' במתנה';
-    (r.bgroups||[]).forEach(function(g){rows+='<div class="cdl bn"><div><b>🎁 '+(g.n>1?g.n+' כרטיסי בונוס':'כרטיס בונוס')+' במתנה</b> · לכל מוצר במחיר '+nis(g.price)+'<small>'+(g.picked?'בחרתם '+g.picked+' מתוך '+g.n+(g.picked<g.n?', השאר ייכנסו אוטומטית':''):'עוד לא בחרתם. אם לא תבחרו, הבונוס ייכנס למוצר שבחרתם הכי הרבה')+'</small><button type="button" class="cdbb" data-bpk="'+g.price+'" data-bpn="'+g.n+'" style="margin-top:4px">בחירת מוצרים לבונוס</button></div></div>'});
+    (r.bgroups||[]).forEach(function(g){rows+='<div class="cdl bn"><div><b>🎁 '+(g.n>1?g.n+' כרטיסי בונוס':'כרטיס בונוס')+' במתנה</b> · לכל מוצר במחיר '+nis(g.price)+'<small>'+(g.picked?'בחרתם מוצר ל־'+g.picked+' מתוך '+g.n:'עוד לא בחרתם מוצר לבונוס')+'</small><button type="button" class="cdbb" data-bpk="'+g.price+'" data-bpn="'+g.n+'" style="margin-top:4px">בחירת מוצרים לבונוס</button></div></div>'});
     return {rows:rows,hint:hint}}
   /* הודעה קופצת כשמספר כרטיסי הבונוס עולה (לא בטעינת הדף) */
   var LBN=-1;function bnNew(r){var n=r&&!r.error?(r.bonus||0):0,was=LBN;LBN=n;if(was<0||n<=was||!S.open)return;
     var g=(r.bgroups||[]).filter(function(x){return x.n>x.picked})[0];if(!g)return;var add=n-was;
     var o=document.createElement('dialog');o.className='bpdlg';o.setAttribute('aria-labelledby','bnh');
-    o.innerHTML='<h2 id="bnh">🎁 '+(add>1?'קיבלתם '+add+' כרטיסי בונוס במתנה!':'קיבלתם כרטיס בונוס במתנה!')+'</h2><p>אפשר לבחור לו כל מוצר במחיר '+nis(g.price)+'. אם לא תבחרו, הוא ייכנס למוצר שבחרתם הכי הרבה.</p><div class="bpa"><button type="button" class="go" data-bn="1">בחירת מוצר</button><button type="button" class="ghost" data-bn="0">אחר כך</button></div>';
+    o.innerHTML='<h2 id="bnh">🎁 '+(add>1?'קיבלתם '+add+' כרטיסי בונוס במתנה!':'קיבלתם כרטיס בונוס במתנה!')+'</h2><p>אפשר לבחור לו כל מוצר במחיר '+nis(g.price)+'.</p><div class="bpa"><button type="button" class="go" data-bn="1">בחירת מוצר</button><button type="button" class="ghost" data-bn="0">המשך</button></div>';
     var fr=document.activeElement;document.body.appendChild(o);
     o.addEventListener('click',function(e){var b=e.target.closest('[data-bn]');if(!b)return;var go=b.dataset.bn==='1';o.close();if(go)bpPop(g.price,g.n,fr)});
     o.addEventListener('close',function(){o.remove();if(fr&&fr.isConnected&&fr.focus)fr.focus()});o.showModal()}
@@ -762,7 +762,13 @@ function buyView(){
     return h}
   function gv(i){var e=$(i);return e?e.value.trim():''}
   /* אוסף ובודק את השדות הנוספים. מחזיר false (עם הודעה) אם חסר משהו */
-  function gather(){if(!bonusOk()){var br=document.querySelector('input[name=bonus]');if(br)br.focus();msg('נא לבחור בונוס מתנה.',1);return false}var F=(S.cfg&&S.cfg.fields)||{city:'opt',addr:'',extra:[],phoneMail:'either'},fx={},bad=null,ph=gv('bp').replace(/\D/g,''),ml=gv('bm');
+  /* לפני התשלום: הודעה (פעם אחת) אם יש כרטיס בונוס שעוד לא נבחר לו מוצר. אפשר לבחור או להמשיך לתשלום */
+  var BPW=0;function bpWarn(){if(BPW)return false;var r=AuctionPrice.price(S.products,pkg,items(),bpArr());var g=!r.error?(r.bgroups||[]).filter(function(x){return x.n>x.picked})[0]:null;if(!g)return false;BPW=1;
+    var fr=document.activeElement,left=g.n-g.picked,o=document.createElement('dialog');o.className='bpdlg';o.setAttribute('aria-labelledby','bwh');
+    o.innerHTML='<h2 id="bwh">🎁 '+(left>1?'יש לכם '+left+' כרטיסי בונוס שעוד לא בחרתם להם מוצר':'יש לכם כרטיס בונוס שעוד לא בחרתם לו מוצר')+'</h2><p>אפשר לבחור כל מוצר במחיר '+nis(g.price)+'.</p><div class="bpa"><button type="button" class="go" data-bw="1">בחירת מוצר</button><button type="button" class="ghost" data-bw="0">המשך לתשלום</button></div>';
+    document.body.appendChild(o);o.addEventListener('click',function(e){var b=e.target.closest('[data-bw]');if(!b)return;var go=b.dataset.bw==='1';o.close();if(go)bpPop(g.price,g.n,fr);else if(fr&&fr.click)fr.click()});
+    o.addEventListener('close',function(){o.remove()});o.showModal();return true}
+  function gather(){if(bpWarn())return false;if(!bonusOk()){var br=document.querySelector('input[name=bonus]');if(br)br.focus();msg('נא לבחור בונוס מתנה.',1);return false}var F=(S.cfg&&S.cfg.fields)||{city:'opt',addr:'',extra:[],phoneMail:'either'},fx={},bad=null,ph=gv('bp').replace(/\D/g,''),ml=gv('bm');
     if((F.phoneMail==='phone'||F.phoneMail==='both')&&!/^0\d{8,9}$/.test(ph)){$('bp').focus();msg('נא למלא מספר טלפון תקין.',1);return false}
     if((F.phoneMail==='email'||F.phoneMail==='both')&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ml)){$('bm').focus();msg('נא למלא כתובת מייל תקינה.',1);return false}
     if(F.city==='req'&&!gv('bc')){$('bc').focus();msg('נא למלא עיר.',1);return false}
