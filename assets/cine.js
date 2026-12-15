@@ -39,8 +39,10 @@
     /* באנר במקום הפתיחה המונפשת (k.bv: סרטון או GIF): מוצג בראש הדף, ולחיצה עליו או על הכפתור יורדת למכירה */
     if (ok(k.bv)) {
       var bv = ok(k.bv), gif = /\.gif(\?|$)/i.test(bv), pst = ok(k.bvp);
+      /* גרסה חדה (k.bvh) רק במסך רחב ובחיבור רגיל; בטלפון, בחיבור איטי או בחיסכון בנתונים - הסרטון הרגיל */
+      if (!gif && ok(k.bvh)) { var cn = navigator.connection || {}, slow = cn.saveData || /(^|-)(2g|3g)$/.test(cn.effectiveType || ''); if (!slow && Math.max(window.innerWidth || 0, (screen && screen.width) || 0) * (window.devicePixelRatio > 1 ? 1.2 : 1) >= 1100 && (window.innerWidth || 0) >= 900) bv = ok(k.bvh); }
       el.className = 'cn-bnr'; el.setAttribute('aria-label', o.title || 'כניסה');
-      el.innerHTML = '<div class="cn-bnr-m">' + (gif ? '<img src="' + esc(bv) + '" alt="' + esc(k.alt || '') + '">' : '<video autoplay muted loop playsinline preload="auto"' + (pst ? ' poster="' + esc(pst) + '"' : '') + ' aria-label="' + esc(k.alt || '') + '"><source src="' + esc(bv) + '" type="video/' + (/\.webm(\?|$)/i.test(bv) ? 'webm' : 'mp4') + '"></video>') + '</div>'
+      el.innerHTML = '<div class="cn-bnr-m">' + (gif ? '<img src="' + esc(bv) + '" alt="' + esc(k.alt || '') + '">' : '<video autoplay muted' + (k.bvo ? '' : ' loop') + ' playsinline preload="auto"' + (pst ? ' poster="' + esc(pst) + '"' : '') + ' aria-label="' + esc(k.alt || '') + '"><source src="' + esc(bv) + '" type="video/' + (/\.webm(\?|$)/i.test(bv) ? 'webm' : 'mp4') + '"></video>') + '</div>'
         + '<div class="cn-bnr-b">' + (k.b1 ? '<p class="h">' + br(k.b1) + '</p>' : '') /* בבאנר הכותרת כבר בתוך הסרטון: מוצגת רק אם הוגדרה */ + (b2 ? '<p class="s">' + br(b2) + '</p>' : '') + '<button type="button" class="cn-bnr-go">' + esc(k.rt || 'כניסה למכירה') + '</button></div>';
       var go = function () { var y = el.getBoundingClientRect().top + window.scrollY + el.offsetHeight; try { window.scrollTo({ top: y, behavior: 'smooth' }) } catch (e) { window.scrollTo(0, y) } };
       el.querySelector('.cn-bnr-go').onclick = go; el.querySelector('.cn-bnr-m').onclick = go;
