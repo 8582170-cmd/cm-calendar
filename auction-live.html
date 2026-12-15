@@ -16,6 +16,7 @@ header{display:flex;flex-direction:column;align-items:center;gap:8px;padding:30p
 header img{max-height:80px;max-width:220px;border-radius:10px;background:#fff;padding:6px}
 header h1{font-size:clamp(28px,5vw,48px)}
 .live{display:inline-flex;align-items:center;gap:8px;color:var(--gold2);font-weight:700;font-size:15px}
+.demo{position:fixed;top:12px;left:12px;z-index:99999;background:#B3261E;color:#fff;font-weight:700;font-size:16px;padding:8px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .live i{width:11px;height:11px;border-radius:50%;background:#ff4d6d;box-shadow:0 0 0 0 rgb(255 77 109 / .7);animation:lp 1.6s infinite}
 @keyframes lp{70%{box-shadow:0 0 0 12px rgb(255 77 109 / 0)}100%{box-shadow:0 0 0 0 rgb(255 77 109 / 0)}}
 main{max-width:1100px;margin:0 auto;padding:10px 5% 60px;display:flex;flex-direction:column;gap:26px}
@@ -81,7 +82,23 @@ function draw(j){
   $('rs').hidden=!R.length;$('rl').innerHTML=R.map(function(r){return '<li>'+(r.product.img?'<img src="'+esc(r.product.img)+'" alt="">':'')+'<div class="s">'+esc(r.serial)+'</div><div><b>'+esc(r.name)+'</b><small>'+esc(r.product.num+' · '+r.product.name+(r.product.draws>1?' (הגרלה '+r.round+')':''))+(r.city?' · '+esc(r.city):'')+'</small></div></li>'}).join('');
   $('ps').hidden=!j.products.length;$('pl').innerHTML=j.products.map(function(p){return '<span class="'+(p.done>=p.draws?'ok':'')+'">'+esc(p.num+' · '+p.name)+(p.done>=p.draws?' ✓':'')+'</span>'}).join('');
 }
-if(!SLUG){$('stage').innerHTML='<div class="wait"><b>חסר מזהה מכירה</b></div>'}else poll();
+/* מצב הדגמה (&demo=1): אותו דף ואותן אנימציות, עם הגרלות מדומות בדפדפן בלבד. שום דבר לא נשלח לשרת ולא נשמר */
+function demo(){
+  var tag=document.createElement('div');tag.className='demo';tag.setAttribute('role','status');tag.textContent='הדגמה · לא הגרלה אמיתית';document.body.appendChild(tag);
+  var NM=['משה כ.','שרה ל.','יעקב ר.','רבקה פ.','אברהם ש.','חיה ב.','יוסף ג.','מרים ו.','דוד ז.','לאה ט.','שמואל מ.','אסתר נ.','חיים ס.','רחל ע.','מנחם ק.'],CT=['בני ברק','ירושלים','בית שמש','אלעד','מודיעין עילית','ביתר עילית','אשדוד','חיפה','צפת','נתניה'];
+  var rnd=function(n){return Math.floor(Math.random()*n)},B=null,R=[],k=0,pi=0,ROLL=26000;
+  function info(){return fetch(API+'&a=liveState&s='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(j){
+    if(j&&j.products&&j.products.length){if(j.roll)ROLL=j.roll;return {title:j.title,logo:j.logo,color:j.color,conf:j.conf!==false,box:j.box,camDefault:j.camDefault,products:j.products.map(function(p){return {num:p.num,name:p.name,img:p.img,draws:p.draws||1,done:0}})}}
+    return fetch(API+'&a=sale&s='+encodeURIComponent(SLUG)).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(s){if(!s||!s.products)return null;var c=s.cfg||{};
+      return {title:c.title||s.name||'',logo:c.logo||'',color:c.color||'',conf:true,box:'',camDefault:false,products:s.products.filter(function(p){return p.active!==false}).sort(function(x,y){return x.num-y.num}).map(function(p){return {num:p.num,name:p.name,img:p.img||'',draws:+p.draws||1,done:0}})}})})}
+  function st(rolling){return {title:B.title,logo:B.logo,color:B.color,conf:B.conf,box:B.box,camDefault:B.camDefault,roll:ROLL,open:false,rolling:rolling,results:R.slice(0,60),products:B.products}}
+  function cycle(){var L=B.products.filter(function(p){return p.done<p.draws});if(!L.length){B.products.forEach(function(p){p.done=0});R=[];L=B.products}
+    var p=L[pi++%L.length],n=120+rnd(380),pool=[];while(pool.length<Math.min(n,400)){var x=1000+rnd(9000);if(pool.indexOf(x)<0)pool.push(x)}
+    var now=Date.now(),id='d'+(++k),ro={id:id,product:{num:p.num,name:p.name,img:p.img,draws:p.draws},round:p.done+1,pool:pool,n:n,at:now,revealAt:now+ROLL};
+    draw(st(ro));
+    setTimeout(function(){p.done++;R.unshift({id:id,product:ro.product,round:ro.round,serial:pool[rnd(pool.length)],name:NM[rnd(NM.length)],city:CT[rnd(CT.length)],at:Date.now()});draw(st(null));setTimeout(cycle,12000)},ROLL+300)}
+  info().then(function(b){if(!b){$('stage').innerHTML='<div class="wait"><b>לא נמצאה מכירה</b>בדקו את הכתובת.</div>';return}B=b;draw(st(null));$('stage').innerHTML='<div class="wait"><b>הדגמה של ההגרלה בשידור חי</b>ההגרלה המדומה הראשונה מתחילה בעוד כמה שניות.</div>';setTimeout(cycle,4000)})}
+if(!SLUG){$('stage').innerHTML='<div class="wait"><b>חסר מזהה מכירה</b></div>'}else if(Q.get('demo')==='1')demo();else poll();
 })();
 </script>
 </body>
