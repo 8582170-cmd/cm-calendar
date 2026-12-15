@@ -179,7 +179,7 @@ async function makeOrder(s, b, channel, meta, id) {
   if (channel !== 'manual' && !isOpen(s)) return { error: 'closed', message: 'המכירה סגורה כרגע' };
   const pkg = b.pkg ? s.pkgs.find(k => String(k.id) === String(b.pkg) && pkgLive(k)) : null;
   if (b.pkg && !pkg) return { error: 'pkg', message: 'החבילה לא זמינה' };
-  let pr = C.price(s.products, pkg, b.items);
+  let pr = C.price(s.products, pkg, b.items, b.bpick);
   /* תרומה (cfg.cine.donOn): נוספת לסכום ההזמנה ונשמרת בנפרד, כדי שלא תיספר בכרטיסים ובחצי הקופה */
   const kc = cleanCine((s.cfg || {}).cine), don = (channel === 'web' && kc.donOn) || (channel === 'phone' && (((s.cfg || {}).ivr || {}).menu || []).some(r => r.a === 'don')) ? Math.max(0, Math.min(50000, Math.floor(+b.don) || 0)) : 0;
   if (pr.error === 'empty' && don > 0) pr = { amount: 0, count: 0, lines: [], left: null, pkgPrice: 0, extra: 0, bonus: 0 };
@@ -679,7 +679,7 @@ module.exports = async (req, res) => {
       const s = await load(b.s); if (!s || s.status === 'draft') return json(res, 404, { error: 'no sale' });
       return json(res, 200, { give: await giveBox(s, await site()) });
     }
-    if (a === 'quote') { const s = await load(b.s); if (!s) return json(res, 404, { error: 'no sale' }); const pkg = b.pkg ? s.pkgs.find(k => String(k.id) === String(b.pkg) && pkgLive(k)) : null; return json(res, 200, C.price(s.products, pkg, b.items)); }
+    if (a === 'quote') { const s = await load(b.s); if (!s) return json(res, 404, { error: 'no sale' }); const pkg = b.pkg ? s.pkgs.find(k => String(k.id) === String(b.pkg) && pkgLive(k)) : null; return json(res, 200, C.price(s.products, pkg, b.items, b.bpick)); }
     if (a === 'checkout') {
       if (req.method !== 'POST') return json(res, 405, {});
       const s = await load(b.s, true); if (!s) return json(res, 404, { error: 'no sale' });

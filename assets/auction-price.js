@@ -9,7 +9,7 @@ const covers = (pkg, id) => !Array.isArray(pkg.products) || !pkg.products.length
 
 /* products: [{id, price, active, cfg}], pkg: שורת חבילה או null, items: [{p, n}]
    מחזיר { amount, count, lines: [{p, n, pkg}], left, pkgPrice, extra } או { error } */
-function price(products, pkg, items) {
+function price(products, pkg, items, bpick) {
   const P = new Map((products || []).filter(p => p.active !== false).map(p => [String(p.id), p]));
   const want = new Map();
   for (const it of items || []) {
@@ -55,8 +55,10 @@ function price(products, pkg, items) {
   } else return { error: 'pkg', message: 'החבילה לא תקינה' };
   const out = [...lines].map(([p, L]) => ({ p, n: L.n, pkg: L.pkg }));
   /* בונוס כרטיסים (products.tb = { per, add, max }): על כל "per" כרטיסים בתשלום מאותו מחיר, "add" כרטיסים במתנה.
-     הבונוס נכנס למוצר שנרכשו ממנו הכי הרבה כרטיסים באותו מחיר, ואינו משנה את הסכום */
-  let bonus = 0;
+     הרוכש בוחר לאיזה מוצרים (bpick: [{p, n}], רק מוצר באותו מחיר). מה שלא נבחר נכנס למוצר שנרכשו ממנו הכי הרבה כרטיסים באותו מחיר. לא משנה את הסכום */
+  let bonus = 0; const bgroups = [];
+  const BP = new Map(); for (const x of (Array.isArray(bpick) ? bpick : []).slice(0, 200)) { const id = String(x && x.p), n = Math.floor(Number(x && x.n)); if (n > 0 && P.has(id)) BP.set(id, (BP.get(id) || 0) + n); }
+  const lineOf = id => { let L = out.find(x => String(x.p) === id); if (!L) { L = { p: id, n: 0, pkg: 0 }; out.push(L); } return L; };
   const tb = products && products.tb;
   if (tb && ((Array.isArray(tb.tiers) && tb.tiers.length) || (+tb.per > 0 && +tb.add > 0))) {
     const G = new Map();
@@ -66,15 +68,19 @@ function price(products, pkg, items) {
       const g = G.get(pr) || { sum: 0, best: null }; g.sum += paid; if (!g.best || paid > g.best.paid) g.best = { L, paid }; G.set(pr, g);
     }
     let left = +tb.max > 0 ? Math.floor(+tb.max) : Infinity;
-    for (const g of [...G.entries()].sort((a, b) => b[0] - a[0]).map(e => e[1])) {
+    for (const [pr, g] of [...G.entries()].sort((a, b) => b[0] - a[0])) {
       let b = 0; if (Array.isArray(tb.tiers) && tb.tiers.length) { for (const t of tb.tiers) if (g.sum >= t[0]) b = t[1]; } else b = Math.floor(g.sum / Math.floor(+tb.per)) * Math.floor(+tb.add); b = Math.min(b, left);
-      if (b > 0) { g.best.L.n += b; g.best.L.bonus = (g.best.L.bonus || 0) + b; bonus += b; left -= b; }
+      if (!(b > 0)) continue;
+      let r = b, picked = 0;
+      for (const [id, n] of BP) { if (r <= 0) break; if (+P.get(id).price !== pr) continue; const c = Math.min(n, r); if (c > 0) { const L = lineOf(id); L.n += c; L.bonus = (L.bonus || 0) + c; r -= c; picked += c; BP.set(id, n - c); } }
+      if (r > 0) { g.best.L.n += r; g.best.L.bonus = (g.best.L.bonus || 0) + r; }
+      bonus += b; left -= b; bgroups.push({ price: pr, n: b, picked });
     }
   }
   const count = out.reduce((s, L) => s + L.n, 0);
   if (!count) return { error: 'empty', message: 'לא נבחרו כרטיסים' };
   const pkgPrice = pkg ? +pkg.price || 0 : 0;
-  return { amount: r2(pkgPrice + extra), count, lines: out, left, pkgPrice, extra: r2(extra), bonus };
+  return { amount: r2(pkgPrice + extra), count, lines: out, left, pkgPrice, extra: r2(extra), bonus, bgroups };
 }
 
 var api = { price: price, covers: covers };
