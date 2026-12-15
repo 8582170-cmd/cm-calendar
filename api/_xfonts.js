@@ -7,7 +7,7 @@ const XF = [
   { id: 'ml-otz-head', file: 'ml-otz-head.woff', label: 'אוצרות - כותרת', serif: true },
   { id: 'ml-otz-text', file: 'ml-otz-text.woff', label: 'אוצרות - טקסט', serif: false }
 ];
-const V = 1;
+const V = 2;
 async function list() {
   const g = (await require('./_lib').loadSetting('greetfonts').catch(() => ({}))) || {}, F = g.fonts || {};
   return XF.filter(x => F[x.id] && F[x.id].on === true).map(x => ({ id: x.id, label: (F[x.id].label || x.label), url: '/assets/greetings/fonts/' + x.file + '?v=' + V, serif: x.serif }));
