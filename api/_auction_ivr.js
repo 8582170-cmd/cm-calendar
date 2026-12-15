@@ -127,9 +127,21 @@ const MSG = {
   qtyAsk: ['בקשת כמות', 'כמה כרטיסים? הקישו את המספר וסולמית'],
   moreMenu: ['אחרי הוספת כרטיסים', 'למוצר נוסף הקישו 1, לסיום ולתשלום הקישו 2, לשמיעת הסל הקישו 3'],
   moreSave: ['אפשרות שמירת הסל', 'לשמירת הסל להתקשרות הבאה הקישו 4'],
-  moreEdit: ['אפשרות עריכת הסל', 'לשינוי כמות או הסרה של מוצר הקישו 5'],
+  moreEdit: ['אפשרות עריכת הסל', 'לעריכת הסל הקישו 5'],
+  edQty: ['עריכת הסל: שינוי כמות', 'לשינוי כמות של מוצר הקישו 1'],
+  edDel: ['עריכת הסל: מחיקת מוצר', 'למחיקת מוצר מהסל הקישו 2'],
+  edPkgDel: ['עריכת הסל: הסרת החבילה (רק כשיש חבילה)', 'להסרת החבילה הקישו 3'],
+  edPkgSw: ['עריכת הסל: החלפת חבילה (רק כשיש חבילה)', 'להחלפת חבילה הקישו 4'],
+  edPkgGone: ['עריכת הסל: החבילה הוסרה', 'החבילה הוסרה מהסל'],
+  edPkgKeep: ['עריכת הסל: אחרי הסרת החבילה, כשיש כרטיסים בודדים', 'הכרטיסים הבודדים נשארו בסל'],
+  delAsk: ['מחיקת מוצר: הקשת מספר המוצר', 'הקישו את מספר המוצר למחיקה וסולמית'],
+  delOk: ['מחיקת מוצר: אישור', 'למחיקת מוצר {מוצר}, {כרטיסים}, הקישו 1, לביטול הקישו 2'],
+  delDone: ['מחיקת מוצר: נמחק', 'מוצר {מוצר} נמחק מהסל'],
+  pkgAbsAsk: ['בחירת חבילה קבועה כשבסל כבר כרטיסים למוצרים שבחבילה', 'בחרתם כבר כרטיסים למוצרים שכלולים בחבילה. להכנסתם לחבילה הקישו 1, להשארתם בנוסף לחבילה בתוספת {סכום} הקישו 2'],
+  pkgAbsDone: ['חבילה קבועה: הכרטיסים הוכנסו לחבילה', 'הכרטיסים הוכנסו לחבילה'],
+  pkgAbsFree: ['חבילה לבחירה חופשית או לפי שווי: הכרטיסים שכבר נבחרו נכנסו לחבילה', 'הכרטיסים שבחרתם נכנסו לחבילה'],
   editAsk: ['עריכה: בקשת מוצר', 'הקישו את מספר המוצר שתרצו לשנות וסולמית'],
-  editQty: ['עריכה: כמות חדשה', 'הקישו את הכמות החדשה וסולמית, להסרת המוצר מהסל הקישו אפס וסולמית'],
+  editQty: ['עריכה: כמות חדשה', 'הקישו את הכמות החדשה וסולמית'],
   sum: ['סיכום ההזמנה', 'בחרתם {כרטיסים} כרטיסים{חבילה}, הסכום לתשלום, {סכום}'],
   sumMenu: ['תפריט הסיכום', 'לאישור ולתשלום הקישו 1, לחזרה לסל הקישו 2, לביטול הבחירה ולהתחלה מחדש הקישו 3'],
   payhow: ['תשלום עכשיו או מאוחר', 'לתשלום עכשיו בכרטיס אשראי הקישו 1, להזמנה ותשלום מאוחר יותר הקישו 2'],
@@ -390,13 +402,16 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
     return AX.filter(x => x && x.b).map(axs).concat(won, AX.filter(x => x && !x.b).map(axs)).filter(Boolean);
   }
   function selPkg(k0) {
-    st.pkg = k0; st.cart = []; st.bonus = '';
-    const k = st.pkg, nm = String(k.name || '').replace(/^חבילה\s+/, ''), pm = pmOf(k), B = bonusOfPkg(k);
+    st.pkg = k0; st.bonus = ''; /* הכרטיסים שכבר בסל נשארים */
+    const k = st.pkg, q0 = st.cart.length ? quote() : null, inPk = q0 && !q0.error ? (q0.lines || []).some(x => x.pkg) : false, nm = String(k.name || '').replace(/^חבילה\s+/, ''), pm = pmOf(k), B = bonusOfPkg(k);
     /* הקלטה של החבילה עצמה (לשונית החבילות) במקום "זכיתם ב..." */
     /* חלקים נוספים לחבילה הזאת (ניהול, לשונית החבילות): טקסט או הקלטה, לפני "זכיתם ב..." או אחריו */
     st.msg.push(...wonMsgs(k));
-    if (k.kind === 'fixed') { const pc = pkgCnt(k); if (pc && !(Array.isArray(k.comp) && k.comp.length)) st.msg.push(T('בחבילה ' + (pc.per === 1 ? 'כרטיס אחד' : pc.per + ' כרטיסים') + ' בכל אחד מ ' + pc.prods + ' המוצרים בקטלוג, סך הכל ' + pc.tickets + ' כרטיסים')); st.msg.push(M(s, 'ph_d9d955')); st.phase = 'more'; }
-    else { const br = browse === 'auto' || browse === 'menu'; if (br || k.kind !== 'free') st.msg.push(T(k.kind === 'free' ? 'יש לכם ' + k.qty + ' כרטיסים לבחירה' + (pm ? ' עד ' + pm + ' כרטיסים לכל מוצר' : '') : 'יש לכם ' + nis(k.credit) + ' לניצול')); if (br) startBrowse(browse, 0); else st.phase = 'prod'; }
+    if (k.kind === 'fixed') { const inc = {}, r0 = C.price(s.products, k, []); if (!r0.error) (r0.lines || []).forEach(x => { if (x.pkg) inc[x.p] = x.pkg; });
+      const ov = st.cart.filter(x => inc[x.p]).map(x => ({ p: x.p, c: Math.min(x.n, inc[x.p]) })); st.absOv = ov.length ? ov : null; }
+    else if (inPk) st.msg.push(M(s, 'pkgAbsFree'));
+    if (k.kind === 'fixed') { const pc = pkgCnt(k); if (pc && !(Array.isArray(k.comp) && k.comp.length)) st.msg.push(T('בחבילה ' + (pc.per === 1 ? 'כרטיס אחד' : pc.per + ' כרטיסים') + ' בכל אחד מ ' + pc.prods + ' המוצרים בקטלוג, סך הכל ' + pc.tickets + ' כרטיסים')); if (!st.absOv) st.msg.push(M(s, 'ph_d9d955')); st.phase = 'more'; if (st.absOv) { st.absNext = 'more'; st.phase = 'absask'; } }
+    else { const br = browse === 'auto' || browse === 'menu'; const lf = inPk && q0.left; if (br || k.kind !== 'free') st.msg.push(T(k.kind === 'free' ? (lf ? 'נותרו לכם ' + lf.tickets : 'יש לכם ' + k.qty) + ' כרטיסים לבחירה' + (pm ? ' עד ' + pm + ' כרטיסים לכל מוצר' : '') : (lf ? 'נותרו לכם ' + nis(lf.credit) : 'יש לכם ' + nis(k.credit)) + ' לניצול')); if (br) startBrowse(browse, 0); else st.phase = 'prod'; }
     if (B && B.mode === 'auto') st.msg.push(T('וקיבלתם בונוס מתנה ' + B.items.join(' ו')));
     else if (B) { st.bonusNext = st.phase; st.phase = 'bonusAsk'; }
   }
@@ -417,7 +432,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
   st.entry = st.phase; st.entryFrom = st.prodFrom; /* השלב הראשון בשלוחה: חזרה ממנו = יציאה לשלוחה שמעל בימות */
   st.first = st.msg; /* הודעות של הכניסה הישירה (למשל ההסבר לפני הדפדוף), מושמעות אחרי הפתיחה */
   /* אפס = שלב אחורה (סולמית לבד ושקט נשלחים מימות כאותו ערך, ולכן לא משמשים לחזרה). כוכבית = יציאה לשלוחה הראשית של הקו */
-  const BACK = { donpick: 'menu', bonusAsk: 'pkg', hearp: () => st.hb || 'more', bonus: 'pkg', pkg: 'menu', prod: () => st.prodFrom || 'menu', prodok: 'prod', brw: 'menu', qty: () => st.fromBrw ? 'brw' : 'prod', qtyok: () => st.fromBrw ? 'brw' : 'prod', after: 'brw', more: 'menu', edit: 'more', editq: 'edit', editok: 'editq', sum: 'more', payhow: 'sum', allp: 'menu', don: () => st.DAM.length ? 'donpick' : 'menu', donok: 'don', repinfo: 'sum', repArea: 'repinfo', repList: 'repinfo', cashph: 'repinfo' };
+  const BACK = { donpick: 'menu', bonusAsk: 'pkg', hearp: () => st.hb || 'more', bonus: 'pkg', pkg: 'menu', prod: () => st.prodFrom || 'menu', prodok: 'prod', brw: 'menu', qty: () => st.fromBrw ? 'brw' : 'prod', qtyok: () => st.fromBrw ? 'brw' : 'prod', after: 'brw', more: 'menu', edm: 'more', edit: 'edm', del: 'edm', delok: 'del', absask: () => st.absNext || 'more', editq: 'edit', editok: 'editq', sum: 'more', payhow: 'sum', allp: 'menu', don: () => st.DAM.length ? 'donpick' : 'menu', donok: 'don', repinfo: 'sum', repArea: 'repinfo', repList: 'repinfo', cashph: 'repinfo' };
   const NOMORE = !!(((s.cfg || {}).ivr || {}).noMore), IVC = (s.cfg || {}).ivr || {}, WAIT = +IVC.prodWait > 0 && +IVC.silY === +IVC.prodWait ? fy(s, 'sil' + IVC.prodWait) : '';
   const KEYS = keysOf(s.cfg), NUMPH = new Set(['repArea', 'cashph', 'edit', 'editq', 'don', 'prod', 'qty']);
   const optKey = (ph, k) => {
@@ -581,13 +596,23 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
       if (st.pkgDoneGo) { st.pkgDoneGo = false; goSum(); }
       continue;
     }
+    /* חבילה קבועה שנבחרה כשבסל כבר כרטיסים למוצרים שבחבילה: להכניס לחבילה או להשאיר בנוסף */
+    if (st.phase === 'absask') { if (v === '1') { (st.absOv || []).forEach(x => setQty(x.p, qtyOf(x.p) - x.c)); st.msg.push(M(s, 'pkgAbsDone')); } else if (v !== '2') { st.msg.push(M(s, 'ph_fbcd01')); continue; } st.absOv = null; st.phase = st.absNext || 'more'; continue; }
+    /* עריכת הסל: שינוי כמות, מחיקת מוצר, הסרת החבילה, החלפת חבילה */
+    if (st.phase === 'edm') { const hc = st.cart.length > 0, hp = !!st.pkg;
+      if (v === '1' && hc) st.phase = 'edit'; else if (v === '2' && hc) st.phase = 'del';
+      else if (v === '3' && hp) { st.pkg = null; st.bonus = ''; st.msg.push(M(s, 'edPkgGone')); if (st.cart.length) { st.msg.push(M(s, 'edPkgKeep')); st.phase = 'more'; } else st.phase = 'menu'; }
+      else if (v === '4' && hp) st.phase = 'pkg'; else st.msg.push(M(s, 'ph_fbcd01'));
+      continue; }
+    if (st.phase === 'del') { const p = s.products.find(x => String(x.num) === v); if (!p || !qtyOf(p.id)) { st.msg.push(T('מוצר ' + v + ' לא נמצא בסל')); st.phase = 'edm'; continue; } st.cur = p; st.phase = 'delok'; continue; }
+    if (st.phase === 'delok') { if (v === '1') { setQty(st.cur.id, 0); st.msg.push(M(s, 'delDone', { 'מוצר': st.cur.num })); st.phase = st.cart.length || st.pkg ? 'more' : 'menu'; } else if (v === '2') st.phase = 'edm'; else st.msg.push(M(s, 'ph_fbcd01')); continue; }
     if (st.phase === 'more') {
       st.usedSaid = false;
       if (v === '1') { st.prodFrom = 'more'; st.fromBrw = false; st.phase = 'prod'; st.noLeft = true; }
       else if (v === '2') { const q = quote(); if (q.error) st.msg.push(T(q.message || 'לא נבחרו כרטיסים')); else goSum(); }
       else if (v === '3') hearStart();
       else if (v === '4' && cartOn) st.phase = 'store';
-      else if (v === '5' && st.cart.length) st.phase = 'edit';
+      else if (v === '5' && (st.cart.length || st.pkg)) st.phase = 'edm';
       else st.msg.push(M(s, 'ph_fbcd01'));
       continue;
     }
@@ -1081,6 +1106,10 @@ module.exports = async (req, res) => {
       }
       case 'edit': return rd([M(s, 'editAsk')], PL, 1);
       case 'editq': return rd([M(s, 'editQty')], 3, 1);
+      case 'edm': { const hc = st.cart.length > 0, hp = !!st.pkg; return rd([hc ? M(s, 'edQty') : '', hc ? M(s, 'edDel') : '', hp ? M(s, 'edPkgDel') : '', hp ? M(s, 'edPkgSw') : ''], 1, 1, (hc ? ['1', '2'] : []).concat(hp ? ['3', '4'] : []).join('.')); }
+      case 'del': return rd([M(s, 'delAsk')], PL, 1);
+      case 'delok': { const n = st.cart.filter(x => x.p === st.cur.id).reduce((a, x) => a + x.n, 0); return rd([M(s, 'delOk', { 'מוצר': st.cur.num + ' ' + st.cur.name, 'כרטיסים': n === 1 ? 'כרטיס אחד' : n + ' כרטיסים' })], 1, 1, '1.2'); }
+      case 'absask': { const add = (st.absOv || []).reduce((t, x) => { const p = s.products.find(y => String(y.id) === String(x.p)); return t + x.c * (p ? +p.price || 0 : 0); }, 0); return rd([M(s, 'pkgAbsAsk', { 'סכום': nis(add) })], 1, 1, '1.2'); }
       case 'donpick': return rd([M(s, 'ph_9d9867')].concat(st.DAM.map((a, i) => M(s, 'donItem', { 'סכום': a + ' שקלים', 'מקש': i + 1 })), [M(s, 'donOther', { 'מקש': st.DAM.length + 1 })]), 1, 1, st.DAM.map((a, i) => i + 1).concat(st.DAM.length + 1).join('.'));
       case 'don': return rd([M(s, 'donAsk')], 5, 1);
       case 'donok': return rd([M(s, 'donConfirm')], 1, 1, '1.2');
@@ -1106,7 +1135,7 @@ module.exports = async (req, res) => {
       case 'bonusAsk': return rd([M(s, 'bonusAsk')], 1, 1, '1.2');
       case 'bonus': { const B = st.bonusOfPkg(st.pkg); return rd([T(B ? 'בחרו את מתנת הבונוס שלכם' : '')].concat(B ? B.items.map((x, i) => T('ל' + x + ' הקישו ' + (i + 1))) : []), 1, 1); }
       case 'qtyok': case 'editok': return rd([M(s, 'qtyConfirm')], 1, 1, '1.2');
-      case 'more': { const ed = st.cart.length > 0; return rd([st.usedSaid ? '' : st.leftSay(), M(s, 'moreMenu')].concat(cartOn ? [M(s, 'moreSave')] : [], ed ? [M(s, 'moreEdit')] : []), 1, 1, '1.2.3' + (cartOn ? '.4' : '') + (ed ? '.5' : '')); }
+      case 'more': { const ed = st.cart.length > 0 || !!st.pkg; return rd([st.usedSaid ? '' : st.leftSay(), M(s, 'moreMenu')].concat(cartOn ? [M(s, 'moreSave')] : [], ed ? [M(s, 'moreEdit')] : []), 1, 1, '1.2.3' + (cartOn ? '.4' : '') + (ed ? '.5' : '')); }
       case 'sum': { const Q = st.quote, dn = st.don > 0 ? T('כולל תרומה בסך ' + nis(st.don)) : ''; return rd([Q.count > 0 || st.pkg ? M(s, 'sum', { 'כרטיסים': Q.count, 'חבילה': st.pkg ? (pkgNameRaw(s, st.pkg) ? { raw: M(s, 'ph_57bd9f') + '.' + pkgNameRaw(s, st.pkg) } : ' בחבילת ' + st.pkg.name) : '', 'סכום': nis(Q.amount) }) : T('תרומה בסך ' + nis(st.don) + ' ללא כרטיסים'), dn && (Q.count > 0 || st.pkg) ? dn : '', M(s, 'sumMenu')], 1, 1, '1.2.3'); }
       case 'later': case 'pay': {
         const payLater = st.phase === 'later' && q.CreditCard_CODE == null;
