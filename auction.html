@@ -541,7 +541,7 @@ function buyView(){
   var LBN=-1;function bnNew(r){var n=r&&!r.error?(r.bonus||0):0,was=LBN;LBN=n;if(was<0||n<=was||!S.open)return;
     var g=(r.bgroups||[]).filter(function(x){return x.n>x.picked})[0];if(!g)return;var add=n-was;
     var o=document.createElement('dialog');o.className='bpdlg';o.setAttribute('aria-labelledby','bnh');
-    o.innerHTML='<h2 id="bnh">🎁 '+(add>1?'קיבלתם '+add+' כרטיסי בונוס במתנה!':'קיבלתם כרטיס בונוס במתנה!')+'</h2><p>אפשר לבחור לו כל מוצר במחיר '+nis(g.price)+'.</p><div class="bpa"><button type="button" class="go" data-bn="1">בחירת מוצר</button><button type="button" class="ghost" data-bn="0">המשך</button></div>';
+    o.innerHTML='<h2 id="bnh">🎁 '+(add>1?'קיבלתם '+add+' כרטיסי בונוס במתנה!':'קיבלתם כרטיס בונוס במתנה!')+'</h2><p>ניתן להוסיף כרטיס במחיר '+nis(g.price)+'.</p><div class="bpa"><button type="button" class="go" data-bn="1">בחירת מוצר</button><button type="button" class="ghost" data-bn="0">המשך</button></div>';
     var fr=document.activeElement;document.body.appendChild(o);
     o.addEventListener('click',function(e){var b=e.target.closest('[data-bn]');if(!b)return;var go=b.dataset.bn==='1';o.close();if(go)bpPop(g.price,g.n,fr)});
     o.addEventListener('close',function(){o.remove();if(fr&&fr.isConnected&&fr.focus)fr.focus()});o.showModal()}
@@ -765,7 +765,7 @@ function buyView(){
   /* לפני התשלום: הודעה (פעם אחת) אם יש כרטיס בונוס שעוד לא נבחר לו מוצר. אפשר לבחור או להמשיך לתשלום */
   var BPW=0;function bpWarn(){if(BPW)return false;var r=AuctionPrice.price(S.products,pkg,items(),bpArr());var g=!r.error?(r.bgroups||[]).filter(function(x){return x.n>x.picked})[0]:null;if(!g)return false;BPW=1;
     var fr=document.activeElement,left=g.n-g.picked,o=document.createElement('dialog');o.className='bpdlg';o.setAttribute('aria-labelledby','bwh');
-    o.innerHTML='<h2 id="bwh">🎁 '+(left>1?'יש לכם '+left+' כרטיסי בונוס שעוד לא בחרתם להם מוצר':'יש לכם כרטיס בונוס שעוד לא בחרתם לו מוצר')+'</h2><p>אפשר לבחור כל מוצר במחיר '+nis(g.price)+'.</p><div class="bpa"><button type="button" class="go" data-bw="1">בחירת מוצר</button><button type="button" class="ghost" data-bw="0">המשך לתשלום</button></div>';
+    o.innerHTML='<h2 id="bwh">🎁 '+(left>1?'יש לכם '+left+' כרטיסי בונוס שעוד לא בחרתם להם מוצר':'יש לכם כרטיס בונוס שעוד לא בחרתם לו מוצר')+'</h2><p>ניתן להוסיף כרטיס במחיר '+nis(g.price)+'.</p><div class="bpa"><button type="button" class="go" data-bw="1">בחירת מוצר</button><button type="button" class="ghost" data-bw="0">המשך לתשלום</button></div>';
     document.body.appendChild(o);o.addEventListener('click',function(e){var b=e.target.closest('[data-bw]');if(!b)return;var go=b.dataset.bw==='1';o.close();if(go)bpPop(g.price,g.n,fr);else if(fr&&fr.click)fr.click()});
     o.addEventListener('close',function(){o.remove()});o.showModal();return true}
   function gather(){if(bpWarn())return false;if(!bonusOk()){var br=document.querySelector('input[name=bonus]');if(br)br.focus();msg('נא לבחור בונוס מתנה.',1);return false}var F=(S.cfg&&S.cfg.fields)||{city:'opt',addr:'',extra:[],phoneMail:'either'},fx={},bad=null,ph=gv('bp').replace(/\D/g,''),ml=gv('bm');
