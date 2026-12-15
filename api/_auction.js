@@ -310,9 +310,9 @@ async function mailBuyer(o) {
 }
 
 /* ===== התראות למנהלי המכירה (עד 4 כתובות בהגדרות) ===== */
-const notifyList = s => (Array.isArray((s.cfg || {}).notify) ? s.cfg.notify : []).map(mailN).filter(Boolean).slice(0, 4);
-async function notify(s, subject, body) {
-  const to = notifyList(s); if (!to.length) return;
+const notifyList = s => (Array.isArray((s.cfg || {}).notify) ? s.cfg.notify : []).map(mailN).filter(Boolean).slice(0, 10);
+async function notify(s, subject, body, list) {
+  const to = list && list.length ? list : notifyList(s); if (!to.length) return;
   const { sendMail, frame } = require('./_mail'), c = cfgOf(s);
   const nm = senderName(s, c.title) || undefined;
   const html = frame({ brand: nm, title: subject, body: body + '<p style="color:#666;font-size:13px">המכירה הסינית של ' + require('./_mail').escH(c.title) + '</p>', button: 'לניהול המכירה', url: SITE() + '/auction-manage?s=' + s.slug });
@@ -449,7 +449,7 @@ function cleanCfg(old, b) {
     if (b.pay.apiKey) { const k = String(b.pay.apiKey).trim(); if (/^npk_[^\s,&=]{6,200}$/.test(k)) p.apiKey = k; } if (b.pay.clearApiKey) delete p.apiKey; if (b.pay.rcpType != null) p.rcpType = ['405', '400', '320'].includes(String(b.pay.rcpType)) ? String(b.pay.rcpType) : ''; c.pay = p; }
   if (b.give && typeof b.give === 'object' && c.give) c.give = { ...c.give, on: !!b.give.on, mode: b.give.mode === 'button' ? 'button' : 'progress', prog: !!b.give.prog, ...(b.give.joint != null ? { joint: !!b.give.joint } : {}), ...(b.give.jointReps != null ? { jointReps: !!b.give.jointReps } : {}) };
   if (b.mailName != null) c.mailName = clean(b.mailName, 60);
-  if (Array.isArray(b.notify)) c.notify = [...new Set(b.notify.map(mailN).filter(Boolean))].slice(0, 4);
+  if (Array.isArray(b.notify)) c.notify = [...new Set(b.notify.map(mailN).filter(Boolean))].slice(0, 10);
   if (b.pay && b.pay.kesher && typeof b.pay.kesher === 'object') { const k = { ...((c.pay || {}).kesher || {}) }, K = b.pay.kesher;
     if (K.pageUrl != null) k.pageUrl = /^https:\/\/[^\s"<>]+$/.test(String(K.pageUrl).trim()) ? String(K.pageUrl).trim().slice(0, 400) : '';
     if (K.pageId != null) k.pageId = String(K.pageId).replace(/[^\w-]/g, '').slice(0, 40); if (K.userName != null) k.userName = clean(K.userName, 80);
@@ -735,7 +735,7 @@ module.exports = async (req, res) => {
     if (a === 'orgmsg') {
       if (req.method !== 'POST') return json(res, 405, {});
       const s = await load(b.s); if (!s || s.status === 'draft') return json(res, 404, { error: 'no sale' });
-      const r = await require('./_orgpages').submit('auction', s, b, (sub, body) => notify(s, sub, body)); return json(res, r.status, r.status === 200 ? { ok: true, already: !!r.already } : { error: r.error, message: r.message });
+      const r = await require('./_orgpages').submit('auction', s, b, (sub, body) => notify(s, sub, body, (((s.cfg || {}).org || {}).contact || {}).mails || [])); /* פניות: לרשימה של צור קשר, ואם ריקה - למיילי העדכונים */ return json(res, r.status, r.status === 200 ? { ok: true, already: !!r.already } : { error: r.error, message: r.message });
     }
     /* בקשה לפתיחת מכירה (כשפתיחה עצמית סגורה): נשמרת לבעל האתר ונשלחת אליו במייל */
     if (a === 'request') {

@@ -20,7 +20,7 @@ function clean(b, old) {
   if (b.faq && typeof b.faq === 'object') o.faq = { on: !!b.faq.on };
   if (b.terms && typeof b.terms === 'object') o.terms = { on: !!b.terms.on };
   if (b.cross && typeof b.cross === 'object') o.cross = { on: !!b.cross.on };
-  if (c && typeof c === 'object') o.contact = { on: !!c.on, intro: str(c.intro, 500) };
+  if (c && typeof c === 'object') o.contact = { on: !!c.on, intro: str(c.intro, 500), mails: [...new Set((Array.isArray(c.mails) ? c.mails : String(c.mails || '').split(/[\s,;]+/)).map(mailN).filter(Boolean))].slice(0, 10) };
   if (l && typeof l === 'object') o.list = { on: !!l.on, intro: str(l.intro, 500), mode: l.mode === 'contact' ? 'contact' : 'popup' };
   return o;
 }
