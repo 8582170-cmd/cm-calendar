@@ -587,6 +587,36 @@ async function report(s) {
   };
 }
 
+
+/* ===== קישורי צפייה פרטיים: רשימת הרכישות (כולל שם וטלפון) בדף ההתקדמות, בלי גישה לניהול. אפשר לבטל כל קישור, ואפשר קוד */
+const vHash = (sid, pin) => crypto.createHash('sha256').update('auv:' + sid + ':' + pin).digest('hex');
+const payMethod = o => { const x = String(o.txn || ''), cb = o.callback || {}; if (/^YM-/.test(x)) return 'אשראי בטלפון'; if (/^rep:/.test(x) || cb.byRep) return 'אצל נציג: ' + (cb.method || x.split(':')[2] || 'מזומן'); if (/^manual:/.test(x)) return cb.later ? 'תשלום מאוחר' : 'ידני' + (cb.method ? ': ' + cb.method : ''); if (/^K-/.test(x)) return 'אשראי באתר (קהילות)'; return o.status === 'paid' ? 'אשראי באתר' : ''; };
+const instOfO = o => { const cb = o.callback || {}, pc = (cb.phonecc || {}).all; if (pc) { const f = String(pc).split('#'); return { n: +f[18] || 0, p: +f[19] || 0 }; } const n = +cb.Tashloumim || 0; return { n, p: n ? r2(+o.amount / n) : 0 }; };
+async function viewAuth(s, b) {
+  const tok = String(b.v || ''); if (!/^[A-Za-z0-9_-]{20,40}$/.test(tok)) return { st: 404, e: { error: 'nolink' } };
+  const L = await db('auction_view?tok=eq.' + tok + '&sale_id=eq.' + s.id + '&select=*&limit=1'), v = L && L[0]; if (!v) return { st: 404, e: { error: 'nolink', message: 'הקישור לא תקף או שבוטל' } };
+  if (v.pin_hash) {
+    if (v.lock_until && Date.parse(v.lock_until) > Date.now()) return { st: 429, e: { error: 'locked', message: 'יותר מדי ניסיונות. נסו שוב בעוד רבע שעה' } };
+    const pin = String(b.pin || '').replace(/\D/g, ''); if (!pin) return { st: 401, e: { error: 'pin' } };
+    if (vHash(s.id, pin) !== v.pin_hash) { const f = (+v.fails || 0) + 1; await db('auction_view?id=eq.' + v.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(f >= 5 ? { fails: 0, lock_until: new Date(Date.now() + 15 * 60000).toISOString() } : { fails: f }) }).catch(() => {});
+      return { st: 401, e: { error: 'badpin', message: f >= 5 ? 'יותר מדי ניסיונות. נסו שוב בעוד רבע שעה' : 'קוד שגוי' } }; }
+  }
+  db('auction_view?id=eq.' + v.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ fails: 0, last_at: new Date().toISOString() }) }).catch(() => {});
+  return { v };
+}
+async function viewData(s) {
+  const [O, CU, RP, R] = await Promise.all([all('auction_order?sale_id=eq.' + s.id + '&select=id,created_at,paid_at,status,channel,name,phone,email,amount,don,lines,pkg_id,customer_id,rep_id,txn,answers,callback&order=created_at.desc'),
+    all('auction_customer?sale_id=eq.' + s.id + '&select=id,city,addr'), db('auction_rep?sale_id=eq.' + s.id + '&select=id,code,name&limit=3000'), report(s)]);
+  const cu = new Map(CU.map(c => [c.id, c])), rp = new Map((RP || []).map(r => [r.id, r]));
+  const bon = o => String((o.answers || {}).bonus || '');
+  const orders = O.map(o => { const c = cu.get(o.customer_id) || {}, a = o.answers || {}, r = rp.get(o.rep_id), I = instOfO(o), cb = o.callback || {};
+    return { id: o.id, no: o.id.slice(2, 10), at: o.paid_at || o.created_at, status: o.status, channel: o.channel, name: o.name || '', phone: o.phone || '', phone2: a.phone2 || '', email: o.email || '', city: c.city || a.city || '', addr: c.addr || a.addr || '', nedName: a.nedName || '',
+      amount: +o.amount || 0, don: +o.don || 0, pkg: o.pkg_id || null, bonus: bon(o), lines: (o.lines || []).map(L => ({ p: L.p, n: +L.n || 0, pkg: +L.pkg || 0, bonus: +L.bonus || 0 })),
+      rep: r ? { code: r.code, name: r.name || '' } : null, pay: payMethod(o), inst: I.n > 1 ? I : null, conf: cb.ConfirmationNumber || cb.Confirmation || '', note: cb.note || '' }; });
+  return { orders, products: s.products.map(p => ({ id: p.id, num: p.num, name: p.name, price: +p.price })), pkgs: s.pkgs.map(k => ({ id: k.id, name: k.name, price: +k.price, kind: k.kind })),
+    stats: { products: R.products.map(p => ({ id: p.id, tickets: p.tickets, pkg: p.pkg, buyers: p.buyers, revenue: p.revenue })), pkgs: R.pkgs.map(k => ({ id: k.id, sold: k.sold, amount: k.amount })), totals: R.totals } };
+}
+
 /* ===== הגרלה ===== */
 async function doDraw(s, u, b) {
   const p = s.products.find(x => String(x.id) === String(b.product)); if (!p) return { status: 404, error: 'product' };
@@ -794,6 +824,15 @@ module.exports = async (req, res) => {
         products: c.progress.products ? R.products.slice().sort((x, y) => y.tickets - x.tickets).slice(0, 10).map(p => ({ num: p.num, name: p.name, tickets: p.tickets })) : [],
         give: !J && (s.cfg.give || {}).prog ? await giveBox(s, await site()) : null });
     }
+    if (a === 'pview' || a === 'pviewOrder') {
+      res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex');
+      if (req.method !== 'POST') return json(res, 405, {});
+      const s = await load(b.s); if (!s) return json(res, 404, { error: 'no sale' });
+      const A0 = await viewAuth(s, b); if (A0.e) return json(res, A0.st, A0.e);
+      if (a === 'pviewOrder') { const id = String(b.id || ''); if (!/^au[0-9a-f]{22}$/.test(id)) return json(res, 400, { error: 'id' });
+        const T = await all('auction_ticket?order_id=eq.' + id + '&sale_id=eq.' + s.id + '&void=is.false&select=serial,product_id,pkg&order=serial.asc'); return json(res, 200, { tickets: T }); }
+      return json(res, 200, { name: A0.v.name, ...(await viewData(s)) });
+    }
     if (a === 'repLogin') {
       if (req.method !== 'POST') return json(res, 405, {});
       const s = await load(b.s); if (!s) return json(res, 404, { error: 'no sale' });
@@ -874,6 +913,15 @@ module.exports = async (req, res) => {
     }
     const M = await mineOr403(req, res, b); if (!M) return; const { u, s } = M;
     if (a === 'orgmsgs') return json(res, 200, await require('./_orgpages').list('auction', s));
+    if (a === 'views' || a === 'viewAdd' || a === 'viewDel') {
+      if (a === 'viewAdd') { const name = clean(b.name, 60); if (!name) return json(res, 400, { error: 'name', message: 'חסר שם לקישור' });
+        const pin = String(b.pin || '').replace(/\D/g, ''); if (b.pin && !/^\d{4,8}$/.test(pin)) return json(res, 400, { error: 'pin', message: 'קוד: 4 עד 8 ספרות' });
+        const n = await db('auction_view?sale_id=eq.' + s.id + '&select=id'); if ((n || []).length >= 50) return json(res, 409, { error: 'max', message: 'אפשר עד 50 קישורים' });
+        await db('auction_view', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id: 'vw' + crypto.randomBytes(8).toString('hex'), sale_id: s.id, name, tok: crypto.randomBytes(18).toString('base64url'), pin_hash: pin ? vHash(s.id, pin) : null, created_by: u.email }) }); }
+      if (a === 'viewDel') await db('auction_view?id=eq.' + String(b.id || '').replace(/[^\w]/g, '') + '&sale_id=eq.' + s.id, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+      const L = await db('auction_view?sale_id=eq.' + s.id + '&select=id,name,tok,pin_hash,created_at,created_by,last_at&order=created_at.asc');
+      return json(res, 200, { views: (L || []).map(v => ({ id: v.id, name: v.name, tok: v.tok, pin: !!v.pin_hash, at: v.created_at, by: v.created_by, last: v.last_at })) });
+    }
     if (a === 'orgmsgDel') { await require('./_orgpages').del('auction', s, b.id); return json(res, 200, await require('./_orgpages').list('auction', s)); }
     if (a === 'get') { const S = await site(), g = (s.cfg || {}).give; let gs = null; if (g && g.slug) gs = await gsum(g.slug).catch(() => null); return json(res, 200, { ...mgrView(s, S), amAdmin: isAdmin(u), giveSum: gs, ...(isAdmin(u) ? { admin: (s.cfg || {}).admin || {} } : {}) }); }
     /* בעל האתר: הגדרות למכירה מסוימת (התרמה במקביל, דמי שימוש) */

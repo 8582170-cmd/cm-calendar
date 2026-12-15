@@ -152,6 +152,24 @@ html.fx-logo #lgl{display:flex}#lgl.op{opacity:0;pointer-events:none}
 .kpis div{border:1px solid #45517A;border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:2px}.kpis span{font-size:14px;color:#D5DAE6}.kpis b{font-size:28px}
 .boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
 .board{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.pv{max-width:1200px;margin:24px auto 40px;padding:0 16px;color:var(--ink)}
+.pvb{background:#7A1E14;color:#fff;border-radius:12px;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;font-weight:700}
+.pvbr{display:flex;gap:10px;align-items:center;font-weight:400}.pvbt{background:#fff;color:#7A1E14;border:0;border-radius:8px;padding:6px 14px;font:inherit;font-weight:700;cursor:pointer}
+.pvc{background:#fff;border:1px solid var(--line);border-radius:0 0 14px 14px;padding:16px}.pvb+.pvc{border-radius:14px;margin-top:12px}
+.pvt{display:flex;gap:4px;margin-top:14px}.pvt button{font:inherit;font-weight:700;border:1px solid var(--line);border-bottom:0;background:#E9EBF1;color:var(--ink);padding:10px 20px;border-radius:12px 12px 0 0;cursor:pointer}
+.pvt button[aria-selected=true]{background:#fff;color:var(--navy)}
+.pvctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px}.pvs input{min-width:280px;max-width:100%;padding:9px 12px;border:1px solid var(--line2);border-radius:10px;font:inherit}
+.pvcols summary{cursor:pointer;font-weight:700;color:var(--navy)}.pvcols>div{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 0;max-width:640px}
+.pvbt2{font:inherit;font-weight:700;border:1px solid var(--navy);color:var(--navy);background:#fff;border-radius:10px;padding:8px 14px;cursor:pointer}
+.pvsum{color:var(--mute);margin:6px 0}.pvw{overflow-x:auto}
+.pvtb{width:100%;border-collapse:collapse;font-size:14px}.pvtb th,.pvtb td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}.pvtb thead th{background:#F3F4F7;position:sticky;top:0}
+.pvtb tbody tr[data-id]{cursor:pointer}.pvtb tbody tr[data-id]:hover,.pvtb tbody tr[data-id]:focus{background:#FBF4DF;outline:2px solid var(--gold);outline-offset:-2px}.pvun td{color:var(--mute)}
+.pvpinf{display:flex;flex-direction:column;gap:10px;max-width:320px}.pvpinf input{font-size:22px;letter-spacing:6px;text-align:center;padding:10px;border:1px solid var(--line2);border-radius:10px}.pverr{color:var(--bad);margin:0}
+.pvdlg{max-width:560px;width:calc(100% - 32px);border:0;border-radius:16px;padding:20px 22px;color:var(--ink)}.pvdlg::backdrop{background:rgba(10,15,30,.55)}
+.pvdlg h2{margin:0 0 6px;font-size:22px}.pvdlg h3{margin:16px 0 6px;font-size:16px;color:var(--navy);border-bottom:1px solid var(--line);padding-bottom:4px}
+.pvr{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.pvr span{color:var(--mute)}.pvl{margin:4px 0;padding-inline-start:20px}.pvtk{font-size:14px;line-height:1.7}
+.pvdx{position:absolute;left:14px;top:12px}.pvdx button{border:0;background:#F3F4F7;border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer}
+@media print{.pv{display:none}}
 .lb{display:flex;flex-direction:column;gap:6px}.lb .r{display:flex;justify-content:space-between;gap:12px;font-size:16px}
 .lb .t{height:8px;background:#E4E7EF;border-radius:999px;overflow:hidden}.lb .t i{display:block;height:100%;background:var(--gold);border-radius:999px}
 /* דף מגייס */
@@ -823,9 +841,97 @@ function buyView(){
   }
 }
 
+/* ===== תצוגה פרטית בדף ההתקדמות (קישור צפייה עם v=): רכישות כולל שם וטלפון, מוצרים וחבילות. לקריאה בלבד ===== */
+function pvView(V){
+  var pv=document.createElement('section');pv.id='pv';pv.className='pv';pv.setAttribute('aria-label','תצוגה פרטית');app.parentNode.insertBefore(pv,app.nextSibling);
+  var mr=document.createElement('meta');mr.name='robots';mr.content='noindex,nofollow';document.head.appendChild(mr);
+  document.addEventListener('fullscreenchange',function(){pv.hidden=!!document.fullscreenElement});
+  var PIN='',D=null,TAB='o',PF={cols:['at','name','phone','items','amount','pay','rep'],all:false},Q2='',SRT='t';
+  try{PIN=sessionStorage.getItem('pvpin:'+V)||''}catch(e){}
+  try{var o0=JSON.parse(localStorage.getItem('pvpref')||'null');if(o0){if(Array.isArray(o0.cols))PF.cols=o0.cols;PF.all=!!o0.all;if(/^[opk]$/.test(o0.tab||''))TAB=o0.tab}}catch(e){}
+  function keep(){try{localStorage.setItem('pvpref',JSON.stringify({cols:PF.cols,all:PF.all,tab:TAB}))}catch(e){}}
+  var COLS=[['at','תאריך'],['no','מספר רכישה'],['name','שם'],['phone','טלפון'],['phone2','טלפון נוסף'],['city','עיר'],['addr','כתובת'],['items','מה נרכש'],['tickets','כרטיסים'],['amount','סכום'],['pay','אמצעי תשלום'],['channel','ערוץ'],['rep','נציג'],['status','מצב']];
+  var CH={web:'אתר',phone:'טלפון',manual:'ידני',rep:'נציג'},STT={paid:'שולם',pending:'ממתין לתשלום',failed:'נכשל',refunded:'בוטל',underpaid:'שולם חלקית'};
+  function P(id){return (D.products||[]).filter(function(p){return String(p.id)===String(id)})[0]||{}}
+  function K(id){return id==null?null:(D.pkgs||[]).filter(function(k){return String(k.id)===String(id)})[0]||null}
+  function kn(k){return String(k.name||'').replace(/^\s*חביל[הת]\s+/,'')}
+  function cnt(o){return o.lines.reduce(function(t,L){return t+L.n},0)}
+  function items(o){var k=K(o.pkg),ex=o.lines.filter(function(L){return L.n-L.pkg-L.bonus>0}),a=[];
+    if(k){a.push('חבילת '+kn(k)+(o.bonus?' + '+o.bonus:''));var n=ex.reduce(function(t,L){return t+L.n-L.pkg-L.bonus},0);if(n)a.push(n+' כרטיסים נוספים')}
+    else ex.forEach(function(L){var p=P(L.p);a.push((p.num!=null?p.num+' ':'')+(p.name||'')+' × '+L.n)});
+    if(o.don>0)a.push('תרומה '+nis(o.don));return a.join(' · ')}
+  function dt(s){try{return new Date(s).toLocaleString('he-IL',{timeZone:'Asia/Jerusalem',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+  function val(o,c){switch(c){case 'at':return dt(o.at);case 'items':return items(o);case 'tickets':return cnt(o);case 'amount':return nis(o.amount);case 'channel':return CH[o.channel]||o.channel||'';case 'rep':return o.rep?(o.rep.name||'')+(o.rep.code?' ('+o.rep.code+')':''):'';case 'status':return STT[o.status]||o.status;default:return o[c]==null?'':o[c]}}
+  function rows(){var q=Q2.trim().toLowerCase(),qd=q.replace(/\D/g,'');return D.orders.filter(function(o){if(!PF.all&&o.status!=='paid')return false;if(!q)return true;
+    return [o.name,o.city,o.no,o.nedName,o.rep?o.rep.name:''].join(' ').toLowerCase().indexOf(q)>=0||(qd.length>=3&&((o.phone||'')+' '+(o.phone2||'')).replace(/\D/g,'').indexOf(qd)>=0)})}
+  function msg(t,form){pv.innerHTML='<div class="pvb"><span>תצוגה פרטית · לא להקרנה</span></div><div class="pvc">'+t+'</div>';if(form){var f=$('pvf');f.onsubmit=function(e){e.preventDefault();PIN=$('pvpin').value.replace(/\D/g,'');try{sessionStorage.setItem('pvpin:'+V,PIN)}catch(x){}load()};$('pvpin').focus()}}
+  function load(){post({a:'pview',s:SLUG,v:V,pin:PIN}).then(function(j){
+    if(j._st===401){try{sessionStorage.removeItem('pvpin:'+V)}catch(e){}msg('<form id="pvf" class="pvpinf"><label for="pvpin"><b>כדי לראות את הרכישות יש להקיש את הקוד שקיבלתם</b></label>'+(j.error==='badpin'?'<p class="pverr" role="alert">'+esc(j.message||'קוד שגוי')+'</p>':'')+'<input id="pvpin" inputmode="numeric" autocomplete="off" maxlength="8" dir="ltr"><button class="btn pri" type="submit">כניסה</button></form>',1);return}
+    if(j._st!==200){msg('<p role="alert">'+esc(j.message||'הקישור לא תקף או שבוטל')+'</p>');return}
+    D=j;D.at=new Date();draw()}).catch(function(){msg('<p role="alert">לא הצלחנו לטעון. נסו לרענן את הדף.</p>')})}
+  function draw(){
+    var T=[['o','רכישות'],['p','מוצרים'],['k','חבילות']];
+    pv.innerHTML='<div class="pvb"><span>תצוגה פרטית'+(D.name?' · '+esc(D.name):'')+' · לא להקרנה</span><span class="pvbr"><small>עודכן '+D.at.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'</small> <button type="button" class="pvbt" id="pvre">רענון</button></span></div>'
+      +'<div class="pvt" role="tablist">'+T.map(function(t){return '<button type="button" role="tab" id="pvtab'+t[0]+'" aria-controls="pvpan" aria-selected="'+(TAB===t[0])+'" tabindex="'+(TAB===t[0]?0:-1)+'" data-t="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>'
+      +'<div class="pvc" id="pvpan" role="tabpanel" aria-labelledby="pvtab'+TAB+'"></div>';
+    $('pvre').onclick=load;
+    var tl=pv.querySelector('.pvt');tl.onclick=function(e){var b=e.target.closest('[data-t]');if(b){TAB=b.dataset.t;keep();draw();var f=$('pvtab'+TAB);if(f)f.focus()}};
+    tl.onkeydown=function(e){var i=T.map(function(t){return t[0]}).indexOf(TAB),n=e.key==='ArrowLeft'?i+1:e.key==='ArrowRight'?i-1:-9;if(n===-9)return;e.preventDefault();TAB=T[(n+T.length)%T.length][0];keep();draw();$('pvtab'+TAB).focus()};
+    if(TAB==='o')tabO();else if(TAB==='p')tabP();else tabK()}
+  function tabO(){var c=$('pvpan');
+    c.innerHTML='<div class="pvctl"><label class="pvs"><span class="sr">חיפוש</span><input id="pvq" type="search" placeholder="חיפוש לפי שם, טלפון, עיר או מספר רכישה" value="'+esc(Q2)+'"></label>'
+      +'<label class="ck"><input type="checkbox" id="pvall"'+(PF.all?' checked':'')+'> להציג גם רכישות שלא שולמו</label>'
+      +'<details class="pvcols"><summary>בחירת עמודות</summary><div>'+COLS.map(function(x){return '<label class="ck"><input type="checkbox" data-c="'+x[0]+'"'+(PF.cols.indexOf(x[0])>=0?' checked':'')+'> '+x[1]+'</label>'}).join('')+'</div></details>'
+      +'<button type="button" class="pvbt2" id="pvx">ייצוא לאקסל</button></div><p class="pvsum" id="pvsum" aria-live="polite"></p><div class="pvw"><table class="pvtb"><caption class="sr">רכישות. לחיצה על שורה פותחת את פרטי הרכישה</caption><thead><tr id="pvh"></tr></thead><tbody id="pvrows"></tbody></table></div>';
+    $('pvq').oninput=function(){Q2=this.value;body()};
+    $('pvall').onchange=function(){PF.all=this.checked;keep();body()};
+    c.querySelector('.pvcols').onchange=function(e){var k=e.target.dataset.c;if(!k)return;PF.cols=COLS.map(function(x){return x[0]}).filter(function(x){var i=c.querySelector('[data-c="'+x+'"]');return i&&i.checked});keep();body()};
+    $('pvx').onclick=csv;
+    $('pvrows').onclick=function(e){var r=e.target.closest('tr[data-id]');if(r)openO(r.dataset.id,r)};
+    $('pvrows').onkeydown=function(e){if(e.key!=='Enter'&&e.key!==' ')return;var r=e.target.closest('tr[data-id]');if(r){e.preventDefault();openO(r.dataset.id,r)}};
+    body()}
+  function cols(){return COLS.filter(function(x){return PF.cols.indexOf(x[0])>=0})}
+  function body(){var L=rows(),C=cols(),sum=L.filter(function(o){return o.status==='paid'}).reduce(function(t,o){return t+o.amount},0);
+    $('pvh').innerHTML=C.map(function(x){return '<th scope="col">'+x[1]+'</th>'}).join('');
+    $('pvsum').textContent=L.length+' רכישות'+(sum?' · '+nis(Math.round(sum*100)/100)+' שולמו':'');
+    $('pvrows').innerHTML=L.slice(0,1500).map(function(o){return '<tr tabindex="0" data-id="'+o.id+'"'+(o.status!=='paid'?' class="pvun"':'')+'>'+C.map(function(x){var v=val(o,x[0]);return '<td'+(/phone/.test(x[0])?' dir="ltr"':'')+'>'+esc(String(v))+'</td>'}).join('')+'</tr>'}).join('')||'<tr><td colspan="'+(C.length||1)+'">אין רכישות להצגה</td></tr>'}
+  function csv(){var C=cols(),q=function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+    var t='﻿'+C.map(function(x){return q(x[1])}).join(',')+'\n'+rows().map(function(o){return C.map(function(x){return q(x[0]==='amount'?o.amount:val(o,x[0]))}).join(',')}).join('\n');
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));a.download='רכישות.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
+  function openO(id,from){var o=D.orders.filter(function(x){return x.id===id})[0];if(!o)return;var k=K(o.pkg);
+    var dl=document.createElement('dialog');dl.className='pvdlg';dl.setAttribute('aria-labelledby','pvdh');
+    var r=function(l,v,ltr){return v||v===0?'<div class="pvr"><span>'+l+'</span><b'+(ltr?' dir="ltr"':'')+'>'+esc(String(v))+'</b></div>':''};
+    dl.innerHTML='<form method="dialog" class="pvdx"><button aria-label="סגירה">✕</button></form><h2 id="pvdh">רכישה '+esc(o.no)+'</h2>'
+      +'<h3>הרוכש</h3>'+r('שם',o.name)+r('טלפון',o.phone,1)+r('טלפון נוסף',o.phone2,1)+r('עיר',o.city)+r('כתובת',o.addr)+r('מייל',o.email,1)+(o.nedName&&o.nedName!==o.name?r('בעל הכרטיס (נדרים)',o.nedName):'')
+      +'<h3>מה נרכש</h3>'+(k?r('חבילה',kn(k)+' · '+nis(k.price)):'')+r('מתנה',o.bonus)
+      +'<ul class="pvl">'+o.lines.map(function(L){var p=P(L.p),x=L.n-L.pkg-L.bonus;return '<li>'+esc((p.num!=null?p.num+' ':'')+(p.name||''))+': '+(L.n===1?'כרטיס אחד':L.n+' כרטיסים')+(k&&L.pkg?(x>0?' ('+L.pkg+' מהחבילה, '+x+' בתשלום נפרד)':' מהחבילה'):'')+(L.bonus?' · '+L.bonus+' מתנה':'')+'</li>'}).join('')+'</ul>'
+      +r('סך הכל כרטיסים',cnt(o))+(o.don>0?r('תרומה',nis(o.don)):'')
+      +'<h3>מספרי הכרטיסים בהגרלה</h3><div id="pvtk" class="pvtk">'+(o.status==='paid'?'טוען…':'אין כרטיסים לפני תשלום')+'</div>'
+      +'<h3>תשלום</h3>'+r('מצב',STT[o.status]||o.status)+r('סכום',nis(o.amount))+r('אמצעי תשלום',o.pay)+(o.inst?r('תשלומים',o.inst.n+' × '+nis(o.inst.p)):'')+r('מספר אישור',o.conf,1)+r('ערוץ',CH[o.channel]||o.channel)+r('תאריך',dt(o.at))
+      +(o.rep?r('נציג',(o.rep.name||'')+' ('+o.rep.code+')'):'')+r('הערה',o.note);
+    document.body.appendChild(dl);dl.addEventListener('close',function(){dl.remove();if(from&&from.focus)from.focus()});dl.showModal();
+    if(o.status==='paid')post({a:'pviewOrder',s:SLUG,v:V,pin:PIN,id:o.id}).then(function(j){var e=dl.querySelector('#pvtk');if(!e)return;if(j._st!==200||!j.tickets){e.textContent='לא הצלחנו לטעון';return}
+      var by={};j.tickets.forEach(function(t){(by[t.product_id]=by[t.product_id]||[]).push(t.serial)});
+      e.innerHTML=Object.keys(by).map(function(id){var p=P(id);return '<div><b>'+esc((p.num!=null?p.num+' ':'')+(p.name||''))+':</b> <span dir="ltr">'+by[id].join(', ')+'</span></div>'}).join('')||'אין כרטיסים'})}
+  function tabP(){var c=$('pvpan'),st={};(D.stats.products||[]).forEach(function(x){st[x.id]=x});
+    var L=D.products.map(function(p){var x=st[p.id]||{};return {num:p.num,name:p.name,price:p.price,t:x.tickets||0,k:x.pkg||0,b:x.buyers||0,r:x.revenue||0}});
+    L.sort(function(a,b){return SRT==='n'?(+a.num||0)-(+b.num||0):SRT==='r'?b.r-a.r:b.t-a.t});
+    c.innerHTML='<div class="pvctl"><label>מיון: <select id="pvsrt"><option value="t"'+(SRT==='t'?' selected':'')+'>הכי הרבה כרטיסים</option><option value="r"'+(SRT==='r'?' selected':'')+'>הכי הרבה הכנסה</option><option value="n"'+(SRT==='n'?' selected':'')+'>לפי מספר מוצר</option></select></label></div>'
+      +'<div class="pvw"><table class="pvtb"><caption class="sr">כרטיסים שנרכשו לכל מוצר</caption><thead><tr><th scope="col">מוצר</th><th scope="col">מחיר כרטיס</th><th scope="col">כרטיסים</th><th scope="col">מתוכם בחבילות</th><th scope="col">בנפרד</th><th scope="col">רוכשים</th><th scope="col">הכנסה מכרטיסים בנפרד</th></tr></thead><tbody>'
+      +L.map(function(p){return '<tr><th scope="row">'+esc(p.num+' '+p.name)+'</th><td>'+nis(p.price)+'</td><td><b>'+p.t+'</b></td><td>'+p.k+'</td><td>'+(p.t-p.k)+'</td><td>'+p.b+'</td><td>'+nis(Math.round(p.r*100)/100)+'</td></tr>'}).join('')+'</tbody></table></div>';
+    $('pvsrt').onchange=function(){SRT=this.value;tabP();$('pvsrt').focus()}}
+  function tabK(){var c=$('pvpan'),st={};(D.stats.pkgs||[]).forEach(function(x){st[x.id]=x});
+    var no=D.orders.filter(function(o){return o.status==='paid'&&!o.pkg}),na=no.reduce(function(t,o){return t+o.amount},0);
+    c.innerHTML='<div class="pvw"><table class="pvtb"><caption class="sr">מכירות לפי חבילה</caption><thead><tr><th scope="col">חבילה</th><th scope="col">מחיר</th><th scope="col">נמכרו</th><th scope="col">סכום</th></tr></thead><tbody>'
+      +D.pkgs.map(function(k){var x=st[k.id]||{};return '<tr><th scope="row">'+esc(kn(k))+'</th><td>'+nis(k.price)+'</td><td><b>'+(x.sold||0)+'</b></td><td>'+nis(Math.round((x.amount||0)*100)/100)+'</td></tr>'}).join('')
+      +'<tr><th scope="row">רכישות בלי חבילה</th><td>–</td><td><b>'+no.length+'</b></td><td>'+nis(Math.round(na*100)/100)+'</td></tr></tbody></table></div><p class="pvsum">הסכום בחבילות הוא מחיר החבילות בלבד, בלי כרטיסים נוספים שנרכשו איתן.</p>'}
+  load();
+}
+
 /* ===== דף התקדמות המכירה ===== */
 function progView(){
   document.body.classList.add('pg');
+  if(Q.get('v'))pvView(Q.get('v'));
   function load(){get({a:'progress',s:SLUG}).then(function(j){
     if(j._st!==200){closed('דף ההתקדמות לא פעיל');return}
     var pct=j.goal&&j.amount!=null?Math.min(100,Math.round(j.amount/j.goal*100)):0,left='';
