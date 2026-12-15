@@ -537,6 +537,14 @@ function buyView(){
     else if(!(r.lines||[]).length||!r.bonus)hint=tr?'קונים '+tr[0][0]+' כרטיסים מאותו מחיר ומקבלים '+tr[0][1]+' במתנה':'קונים '+tb.per+' כרטיסים מאותו מחיר ומקבלים '+tb.add+(tb.add>1?' כרטיסים':' כרטיס')+' במתנה';
     (r.bgroups||[]).forEach(function(g){rows+='<div class="cdl bn"><div><b>🎁 '+(g.n>1?g.n+' כרטיסי בונוס':'כרטיס בונוס')+' במתנה</b> · לכל מוצר במחיר '+nis(g.price)+'<small>'+(g.picked?'בחרתם '+g.picked+' מתוך '+g.n+(g.picked<g.n?', השאר ייכנסו אוטומטית':''):'עוד לא בחרתם. אם לא תבחרו, הבונוס ייכנס למוצר שבחרתם הכי הרבה')+'</small><button type="button" class="cdbb" data-bpk="'+g.price+'" data-bpn="'+g.n+'" style="margin-top:4px">בחירת מוצרים לבונוס</button></div></div>'});
     return {rows:rows,hint:hint}}
+  /* הודעה קופצת כשמספר כרטיסי הבונוס עולה (לא בטעינת הדף) */
+  var LBN=-1;function bnNew(r){var n=r&&!r.error?(r.bonus||0):0,was=LBN;LBN=n;if(was<0||n<=was||!S.open)return;
+    var g=(r.bgroups||[]).filter(function(x){return x.n>x.picked})[0];if(!g)return;var add=n-was;
+    var o=document.createElement('dialog');o.className='bpdlg';o.setAttribute('aria-labelledby','bnh');
+    o.innerHTML='<h2 id="bnh">🎁 '+(add>1?'קיבלתם '+add+' כרטיסי בונוס במתנה!':'קיבלתם כרטיס בונוס במתנה!')+'</h2><p>אפשר לבחור לו כל מוצר במחיר '+nis(g.price)+'. אם לא תבחרו, הוא ייכנס למוצר שבחרתם הכי הרבה.</p><div class="bpa"><button type="button" class="go" data-bn="1">בחירת מוצר</button><button type="button" class="ghost" data-bn="0">אחר כך</button></div>';
+    var fr=document.activeElement;document.body.appendChild(o);
+    o.addEventListener('click',function(e){var b=e.target.closest('[data-bn]');if(!b)return;var go=b.dataset.bn==='1';o.close();if(go)bpPop(g.price,g.n,fr)});
+    o.addEventListener('close',function(){o.remove();if(fr&&fr.isConnected&&fr.focus)fr.focus()});o.showModal()}
   /* חלון בחירת מוצרים לכרטיסי הבונוס */
   function bpPop(pr,n,from){var L=(S.products||[]).filter(function(p){return p.active!==false&&+p.price===+pr}).sort(function(a,b){return a.num-b.num});
     var o=document.createElement('dialog');o.className='bpdlg';o.setAttribute('aria-labelledby','bph');
@@ -710,7 +718,7 @@ function buyView(){
     var cm=capAll();if(cm)mlNote(cm);
     catSync();cartSave();
     if(window.MLJourney)MLJourney.prog($('jprog'),jv(),S.products,qty,S.open);
-    var el=$('sum'),r=AuctionPrice.price(S.products,pkg,items(),bpArr()),note='',c=S.cfg;if(r.error==='empty'&&DON>0)r={amount:0,count:0,lines:[],left:null,pkgPrice:0,extra:0,bonus:0};cartSync(r);if(window.MLCine){MLCine.sync(qty);MLCine.count(r&&!r.error?r.count:0)}
+    var el=$('sum'),r=AuctionPrice.price(S.products,pkg,items(),bpArr()),note='',c=S.cfg;if(r.error==='empty'&&DON>0)r={amount:0,count:0,lines:[],left:null,pkgPrice:0,extra:0,bonus:0};cartSync(r);bnNew(r);if(window.MLCine){MLCine.sync(qty);MLCine.count(r&&!r.error?r.count:0)}
     if(pkg&&!r.error){if(pkg.kind==='free')note=r.left.tickets?'נותרו '+r.left.tickets+' כרטיסים לחלוקה מתוך '+pkg.qty:'ניצלתם את כל הכרטיסים בחבילה';
       else if(pkg.kind==='credit')note=r.left.credit?'נותרו '+nis(r.left.credit)+' לניצול מתוך החבילה':'ניצלתם את כל שווי החבילה';
       else note='החבילה כוללת כרטיסים קבועים. כרטיסים נוספים בתשלום רגיל';
