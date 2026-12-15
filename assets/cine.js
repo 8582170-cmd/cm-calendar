@@ -46,7 +46,10 @@
         + '<div class="cn-bnr-b">' + (k.b1 ? '<p class="h">' + br(k.b1) + '</p>' : '') /* בבאנר הכותרת כבר בתוך הסרטון: מוצגת רק אם הוגדרה */ + (b2 ? '<p class="s">' + br(b2) + '</p>' : '') + '<button type="button" class="cn-bnr-go">' + esc(k.rt || 'כניסה למכירה') + '</button></div>';
       var go = function () { var y = el.getBoundingClientRect().top + window.scrollY + el.offsetHeight; try { window.scrollTo({ top: y, behavior: 'smooth' }) } catch (e) { window.scrollTo(0, y) } };
       el.querySelector('.cn-bnr-go').onclick = go; el.querySelector('.cn-bnr-m').onclick = go;
-      var vd = el.querySelector('video'); if (vd) { vd.muted = true; var pl = vd.play(); if (pl && pl.catch) pl.catch(function () {}); }
+      /* צורת הבאנר לפי הסרטון עצמו (לא חותכים את התמונה). במסך נמוך - הבאנר צר יותר ובמרכז, כדי שכל התמונה תיראה */
+      var bm = el.querySelector('.cn-bnr-m'), fit = function (w, h) { if (!w || !h) return; var ar = w / h; bm.style.aspectRatio = w + '/' + h; bm.style.maxWidth = 'calc(78vh * ' + ar.toFixed(4) + ')'; bm.style.marginInline = 'auto'; };
+      if (pst) { bm.style.backgroundImage = 'url("' + pst.replace(/"/g, '') + '")'; bm.style.backgroundSize = 'cover'; bm.style.backgroundPosition = 'center'; var pi = new Image(); pi.onload = function () { fit(pi.naturalWidth, pi.naturalHeight); }; pi.src = pst; }
+      var vd = el.querySelector('video'); if (vd) { vd.addEventListener('loadedmetadata', function () { fit(vd.videoWidth, vd.videoHeight); }); vd.muted = true; var pl = vd.play(); if (pl && pl.catch) pl.catch(function () {}); }
       ST.introEl = el; bind(); frameAll(); return;
     }
     el.className = 'cn-intro'; el.setAttribute('aria-label', o.title || 'כניסה');
