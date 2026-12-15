@@ -106,6 +106,8 @@ function winName(mode, x) {
 const TXT_KEYS = ['kick', 'pkgs', 'prods', 'sum', 'price', 'noPkg', 'prodNo', 'pay', 'faq', 'terms', 'listen', 'badge', 'badgeMid'];
 const txtOf = t => { t = t && typeof t === 'object' ? t : {}; const o = {}; for (const k of TXT_KEYS) { const v = clean(t[k], 40); if (v) o[k] = v; } const i = clean(t.intro, 600), f = clean(t.foot, 400), th = clean(t.thanks, 400); if (i) o.intro = i; if (f) o.foot = f; if (th) o.thanks = th; return o; };
 const wantList = l => Array.isArray(l) ? l.map(x => clean(x, 40)).filter(Boolean).slice(0, 12) : [];
+/* סדר ההגרלות: לפי מה שנקבע בניהול, ומוצרים שלא סודרו בסוף לפי מספר */
+const drawSort = (s, L) => { const o = ((s.cfg || {}).drawOrder || []), ix = id => { const i = o.indexOf(+id); return i < 0 ? 1e9 : i; }; return L.slice().sort((x, y) => ix(x.id) - ix(y.id) || x.num - y.num); };
 function cfgOf(s) {
   const c = s.cfg || {};
   return { title: c.title || s.name || '', sub: c.sub || '', drawAt: c.drawAt || '', drawTime: c.drawTime || '', winners: c.winners !== false, cd: { open: !(c.cd && c.cd.open === false), close: !(c.cd && c.cd.close === false), draw: !(c.cd && c.cd.draw === false) }, openAt: c.openAt || '', closeAt: c.closeAt || '', phoneLine: c.phoneLine || '', goal: +c.goal || 0,
@@ -428,6 +430,7 @@ function cleanCfg(old, b) {
   if (b.winners != null) c.winners = !!b.winners;
   if (b.winNames != null) c.winNames = ['first', 'full'].includes(b.winNames) ? b.winNames : '';
   if (b.winCity != null) c.winCity = !!b.winCity;
+  if (b.drawOrder != null) c.drawOrder = [...new Set((Array.isArray(b.drawOrder) ? b.drawOrder : []).map(x => Math.floor(+x)).filter(x => x > 0))].slice(0, 2000); /* סדר ההגרלות (מזהי מוצרים) */
   if (b.cd && typeof b.cd === 'object') c.cd = { open: b.cd.open !== false, close: b.cd.close !== false, draw: b.cd.draw !== false };
   if (b.goal != null) c.goal = Math.max(0, Math.min(1e9, +b.goal || 0));
   ['repWeb', 'repPhone', 'priceMode'].forEach(k => { if (b[k] != null) c[k] = clean(b[k], 10); });
@@ -758,7 +761,11 @@ module.exports = async (req, res) => {
     if (a === 'liveState') {
       res.setHeader('Cache-Control', 'private, no-store');
       const s = await load(b.s, true); if (!s || s.status === 'draft') return json(res, 404, { error: 'no sale' });
-      const c = cfgOf(s); if (!c.live.on) return json(res, 404, { error: 'off' });
+      const c = cfgOf(s);
+      /* הדגמה: רק כותרת, עיצוב ומוצרים בסדר ההגרלות, בלי זוכים ובלי כרטיסים (עובד גם כשהצפייה החיה כבויה) */
+      if (b.demo) return json(res, 200, { title: c.title, logo: c.logo, color: c.color, conf: c.live.conf, box: c.live.box, camDefault: !!(c.cine && c.cine.on && !c.cine.cam), roll: ROLL, rolling: null, results: [],
+        products: drawSort(s, s.products.filter(p => p.active !== false)).map(p => ({ num: p.num, name: p.name || '', img: p.img || '', draws: +p.draws || 1, done: 0 })) });
+      if (!c.live.on) return json(res, 404, { error: 'off' });
       const now = Date.now();
       const W0 = (await db('auction_draw?sale_id=eq.' + s.id + "&kind=eq.win&select=id,product_id,round,serial,customer_id,created_at&order=created_at.desc&limit=400").catch(() => [])) || [];
       const pm = new Map(s.products.map(p => [p.id, p]));
@@ -785,7 +792,7 @@ module.exports = async (req, res) => {
       return json(res, 200, { title: c.title, logo: c.logo, color: c.color, conf: c.live.conf, box: c.live.box, camDefault: !!(c.cine && c.cine.on && !c.cine.cam), now, roll: ROLL, open: isOpen(s),
         rolling: rolling ? { pool: rpool ? rpool.pool : [], n: rpool ? rpool.n : 0, id: rolling.id, product: pv(rolling.product_id), round: rolling.round, at: Date.parse(rolling.created_at), revealAt: Date.parse(rolling.created_at) + ROLL } : null,
         results: shown.slice(0, 60).map(w => ({ id: w.id, product: pv(w.product_id), round: w.round, serial: w.serial, name: nm(cu.get(w.customer_id)), city: c.winCity ? (cu.get(w.customer_id) || {}).city || '' : '', at: Date.parse(w.created_at) })),
-        products: s.products.filter(p => p.active !== false).sort((x, y) => x.num - y.num).map(p => ({ ...pv(p.id), done: cnt[p.id] || 0 })) });
+        products: drawSort(s, s.products.filter(p => p.active !== false)).map(p => ({ ...pv(p.id), done: cnt[p.id] || 0 })) });
     }
     if (a === 'winners') {
       const s = await load(b.s); if (!s) return json(res, 404, { error: 'no sale' });

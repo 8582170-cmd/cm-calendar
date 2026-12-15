@@ -87,7 +87,7 @@ function demo(){
   var tag=document.createElement('div');tag.className='demo';tag.setAttribute('role','status');tag.textContent='הדגמה · לא הגרלה אמיתית';document.body.appendChild(tag);
   var NM=['משה כ.','שרה ל.','יעקב ר.','רבקה פ.','אברהם ש.','חיה ב.','יוסף ג.','מרים ו.','דוד ז.','לאה ט.','שמואל מ.','אסתר נ.','חיים ס.','רחל ע.','מנחם ק.'],CT=['בני ברק','ירושלים','בית שמש','אלעד','מודיעין עילית','ביתר עילית','אשדוד','חיפה','צפת','נתניה'];
   var rnd=function(n){return Math.floor(Math.random()*n)},B=null,R=[],k=0,pi=0,ROLL=26000;
-  function info(){return fetch(API+'&a=liveState&s='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(j){
+  function info(){return fetch(API+'&a=liveState&demo=1&s='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(j){
     if(j&&j.products&&j.products.length){if(j.roll)ROLL=j.roll;return {title:j.title,logo:j.logo,color:j.color,conf:j.conf!==false,box:j.box,camDefault:j.camDefault,products:j.products.map(function(p){return {num:p.num,name:p.name,img:p.img,draws:p.draws||1,done:0}})}}
     return fetch(API+'&a=sale&s='+encodeURIComponent(SLUG)).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(s){if(!s||!s.products)return null;var c=s.cfg||{};
       return {title:c.title||s.name||'',logo:c.logo||'',color:c.color||'',conf:true,box:'',camDefault:false,products:s.products.filter(function(p){return p.active!==false}).sort(function(x,y){return x.num-y.num}).map(function(p){return {num:p.num,name:p.name,img:p.img||'',draws:+p.draws||1,done:0}})}})})}
