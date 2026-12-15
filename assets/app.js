@@ -1159,10 +1159,18 @@ function fontCSS(fam){const f=FONT_MAP[fam];return '"'+fam+'",'+(f&&f[2]==='s'?'
 const loadedFonts=new Set(['Assistant','Bellefair','David Libre','Frank Ruhl Libre','Suez One']);
 function loadFont(fam){
   if(!fam||loadedFonts.has(fam)||!FONT_MAP[fam])return;loadedFonts.add(fam);
+  if(FONT_MAP[fam][4]){MLXF.face(FONT_MAP[fam][4]);if(document.fonts)document.fonts.load('16px "'+fam+'"','אבג').then(()=>document.fonts.ready).then(fit).catch(()=>{});return}
   const w=FONT_MAP[fam][3],l=document.createElement('link');l.rel='stylesheet';
   l.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(fam).replace(/%20/g,'+')+(w?':wght@'+w:'')+'&display=swap';
   l.onload=()=>{if(document.fonts)document.fonts.ready.then(fit)};document.head.appendChild(l);
 }
+/* גופנים מסחריים שהודלקו בניהול (assets/xfonts.js, api/_xfonts.js): קבוצה "מיוחדים" בסוף רשימת הגופנים.
+   שם המשפחה הוא המזהה (ml-otz-...), כך ששינוי השם בניהול לא שובר עיצוב שמור. */
+function xfontsInit(){if(!window.MLXF)return;MLXF.list().then(L=>{if(!L.length||FONTS.some(g=>g[2]==='x'))return;
+  const G=['מיוחדים',L.map(f=>[f.id,f.label,f.serif?'s':'a','',f]),'x'];FONTS.push(G);G[1].forEach(f=>FONT_MAP[f[0]]=f);
+  document.querySelectorAll('select').forEach(s=>{if(!s.querySelector('optgroup')||![...s.options].some(o=>o.value&&FONT_MAP[o.value]))return;
+    const v=s.value,o0=s.options[0],first=o0&&o0.value===''?o0.textContent:'';s.innerHTML=fontOptions(first);s.value=v});
+  let J='';try{J=JSON.stringify(state)}catch(e){}L.forEach(f=>{if(J.indexOf('"'+f.id+'"')>=0)loadFont(f.id)})})}
 function fontOptions(def){return opt('',def)+FONTS.map(([g,l])=>'<optgroup label="'+g+'">'+l.map(f=>opt(f[0],f[1])).join('')+'</optgroup>').join('')}
 function pageShell(label,key){
   const [w,h]=pageDims(),s=state.s;
@@ -3189,6 +3197,7 @@ function fillStatic(){
   $('#zmanimChecks').innerHTML=ZMANIM.map(z=>'<label class="chk"><input type="checkbox" data-z="'+z[0]+'"> '+z[1]+'</label>').join('');
   $('#swatches').innerHTML=ACCENTS.map(a=>'<button type="button" class="sw" style="background:'+a+'" data-acc="'+a+'" aria-label="צבע '+a+'"></button>').join('')+'<input type="color" id="accentCustom" aria-label="צבע אחר">';
   $('#headFont').innerHTML=fontOptions('לפי הסגנון');$('#bodyFont').innerHTML=fontOptions('אסיסטנט (ברירת מחדל)');
+  xfontsInit();
   FONTS.forEach(([,l])=>l.forEach(f=>{}));
   $('#gDay').innerHTML=Array.from({length:30},(_,i)=>opt(i+1,gem(i+1))).join('');
   $('#gMonth').innerHTML=HEB_ORDER.map(m=>opt(m,hebMonthOpt(m))).join('');

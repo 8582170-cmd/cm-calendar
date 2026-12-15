@@ -68,8 +68,11 @@ var LOCAL = [], webState = { Assistant: 1, 'Frank Ruhl Libre': 1 };
 /* אוסף הגופנים של האתר (אותו קטלוג של הברכות): [מזהה, קובץ, תווית, סוג, מוצג, קובץ מודגש, יצרן] */
 var MY = {}, MYL = [], catDone = false;
 function loadCatalog(){
-  return fetch('/assets/greetings/fonts/catalog.json?v=3').then(function(r){ return r.json() }).then(function(list){
-    list.forEach(function(c){ MY[c[0]] = { label: c[2] || c[0], url: '/assets/greetings/fonts/' + c[1] + '?v=2', b: c[5] ? '/assets/greetings/fonts/' + c[5] + '?v=2' : null, st: null } });
+  /* גופנים מסחריים (סימון "x" בקטלוג) מוצגים רק אם הודלקו בניהול, עם השם שנקבע שם (api/_xfonts.js) */
+  var XL = window.MLXF ? MLXF.list() : Promise.resolve([]);
+  return Promise.all([fetch('/assets/greetings/fonts/catalog.json?v=4').then(function(r){ return r.json() }), XL]).then(function(rr){
+    var list = rr[0], XO = {}; (rr[1] || []).forEach(function(f){ XO[f.id] = f });
+    list.forEach(function(c){ if (c[7] === 'x') { if (!XO[c[0]]) return; c = c.slice(); c[2] = XO[c[0]].label } MY[c[0]] = { label: c[2] || c[0], url: '/assets/greetings/fonts/' + c[1] + '?v=2', b: c[5] ? '/assets/greetings/fonts/' + c[5] + '?v=2' : null, st: null } });
     MYL = Object.keys(MY).sort(function(a, b){ return MY[a].label.localeCompare(MY[b].label, 'he') });
   }).catch(function(){}).then(function(){ catDone = true; fillFonts(); updateProps() });
 }

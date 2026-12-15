@@ -76,6 +76,8 @@ module.exports = async (req, res) => {
   if (cp === '_ops') return require('./_ops')(req, res);
   /* אתר התרמה (קמפיינים, נציגים, קבוצות) */
   if (cp === '_products') { res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300'); return require('./_lib').json(res, 200, { list: (await require('./_products').cfg()).map(x => ({ k: x.k, show: x.show, index: x.index })) }); }
+  /* גופנים מסחריים שהודלקו בניהול (api/_xfonts.js): ללוח, לעורך הדפים ולעורך ה-PDF */
+  if (cp === '_xfonts') { res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300'); return json(res, 200, { fonts: await require('./_xfonts').list() }); }
   if (cp === '_pdfpay') return require('./_pdfpay')(req, res);
   if (cp === '_sign') return require('./_pdfsign')(req, res);
   if (cp === '_give') return require('./_give')(req, res);

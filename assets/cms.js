@@ -67,11 +67,16 @@
   /* גופן, גודל, הדגשה, צבע ויישור לכל טקסט, וגופן לכל הדף */
   var FONTS = ['Assistant','Heebo','Rubik','Varela Round','Alef','Secular One','Suez One','Frank Ruhl Libre','David Libre','Noto Serif Hebrew','Bellefair','Miriam Libre','Karantina','Amatic SC'];
   var SERIF = { 'Frank Ruhl Libre':1, 'David Libre':1, 'Noto Serif Hebrew':1, 'Bellefair':1 };
+  /* גופנים מסחריים שהודלקו בניהול (api/_xfonts.js). נטענים רק כשעורכים, או כשהדף משתמש באחד מהם */
+  var XL = {}, XP = null;
+  function xload(){ return XP || (XP = fetch('/api/pricing?c=_xfonts').then(function(r){ return r.ok ? r.json() : {} }).then(function(j){ ((j && j.fonts) || []).forEach(function(f){ if (/^ml-[\w-]+$/.test(f.id)) { XL[f.id] = f; if (f.serif) SERIF[f.id] = 1 } }) }).catch(function(){})) }
+  function ok(f){ return FONTS.indexOf(f) >= 0 || !!(f && XL[f]) }
   function fam(f){ return "'" + f + "'," + (SERIF[f] ? 'serif' : 'sans-serif') }
-  function font(f){ if (FONTS.indexOf(f) < 0) return; var id = 'cmsf-' + f.replace(/\W/g, ''); if (document.getElementById(id)) return;
+  function font(f){ if (!ok(f)) return; var id = 'cmsf-' + f.replace(/\W/g, ''); if (document.getElementById(id)) return;
+    if (XL[f]) { var s = document.createElement('style'); s.id = id; s.textContent = '@font-face{font-family:"' + f + '";src:url(' + XL[f].url + ') format("woff");font-display:swap}'; document.head.appendChild(s); return }
     var l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + f.replace(/ /g, '+') + ':wght@400;700&display=swap'; document.head.appendChild(l) }
   function css(o){ o = o || {}; var r = [];
-    if (FONTS.indexOf(o.ff) >= 0) { font(o.ff); r.push('font-family:' + fam(o.ff)) }
+    if (ok(o.ff)) { font(o.ff); r.push('font-family:' + fam(o.ff)) }
     if (+o.fs >= 8 && +o.fs <= 120) r.push('font-size:' + Math.round(+o.fs) + 'px');
     if (o.fw === 'b' || o.fw === 'n') r.push('font-weight:' + (o.fw === 'b' ? 700 : 400));
     if (o.fi === 'i' || o.fi === 'n') r.push('font-style:' + (o.fi === 'i' ? 'italic' : 'normal'));
@@ -91,12 +96,13 @@
       setSt(p, S[k]) }) }) }
   function pgApply(data){ var g = data.page || {}, st = document.getElementById('cms-font'), c = '', NOT = ':not(.mla-p *):not(.mla-p):not(.sheet-wrap *):not([data-cms-skip] *)';
     function sel(L){ return L.map(function(t){ return 'body ' + t + NOT }).join(',') }
-    if (FONTS.indexOf(g.ff) >= 0) { font(g.ff); c += 'body{font-family:' + fam(g.ff) + '}' + sel(['p','li','label','button','input','textarea','select','td','th','a','span','small','div','summary','figcaption','strong','b']) + '{font-family:' + fam(g.ff) + '}' }
-    if (FONTS.indexOf(g.hf) >= 0) { font(g.hf); c += sel(['h1','h2','h3','h4','h1 *','h2 *','h3 *','h4 *']) + '{font-family:' + fam(g.hf) + '}' }
+    if (ok(g.ff)) { font(g.ff); c += 'body{font-family:' + fam(g.ff) + '}' + sel(['p','li','label','button','input','textarea','select','td','th','a','span','small','div','summary','figcaption','strong','b']) + '{font-family:' + fam(g.ff) + '}' }
+    if (ok(g.hf)) { font(g.hf); c += sel(['h1','h2','h3','h4','h1 *','h2 *','h3 *','h4 *']) + '{font-family:' + fam(g.hf) + '}' }
     if (c) { if (!st) { st = document.createElement('style'); st.id = 'cms-font'; document.head.appendChild(st) } st.textContent = c }
     else if (st) st.remove() }
   function apply(data, roots){
     if (!data) return;
+    if (!XP) { var J = ''; try { J = JSON.stringify([data.styles, data.page]) } catch (e) {} if (/"ml-[\w-]+"/.test(J)) xload().then(function(){ apply(data, roots) }) }
     var t = data.texts || {};
     if (roots) { nodes().forEach(function(el){ var k = keyOf(el); if (t[k] != null && el.dataset.cmsApplied !== t[k]) { el.innerHTML = clean(t[k]); el.dataset.cmsApplied = t[k] } });
       phNodes().forEach(function(el){ var k = phKey(el); if (t[k] != null && el.placeholder !== t[k]) el.placeholder = String(t[k]).replace(/<[^>]*>/g, '') });
@@ -162,7 +168,7 @@
     document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('label')) e.preventDefault() }, true);
     window.addEventListener('message', function(e){
       if (e.origin !== location.origin) return; var m = e.data || {};
-      if (m.type === 'cms-load') { data = { texts: (m.data && m.data.texts) || {}, vars: (m.data && m.data.vars) || {}, styles: (m.data && m.data.styles) || {}, page: (m.data && m.data.page) || {} }; apply(data); arm(); parent.postMessage({ type: 'cms-ready', page: PAGE, vars: pageVars(), fonts: FONTS, pg: data.page }, location.origin) }
+      if (m.type === 'cms-load') { data = { texts: (m.data && m.data.texts) || {}, vars: (m.data && m.data.vars) || {}, styles: (m.data && m.data.styles) || {}, page: (m.data && m.data.page) || {} }; apply(data); arm(); xload().then(function(){ var L = {}; Object.keys(XL).forEach(function(k){ L[k] = XL[k].label }); parent.postMessage({ type: 'cms-ready', page: PAGE, vars: pageVars(), fonts: FONTS.concat(Object.keys(XL)), fontL: L, pg: data.page }, location.origin) }) }
       if (m.type === 'cms-page') { data.page[m.name] = m.value; pgApply(data) }
       if (m.type === 'cms-var') { data.vars[m.name] = m.value; apply(data) }
       if (m.type === 'cms-collect') parent.postMessage({ type: 'cms-data', page: PAGE, data: data }, location.origin);
@@ -178,6 +184,7 @@
       '<button data-a="right" title="יישור לימין" style="' + bs + '">⇥</button><button data-a="center" title="מרכוז" style="' + bs + '">≡</button><button data-a="left" title="יישור לשמאל" style="' + bs + '">⇤</button>' +
       '<button data-a="x" title="החזרת העיצוב למקור" style="' + bs + '">↺ מקור</button>';
     document.body.appendChild(tb);
+    xload().then(function(){ var s = tb.querySelector('[data-a=ff]'); Object.keys(XL).forEach(function(id){ var o = document.createElement('option'); o.value = id; o.textContent = XL[id].label; o.style.fontFamily = fam(id); s.appendChild(o); font(id) }) });
     function kOf(el){ return el.getAttribute('data-cmsk') || el.getAttribute('data-cmstx') }
     function hex(c){ var m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c || ''); return m ? '#' + [m[1], m[2], m[3]].map(function(x){ return ('0' + (+x).toString(16)).slice(-2) }).join('') : '#000000' }
     function place(){ if (!cur) return; var r = cur.getBoundingClientRect(); tb.style.display = 'flex';
