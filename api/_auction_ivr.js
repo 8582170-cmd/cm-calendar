@@ -11,7 +11,9 @@ const A = () => require('./_auction'), C = require('./_auction_core');
 
 const tts = s => String(s || '').replace(/[.=&"<>,]/g, ' ').replace(/[״׳'`]/g, '').replace(/\s+/g, ' ').trim();
 /* פסיק (וגם נקודה בסוף משפט) מפרידים בין קטעי הקראה (ימות משתמשים בפסיק כמפריד, ולכן אי אפשר להעביר אותו בתוך הטקסט): כל קטע מושמע בנפרד עם הפסקה קצרה ביניהם */
-const T = s => { const ps = String(s || '').split(/[,،]|\.(?=\s|$)/).map(x => tts(x)).filter(x => /[\u0590-\u05FFA-Za-z0-9]/.test(x)); /* קטע בלי אותיות או ספרות (למשל רק "!") לא מוקרא */ return (ps.length ? ps : ['']).map(x => 't-' + x).join('.'); };
+/* קטע ארוך מ-30 תווים מפוצל בין מילים: ימות המשיח משמיעה "שגיאה בהקראה" בקטעים ארוכים */
+const SPL = x => { const o = []; while (x.length > 32) { let i = x.lastIndexOf(' ', Math.min(30, x.length - 9)); if (i < 6) { i = x.indexOf(' ', 30); if (i < 0 || x.length - i - 1 < 6) break; } o.push(x.slice(0, i)); x = x.slice(i + 1); } o.push(x); return o; };
+const T = s => { const ps = [].concat(...String(s || '').split(/[,،]|\.(?=\s|$)/).map(x => SPL(tts(x)))).filter(x => /[\u0590-\u05FFA-Za-z0-9]/.test(x)); /* קטע בלי אותיות או ספרות (למשל רק "!") לא מוקרא */ return (ps.length ? ps : ['']).map(x => 't-' + x).join('.'); };
 const nis = n => { n = Math.round(+n * 100) / 100; return (Number.isInteger(n) ? n : n.toFixed(2)) + ' שקלים'; };
 
 /* מטמון קצר של המגייסים, לבדיקת קוד נציג בלי לחכות */
@@ -380,11 +382,14 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
     }
     const allCat = k && k.kind === 'fixed' && !(Array.isArray(k.comp) && k.comp.length); /* "כל הקטלוג": לא מקריאים כל מוצר, רק מה שנוסף בתשלום */
     if (ok) q.lines.forEach(L => { const p = byId(L.p); if (!p) return; const paid = L.n - L.pkg - (L.bonus || 0); if (allCat && !paid && !L.bonus) return; const amt = Math.round(paid * +p.price * 100) / 100;
-      out.push(T('מוצר ' + p.num + ' ' + p.name + ' ' + tk(L.n) + (k && L.pkg && paid ? ' מהם ' + L.pkg + ' מהחבילה' : (k && L.pkg ? ' מהחבילה' : '')) + (paid && +p.price ? (k ? ' ו ' + paid + ' בתשלום נפרד ' : ' ') + 'בסכום ' + nis(amt) : ''))); });
+      out.push(T('מוצר ' + p.num + ' ' + p.name + ', ' + tk(L.n) + (k && L.pkg && paid ? ', מהם ' + L.pkg + ' מהחבילה' : (k && L.pkg ? ' מהחבילה' : '')) + (paid && +p.price ? (k ? ', ו ' + paid + ' בתשלום נפרד' : '') + ', ' + nis(amt) : ''))); });
     else st.cart.forEach(x => { const p = byId(x.p); if (p) out.push(T(tk(x.n) + ' למוצר ' + p.num + ' ' + p.name)); });
     if (st.don > 0) out.push(T('תרומה בסך ' + nis(st.don)));
     if (!out.length) out.push(M(s, 'ph_85ab35'));
-    else if (ok) out.push(T('סך הכל ' + tk(q.count) + (k && +q.pkgPrice ? ' מחיר החבילה ' + nis(q.pkgPrice) + (q.extra ? ' ועוד ' + nis(q.extra) + ' כרטיסים נוספים' : '') : '') + ' בסכום ' + nis(q.amount)));
+    else if (ok) { const xn = q.lines.reduce((a, L) => a + Math.max(0, L.n - L.pkg - (L.bonus || 0)), 0);
+      if (k && +q.pkgPrice && q.extra) out.push(T('מחיר החבילה ' + nis(q.pkgPrice) + ', ועוד ' + nis(q.extra) + ' עבור ' + (xn === 1 ? 'כרטיס נוסף אחד' : xn + ' כרטיסים נוספים') + ', סך הכל ' + tk(q.count) + ', ' + nis(q.amount)));
+      else if (k && +q.pkgPrice) out.push(T('סך הכל ' + tk(q.count) + ', ' + nis(q.amount) + ', עבור החבילה'));
+      else out.push(T('סך הכל ' + tk(q.count) + ', ' + nis(q.amount))); }
     else if (k && !st.cart.length) out.push(M(s, 'ph_b880c2'));
     return out; };
   st.hear = hear;
@@ -420,7 +425,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
   st.leftSay = () => { const k = st.pkg; if (!k || k.kind !== 'free') return ''; const q = quote(), left = !q.error && q.left && q.left.tickets != null ? q.left.tickets : (q.error === 'empty' ? +k.qty || 0 : null); if (left == null) return ''; return left ? [M(s, 'pkgLeft', { 'טקסט': left === 1 ? 'כרטיס אחד' : left + ' כרטיסים' }), pmOf(k) ? M(s, 'pkgPer', { 'כרטיסים': pmOf(k) }) : ''].filter(Boolean).join('.') : M(s, 'pkgDone'); };
   const goSum = () => { const B = bonusOfPkg(st.pkg); if (B && B.mode === 'choose' && !st.bonus) { st.msg.push(M(s, 'ph_cff8e6')); st.bonusNext = 'sum'; st.phase = 'bonus'; } else st.phase = 'sum'; };
   /* שמיעת הסל בחלקים: עד 10 שורות בכל פעם, "להמשך הקישו 1" */
-  const hearStart = () => { const L = hear(); if (L.length <= 12) { st.msg.push(...L); return; } st.hq = L; st.hi = 0; st.hb = st.phase; st.phase = 'hearp'; hearChunk(); };
+  const hearStart = () => { st.usedSaid = true; const L = hear(); if (L.length <= 12) { st.msg.push(...L); return; } st.hq = L; st.hi = 0; st.hb = st.phase; st.phase = 'hearp'; hearChunk(); };
   const hearChunk = () => { const L = st.hq || [], n = st.hi === 0 ? 11 : 10; st.msg.push(...L.slice(st.hi, st.hi + n)); st.hi += n; if (st.hi >= L.length) { st.phase = st.hb || 'more'; st.hq = null; } };
   const listChunk = () => {
     const n = Math.max(3, Math.min(30, +(((s.cfg || {}).ivr || {}).listChunk) || 10)), from = st.allAt || 0;
