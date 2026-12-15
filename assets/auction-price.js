@@ -7,7 +7,7 @@ const MAXQ = 5000;
 /* אילו מוצרים החבילה מכסה: רשימת מזהים, או הכול */
 const covers = (pkg, id) => !Array.isArray(pkg.products) || !pkg.products.length || pkg.products.map(String).includes(String(id));
 
-/* products: [{id, price, active, cfg}], pkg: שורת חבילה או null, items: [{p, n}]
+/* products: [{id, price, active, cfg}], pkg: שורת חבילה, מערך חבילות או null, items: [{p, n}]
    מחזיר { amount, count, lines: [{p, n, pkg}], left, pkgPrice, extra } או { error } */
 function price(products, pkg, items, bpick) {
   const P = new Map((products || []).filter(p => p.active !== false).map(p => [String(p.id), p]));
@@ -19,40 +19,38 @@ function price(products, pkg, items, bpick) {
     want.set(id, (want.get(id) || 0) + n);
     if (want.get(id) > MAXQ) return { error: 'qty', message: 'כמות הכרטיסים גדולה מדי' };
   }
-  const pm = pkg ? (+pkg.maxPer || +((pkg.cfg || {}).maxPer) || 0) : 0; /* מגבלה לכל מוצר בחבילה הזאת */
+  /* חבילה אחת או כמה (מערך). קודם החבילות הקבועות (ההרכב שלהן), אחר כך החבילות לבחירה חופשית ולפי שווי - כל אחת לפי הסדר מכסה מהכרטיסים שנבחרו ועוד לא כוסו. מה שנשאר: בתשלום רגיל */
+  const K = (Array.isArray(pkg) ? pkg : pkg ? [pkg] : []).filter(Boolean);
+  for (const k of K) if (!['free', 'fixed', 'credit'].includes(k.kind)) return { error: 'pkg', message: 'החבילה לא תקינה' };
   /* מגבלה של המוצר עצמו: לא ניתן לקנות יותר. מגבלה של החבילה: החבילה מכסה עד pm כרטיסים לכל מוצר, ומה שמעבר בתשלום רגיל */
   for (const [id, n] of want) { const m1 = +((P.get(id).cfg || {}).maxPer) || 0; if (m1 && n > m1) return { error: 'max', message: 'אפשר לקנות עד ' + m1 + ' כרטיסים למוצר "' + P.get(id).name + '"' }; }
   const lines = new Map(); /* id → { n, pkg } */
   const add = (id, n, fromPkg) => { const L = lines.get(id) || { n: 0, pkg: 0 }; L.n += n; if (fromPkg) L.pkg += n; lines.set(id, L); };
-  let extra = 0, left = null;
-  const kind = pkg ? pkg.kind : '';
-  if (!pkg) { for (const [id, n] of want) { add(id, n, false); extra += n * +P.get(id).price; } }
-  else if (kind === 'free') {
-    /* החבילה מכסה קודם את הכרטיסים היקרים (לטובת הרוכש). מה שמעבר לכמות, או מוצר שהחבילה לא חלה עליו: במחיר רגיל */
-    let q = Math.max(0, Math.floor(+pkg.qty || 0));
-    const order = [...want].sort((a, b) => +P.get(b[0]).price - +P.get(a[0]).price);
-    for (const [id, n] of order) {
-      const c = covers(pkg, id) ? Math.min(n, q, pm || Infinity) : 0;
-      if (c) { add(id, c, true); q -= c; }
-      if (n - c) { add(id, n - c, false); extra += (n - c) * +P.get(id).price; }
-    }
-    left = { tickets: q };
-  } else if (kind === 'fixed') {
+  let extra = 0, left = null; const pks = [];
+  const rest = new Map(want); /* כרטיסים שנבחרו ועוד לא כוסו בחבילה */
+  for (const k of K.filter(k => k.kind === 'fixed')) {
     /* הרכב קבוע: מה שהוגדר בחבילה (או qty כרטיסים, ברירת מחדל אחד, בכל מוצר שהחבילה חלה עליו: "כל הקטלוג"). כל מה שנבחר בנוסף: במחיר רגיל */
-    const comp = Array.isArray(pkg.comp) && pkg.comp.length ? pkg.comp : [...P.keys()].filter(id => covers(pkg, id)).map(id => ({ p: id, n: Math.max(1, Math.floor(+pkg.qty || 1)) }));
+    const comp = Array.isArray(k.comp) && k.comp.length ? k.comp : [...P.keys()].filter(id => covers(k, id)).map(id => ({ p: id, n: Math.max(1, Math.floor(+k.qty || 1)) }));
     for (const c of comp) { const id = String(c.p), n = Math.floor(+c.n || 0); if (P.has(id) && n > 0) add(id, n, true); }
-    for (const [id, n] of want) { add(id, n, false); extra += n * +P.get(id).price; }
-  } else if (kind === 'credit') {
-    /* לפי שווי: הכרטיסים של המוצרים שהחבילה חלה עליהם יורדים מהשווי. מה שמעבר: בתשלום רגיל */
-    let cr = Math.max(0, +pkg.credit || 0);
-    const order = [...want].sort((a, b) => +P.get(b[0]).price - +P.get(a[0]).price);
-    for (const [id, n] of order) {
-      const pr = +P.get(id).price, c0 = covers(pkg, id) && pr > 0 ? Math.min(n, Math.floor(cr / pr + 1e-9)) : (covers(pkg, id) && !pr ? n : 0), c = pm ? Math.min(c0, pm) : c0;
-      if (c) { add(id, c, true); cr = r2(cr - c * pr); }
-      if (n - c) { add(id, n - c, false); extra += (n - c) * pr; }
+    pks.push({ id: k.id, left: null });
+  }
+  for (const k of K.filter(k => k.kind !== 'fixed')) {
+    const pm = +k.maxPer || +((k.cfg || {}).maxPer) || 0; /* מגבלה לכל מוצר בחבילה הזאת */
+    /* החבילה מכסה קודם את הכרטיסים היקרים (לטובת הרוכש) */
+    const order = [...rest].filter(x => x[1] > 0).sort((a, b) => +P.get(b[0]).price - +P.get(a[0]).price);
+    if (k.kind === 'free') {
+      let q = Math.max(0, Math.floor(+k.qty || 0));
+      for (const [id, n] of order) { const c = covers(k, id) ? Math.min(n, q, pm || Infinity) : 0; if (c) { add(id, c, true); q -= c; rest.set(id, n - c); } }
+      pks.push({ id: k.id, left: { tickets: q } }); left = left || {}; left.tickets = (left.tickets || 0) + q;
+    } else {
+      let cr = Math.max(0, +k.credit || 0);
+      for (const [id, n] of order) { const pr = +P.get(id).price, c0 = covers(k, id) && pr > 0 ? Math.min(n, Math.floor(cr / pr + 1e-9)) : (covers(k, id) && !pr ? n : 0), c = pm ? Math.min(c0, pm) : c0;
+        if (c) { add(id, c, true); cr = r2(cr - c * pr); rest.set(id, n - c); } }
+      pks.push({ id: k.id, left: { credit: cr } }); left = left || {}; left.credit = r2((left.credit || 0) + cr);
     }
-    left = { credit: cr };
-  } else return { error: 'pkg', message: 'החבילה לא תקינה' };
+  }
+  /* מה שלא כוסה בחבילות: במחיר רגיל. הסדר נשמר כמו בבחירה */
+  for (const [id, n] of rest) if (n > 0) { add(id, n, false); extra += n * +P.get(id).price; }
   const out = [...lines].map(([p, L]) => ({ p, n: L.n, pkg: L.pkg }));
   /* בונוס כרטיסים (products.tb = { per, add, max }): על כל "per" כרטיסים בתשלום מאותו מחיר, "add" כרטיסים במתנה.
      הרוכש בוחר לאיזה מוצרים (bpick: [{p, n}], רק מוצר באותו מחיר). מה שלא נבחר נכנס למוצר שנרכשו ממנו הכי הרבה כרטיסים באותו מחיר. לא משנה את הסכום */
@@ -79,8 +77,8 @@ function price(products, pkg, items, bpick) {
   }
   const count = out.reduce((s, L) => s + L.n, 0);
   if (!count) return { error: 'empty', message: 'לא נבחרו כרטיסים' };
-  const pkgPrice = pkg ? +pkg.price || 0 : 0;
-  return { amount: r2(pkgPrice + extra), count, lines: out, left, pkgPrice, extra: r2(extra), bonus, bgroups };
+  const pkgPrice = r2(K.reduce((s, k) => s + (+k.price || 0), 0));
+  return { amount: r2(pkgPrice + extra), count, lines: out, left, pkgPrice, extra: r2(extra), bonus, bgroups, pks };
 }
 
 var api = { price: price, covers: covers };
