@@ -831,6 +831,7 @@ module.exports = async (req, res) => {
       const A0 = await viewAuth(s, b); if (A0.e) return json(res, A0.st, A0.e);
       if (a === 'pviewOrder') { const id = String(b.id || ''); if (!/^au[0-9a-f]{22}$/.test(id)) return json(res, 400, { error: 'id' });
         const T = await all('auction_ticket?order_id=eq.' + id + '&sale_id=eq.' + s.id + '&void=is.false&select=serial,product_id,pkg&order=serial.asc'); return json(res, 200, { tickets: T }); }
+      if (((s.cfg || {}).pay || {}).apiKey) await nedPull(s).catch(e => console.error('ned pull', e.message)); /* שמות מנדרים לתשלומים בטלפון, כמו בניהול (לכל היותר פעם ב-4 דקות) */
       return json(res, 200, { name: A0.v.name, ...(await viewData(s)) });
     }
     if (a === 'repLogin') {
