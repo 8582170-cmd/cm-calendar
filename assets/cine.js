@@ -47,8 +47,9 @@
       var go = function () { var y = el.getBoundingClientRect().top + window.scrollY + el.offsetHeight; try { window.scrollTo({ top: y, behavior: 'smooth' }) } catch (e) { window.scrollTo(0, y) } };
       el.querySelector('.cn-bnr-go').onclick = go; el.querySelector('.cn-bnr-m').onclick = go;
       /* צורת הבאנר לפי הסרטון עצמו (לא חותכים את התמונה). במסך נמוך - הבאנר צר יותר ובמרכז, כדי שכל התמונה תיראה */
-      var bm = el.querySelector('.cn-bnr-m'), fit = function (w, h) { if (!w || !h) return; var ar = w / h; bm.style.aspectRatio = w + '/' + h; bm.style.maxWidth = 'calc(78vh * ' + ar.toFixed(4) + ')'; bm.style.marginInline = 'auto'; };
-      if (pst) { bm.style.backgroundImage = 'url("' + pst.replace(/"/g, '') + '")'; bm.style.backgroundSize = 'cover'; bm.style.backgroundPosition = 'center'; var pi = new Image(); pi.onload = function () { fit(pi.naturalWidth, pi.naturalHeight); }; pi.src = pst; }
+      var bm = el.querySelector('.cn-bnr-m'), fit = function (w, h) { if (!w || !h) return; var ar = w / h; bm.style.aspectRatio = w + '/' + h; var b0 = el.querySelector('.cn-bnr-bg'); if (b0) b0.style.height = 'min(78vh, ' + (100 / ar).toFixed(3) + 'vw)'; bm.style.maxWidth = 'calc(78vh * ' + ar.toFixed(4) + ')'; bm.style.marginInline = 'auto'; };
+      if (pst) { var bg = document.createElement('div'); bg.className = 'cn-bnr-bg'; bg.setAttribute('aria-hidden', 'true'); bg.style.backgroundImage = 'url("' + pst.replace(/"/g, '') + '")'; el.insertBefore(bg, el.firstChild); /* רקע מטושטש בצדדים כשהבאנר צר מהמסך */
+        bm.style.backgroundImage = 'url("' + pst.replace(/"/g, '') + '")'; bm.style.backgroundSize = 'cover'; bm.style.backgroundPosition = 'center'; var pi = new Image(); pi.onload = function () { fit(pi.naturalWidth, pi.naturalHeight); }; pi.src = pst; }
       var vd = el.querySelector('video'); if (vd) { vd.addEventListener('loadedmetadata', function () { fit(vd.videoWidth, vd.videoHeight); }); vd.muted = true; var pl = vd.play(); if (pl && pl.catch) pl.catch(function () {}); }
       ST.introEl = el; bind(); frameAll(); return;
     }
@@ -182,7 +183,7 @@
       var y = window.scrollY, iel = ST.introEl, ih = iel ? iel.offsetHeight : 0;
       if (!iel) return;
       /* מצב באנר: הסרגל תמיד מלא, והבאנר מתחיל מתחתיו (לא מוסתר מאחוריו) */
-      if (iel.classList.contains('cn-bnr')) { t.classList.add('solid'); t.classList.remove('hide'); var th = t.offsetHeight; if (th && iel.style.paddingTop !== th + 'px') iel.style.paddingTop = th + 'px'; return; }
+      if (iel.classList.contains('cn-bnr')) { t.classList.add('solid'); t.classList.remove('hide'); var th = t.offsetHeight; if (th && iel.style.paddingTop !== th + 'px') { iel.style.paddingTop = th + 'px'; var bb = iel.querySelector('.cn-bnr-bg'); if (bb) bb.style.top = th + 'px'; } return; }
       t.classList.toggle('solid', y > ih - 90); t.classList.toggle('hide', y > 200 && y < ih - 120);
     };
     ST.topUp(); bind();
