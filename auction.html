@@ -245,14 +245,14 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/orgpages.js?v=3"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
-<script src="/assets/live.js?v=20"></script><script src="/assets/cine.js?v=28"></script>
+<script src="/assets/live.js?v=20"></script><script src="/assets/cine.js?v=30"></script>
 <script src="/assets/live3.js?v=1"></script>
 <script src="/assets/pkgscene.js?v=15"></script>
 <script src="/assets/addr.js?v=2" defer></script>
 <script src="/assets/intro-treasure.js?v=21"></script>
 <script src="/assets/journey.js?v=2"></script>
 <script src="/assets/live2.js?v=4"></script>
-<link rel="stylesheet" href="/assets/site-styles.css?v=48"><link rel="stylesheet" href="/assets/cine.css?v=50">
+<link rel="stylesheet" href="/assets/site-styles.css?v=48"><link rel="stylesheet" href="/assets/cine.css?v=52">
 </head>
 <body>
 <div id="crt" aria-hidden="true"><i class="cl"></i><i class="cr"></i><i class="vl"></i><div class="cm"><div class="ldr-o"><i class="r1"></i><i class="r2"></i><i class="r3"></i><svg class="st" viewBox="0 0 100 100"><path d="M50 4l9 31 31-9-22 24 22 24-31-9-9 31-9-31-31 9 22-24L10 26l31 9z" fill="#E6C36F"/></svg><b class="d d1"></b><b class="d d2"></b><b class="d d3"></b><b class="d d4"></b></div><p class="ldr-t">פותחים את המכירה<span>.</span><span>.</span><span>.</span></p></div></div>
@@ -409,7 +409,7 @@ function buyView(){
     (c.notes||[]).forEach(function(n){h+='<div class="band note'+(n.tone==='ok'?' ok':n.tone==='warn'?' bad':'')+'" role="note">'+esc(n.text)+'</div>'});
     if(c.liveOn)h+='<div class="band"><span>תהיה אפשרות לצפות בהגרלה בשידור חי.</span><a class="lv" href="/auction-live?s='+SLUG+'">לצפייה בהגרלה החיה</a></div>';
     h+=cdHtml(cdPick(c,S.open,S.status));
-    if(!EMB)h+=orgNav(S.cfg.org,'');
+    if(!EMB&&!cineOn())h+=orgNav(S.cfg.org,'');
     h+=(S.give&&S.give.pending?'<div id="gvph"></div>':giveHtml(S.give));
     if(c.banner&&!bgi)h+='<div class="herow'+(c.bnFull?' hfs':'')+'"><img class="hero" src="'+esc(c.banner)+'" alt=""></div>';
     h+='<main id="main">';
@@ -592,9 +592,12 @@ function buyView(){
     if(k.pot){var nw=Date.now(),td=c.drawTime?Date.parse(c.drawTime):NaN,tc=c.closeAt?Date.parse(c.closeAt):NaN,to=0,lb='';/* היעד הקרוב מביניהם: סגירת המכירה או ההגרלה */if(isFinite(tc)&&tc>nw){to=tc;lb='עד סגירת המכירה'}if(isFinite(td)&&td>nw&&(!to||td<to)){to=td;lb='עד ההגרלה'+(c.drawAt?', '+c.drawAt:'')}if($('cnl'))$('cnl').textContent=to?lb:'';var tick=function(){var e=$('cncd');if(!e)return;if(!to){e.innerHTML='';return}var ms=Math.max(0,to-Date.now()),dd=Math.floor(ms/864e5),hh=Math.floor(ms%864e5/36e5),mm=Math.floor(ms%36e5/6e4),ss=Math.floor(ms%6e4/1e3);e.innerHTML=[[dd,'ימים'],[hh,'שעות'],[mm,'דקות'],[ss,'שניות']].map(function(a){return '<span><b>'+a[0]+'</b>'+a[1]+'</span>'}).join('')};tick();clearInterval(cnExtra.t);cnExtra.t=setInterval(tick,1000);
       if(k.potAmt!==false&&(c.progress||k.potPid||k.potAll))get({a:'progress',s:SLUG}).then(function(j){var e=$('cnamt'),pa=j.pot?j.pot.amount:null;if(e&&j._st===200&&pa!=null){e.hidden=false;e.innerHTML='<small>הפרס לזוכה כרגע</small><b>'+nis(Math.floor(pa))+'</b><small>חצי מהסכום שנצבר בקופה</small>'}}).catch(function(){})}
     var m=$('cnmenu');}
+  function cineOn(){var k=cnK();return !!(k&&(k.on||k.prods)&&window.MLCine)}
   function cineInit(c){var k=cnK();if(!k||!(k.on||k.prods)||!window.MLCine)return;
     if(cnI()&&$('cnintro'))MLCine.intro($('cnintro'),k,{title:c.title,logo:c.logo});
     cnExtra(c,k);var menu=[];if((S.pkgs||[]).length&&$('cnpk'))menu.push({id:'cnpk',t:X('pkgs')});if($('cnprods'))menu.push({id:'cnprods',t:X('prods')});if($('cnpot'))menu.push({id:'cnpot',t:'חצי קופה'});if($('cndon'))menu.push({id:'cndon',t:'תרומה'});if($('cncen'))menu.push({id:'cncen',t:'מוקדי המכירה – לתשלום במזומן'});if(c.terms)menu.push({href:'?s='+SLUG+'&view=terms',t:'תקנון'});
+    /* דפי הארגון (צור קשר, הצטרפות לרשימה ועוד) בתפריט העליון, במקום שורה נפרדת */
+    if(window.MLOrg&&c.org){var OL=MLOrg.tabs(c.org);if(OL.length)orgBind(c.org);OL.forEach(function(x){if(menu.some(function(m){return m.t===x[1]}))return;if(x[2]==='pop')menu.push({pop:1,t:x[1]});else if(x[2]==='link')menu.push({href:x[3],t:x[1],same:1});else menu.push({href:'?s='+SLUG+'&view=org&p='+x[0],t:x[1],same:1})})}
     MLCine.top(k,{title:c.title,logo:c.logo,menu:menu,box:!!$('cartfab'),onBox:function(){cartOpen(true)}});
     var r=S.open?AuctionPrice.price(S.products,pkg,items(),bpArr()):null;MLCine.count(r&&!r.error?r.count:0)}
   /* כניסה עם מנעול (cfg.lockIn): מסך מלא, לחיצה על המנעול פותחת אותו ומגלה ספירה לאחור וסכום שנצבר. פעם אחת למבקר, עם דילוג */

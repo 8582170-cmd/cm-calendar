@@ -165,14 +165,23 @@
   }
 
   /* ===== סרגל עליון ===== */
+  function mItems(L) { return (L || []).map(function (m) { return m.pop ? '<button type="button" class="cn-mi" data-ogpop>' + esc(m.t) + '</button>' : '<a href="' + (m.href ? esc(m.href) + (m.same ? '' : '" target="_blank" rel="noopener') : '#' + esc(m.id)) + '">' + esc(m.t) + '</a>' }).join('') }
   function top(k, o) {
     var old = document.getElementById('cntop'); if (old) old.remove();
     o = o || {};
     var t = document.createElement('header'); t.id = 'cntop'; t.className = 'cn-top' + (ST.introEl ? '' : ' nointro solid');
-    t.innerHTML = '<a class="cn-brand" href="#" aria-label="' + esc(o.title || '') + '">' + (ok(o.logo) ? '<img class="cn-blogo" alt="' + esc(o.title || '') + '" src="' + esc(ok(o.logo)) + '">' : esc(o.title || '')) + '</a><nav class="cn-menu" aria-label="ניווט ראשי">' + (o.menu || []).map(function (m) { return '<a href="' + (m.href ? esc(m.href) + '" target="_blank" rel="noopener' : '#' + esc(m.id)) + '">' + esc(m.t) + '</a>' }).join('') + '</nav>'
+    t.innerHTML = '<a class="cn-brand" href="#" aria-label="' + esc(o.title || '') + '">' + (ok(o.logo) ? '<img class="cn-blogo" alt="' + esc(o.title || '') + '" src="' + esc(ok(o.logo)) + '">' : esc(o.title || '')) + '</a><nav class="cn-menu" id="cnmenu1" aria-label="ניווט ראשי">' + mItems(o.menu) + '</nav>' + ((o.menu || []).length ? '<button type="button" class="cn-burger" aria-expanded="false" aria-controls="cnmenu2" aria-label="תפריט"><span></span><span></span><span></span></button><nav class="cn-drop" id="cnmenu2" aria-label="תפריט" hidden>' + mItems(o.menu) + '</nav>' : '')
       + (o.box ? '<button type="button" class="cn-box" aria-label="פתיחת האוצר שלי, הסל שלי"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 14v-2a6 6 0 0 1 6-6h10a6 6 0 0 1 6 6v2"/><rect x="4" y="14" width="24" height="13"/><path d="M4 18h24"/><rect x="14" y="16" width="4" height="5"/></svg><span class="lb">' + esc(o.boxT || 'האוצר שלי') + '</span><span class="cnt">0</span></button>' : '');
     document.body.appendChild(t); ST.topEl = t; root.classList.add('cn');
+    var bg = t.querySelector('.cn-burger'), dr = t.querySelector('.cn-drop'), drOpen = function (v) { if (!bg) return; bg.setAttribute('aria-expanded', String(v)); dr.hidden = !v; };
+    /* כשהתפריט לא נכנס בשורה אחת - עוברים לכפתור תפריט גם במחשב */
+    var mn = t.querySelector('.cn-menu'), fitM = function () { if (!mn || !bg) return; t.classList.remove('cn-ov'); if (getComputedStyle(mn).display !== 'none' && mn.scrollWidth > mn.clientWidth + 2) t.classList.add('cn-ov'); };
+    setTimeout(fitM, 0); window.addEventListener('resize', fitM); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitM);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && dr && !dr.hidden) { drOpen(false); bg.focus() } });
+    document.addEventListener('click', function (e) { if (dr && !dr.hidden && !t.contains(e.target)) drOpen(false) });
     t.addEventListener('click', function (e) {
+      if (e.target.closest('.cn-burger')) { drOpen(dr.hidden); if (!dr.hidden) { var f = dr.querySelector('a,button'); if (f) f.focus() } return }
+      if (e.target.closest('.cn-drop a, .cn-drop button')) drOpen(false);
       var a = e.target.closest('a[href^="#"]'); if (a) {
         e.preventDefault(); var id = a.getAttribute('href').slice(1), x = id && document.getElementById(id);
         var y = x ? x.getBoundingClientRect().top + window.scrollY - 70 : 0; window.scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); return

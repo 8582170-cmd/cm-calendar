@@ -66,7 +66,12 @@ html.cni header.top,html.cni .herow{position:absolute;width:1px;height:1px;overf
 .cn-reveal-s{margin:18px 0 0;font-size:clamp(22px,2.6vw,36px);font-weight:700;background:var(--cn-rose);color:var(--cn-cream);padding:6px 22px}
 .cn-skip{position:absolute;z-index:9;top:calc(5.5vh - 17px);inset-inline-start:14px;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}
 .cn-skip:hover{background:rgba(0,0,0,.7)}
-@media (max-width:1000px){.cn-menu{display:none}.cn-box{margin-inline-start:auto}}
+.cn-menu{white-space:nowrap;min-width:0;overflow:hidden;flex-wrap:nowrap}.cn-top.cn-ov .cn-menu{display:none}.cn-top.cn-ov .cn-burger{display:flex}.cn-top.cn-ov .cn-box{margin-inline-start:auto}
+.cn-menu .cn-mi{font:inherit;background:none;border:0;padding:10px 0;color:#fff;cursor:pointer}.cn-top.solid .cn-menu .cn-mi{color:var(--cn-ink)}.cn-menu .cn-mi:hover{color:var(--cn-rose)}
+.cn-burger{display:none;flex-direction:column;justify-content:center;gap:5px;width:48px;height:48px;border:0;background:none;cursor:pointer;padding:12px}.cn-burger span{display:block;height:2px;background:#fff;border-radius:2px}.cn-top.solid .cn-burger span{background:var(--cn-ink)}
+.cn-drop{position:absolute;top:100%;inset-inline:0;background:#fff;box-shadow:0 10px 24px rgba(0,0,0,.15);display:flex;flex-direction:column;padding:6px 0;max-height:75vh;overflow:auto}.cn-drop[hidden]{display:none}
+.cn-drop a,.cn-drop button{font:inherit;font-size:17px;text-align:start;padding:14px var(--cn-gut);color:var(--cn-ink)!important;text-decoration:none;background:none;border:0;border-bottom:1px solid rgba(0,0,0,.06);cursor:pointer}.cn-drop a:hover,.cn-drop button:hover{background:#faf6f0}
+@media (max-width:1000px){.cn-menu{display:none}.cn-box{margin-inline-start:auto}.cn-burger{display:flex}}
 @media (max-width:760px){.cn-box .lb{display:none}.cn-band{width:118px;height:38%;padding:0 14px 12vh;border-radius:59px 59px 0 0}.cn-band .h{font-size:22px}.cn-band .s{font-size:15px}.cn-title{top:3vh}.cn-logo{display:none}.cn-hint{font-size:13px}}
 @media (prefers-reduced-motion:reduce){.cn-intro{height:100vh}.cn-reveal,.cn-key,.cn-hint{display:none}}
 
