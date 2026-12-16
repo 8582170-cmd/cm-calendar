@@ -50,7 +50,15 @@
       var bm = el.querySelector('.cn-bnr-m'), fit = function (w, h) { if (!w || !h) return; var ar = w / h; bm.style.aspectRatio = w + '/' + h; var b0 = el.querySelector('.cn-bnr-bg'); if (b0) b0.style.height = 'min(78vh, ' + (100 / ar).toFixed(3) + 'vw)'; bm.style.maxWidth = 'calc(78vh * ' + ar.toFixed(4) + ')'; bm.style.marginInline = 'auto'; };
       if (pst) { var bg = document.createElement('div'); bg.className = 'cn-bnr-bg'; bg.setAttribute('aria-hidden', 'true'); bg.style.backgroundImage = 'url("' + pst.replace(/"/g, '') + '")'; el.insertBefore(bg, el.firstChild); /* רקע מטושטש בצדדים כשהבאנר צר מהמסך */
         bm.style.backgroundImage = 'url("' + pst.replace(/"/g, '') + '")'; bm.style.backgroundSize = 'cover'; bm.style.backgroundPosition = 'center'; var pi = new Image(); pi.onload = function () { fit(pi.naturalWidth, pi.naturalHeight); }; pi.src = pst; }
-      var vd = el.querySelector('video'); if (vd) { vd.addEventListener('loadedmetadata', function () { fit(vd.videoWidth, vd.videoHeight); }); vd.muted = true; var pl = vd.play(); if (pl && pl.catch) pl.catch(function () {}); }
+      var vd = el.querySelector('video'); if (vd) { vd.addEventListener('loadedmetadata', function () { fit(vd.videoWidth, vd.videoHeight); }); vd.muted = true;
+        var vplay = function () { try { vd.currentTime = 0 } catch (e) {} var pl = vd.play(); if (pl && pl.catch) pl.catch(function () {}); };
+        /* כשהלוגו המסתובב עוד מוצג (תצוגת הטעינה): הסרטון רק נטען, הלוגו מחכה שיהיה מוכן (__bnrReady, עד 6 שניות),
+           והסרטון מתחיל מההתחלה ברגע שהלוגו נעלם (__bnrPlay נקרא מ-__lglGo). כך לא מפספסים את תחילת הסרטון */
+        var lgl = document.getElementById('lgl');
+        if (lgl && !lgl.classList.contains('op') && window.__lglGo) { vd.removeAttribute('autoplay'); vd.autoplay = false; try { vd.pause() } catch (e) {}
+          window.__bnrReady = new Promise(function (r) { if (vd.readyState >= 4) return r(); vd.addEventListener('canplaythrough', function () { r() }, { once: true }); vd.addEventListener('error', function () { r() }, { once: true }); });
+          window.__bnrPlay = function () { window.__bnrPlay = null; vplay() };
+        } else vplay(); }
       ST.introEl = el; bind(); frameAll(); return;
     }
     el.className = 'cn-intro'; el.setAttribute('aria-label', o.title || 'כניסה');
