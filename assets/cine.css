@@ -441,3 +441,14 @@ html.cnp .cn-tophall .cn-hh h3::before{content:"★ ";font-size:.7em;vertical-al
 @media (max-width:1000px){.cn-top .cn-drop .cn-mm{display:block!important}}
 .cn-top.cn-hasmore .cn-drop{inset-inline:auto 0;min-width:260px}
 @media (max-width:1000px){.cn-top.cn-hasmore .cn-drop{inset-inline:0;min-width:0}}
+
+/* כפתור "תצוגה מהירה" בכותרת העליונה: עובר לתצוגה המהירה ויורד לקטלוג */
+.cn-qvb{display:flex;align-items:center;gap:8px;height:48px;padding:0 16px;border:1px solid currentColor;background:none;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer;flex:none}
+.cn-top.solid .cn-qvb{color:var(--cn-ink)}
+.cn-qvb svg{width:18px;height:18px;fill:currentColor}
+.cn-qvb:hover{background:rgba(255,255,255,.15)}.cn-top.solid .cn-qvb:hover{background:var(--cn-blush)}
+.cn-top.cn-ov .cn-qvb{margin-inline-start:auto}.cn-top.cn-ov .cn-qvb~.cn-box{margin-inline-start:0}
+@media (max-width:1000px){.cn-qvb{margin-inline-start:auto}.cn-qvb~.cn-box{margin-inline-start:0}}
+@media (max-width:1500px){.cn-qvb{padding:0 14px}.cn-qvb span{display:none}}
+@media (max-width:1000px) and (min-width:561px){.cn-qvb span{display:inline}}
+@media (max-width:560px){.cn-qvb{padding:0 12px}}
