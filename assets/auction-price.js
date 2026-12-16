@@ -57,12 +57,12 @@ function price(products, pkg, items, bpick) {
   let bonus = 0; const bgroups = [];
   const BP = new Map(); for (const x of (Array.isArray(bpick) ? bpick : []).slice(0, 200)) { const id = String(x && x.p), n = Math.floor(Number(x && x.n)); if (n > 0 && P.has(id)) BP.set(id, (BP.get(id) || 0) + n); }
   const lineOf = id => { let L = out.find(x => String(x.p) === id); if (!L) { L = { p: id, n: 0, pkg: 0 }; out.push(L); } return L; };
-  const tb = products && products.tb;
+  const tb = products && products.tb, EX = new Set(((tb && tb.ex) || []).map(String)); /* tb.ex: מוצרים בלי בונוס (למשל חצי קופה) */
   if (tb && ((Array.isArray(tb.tiers) && tb.tiers.length) || (+tb.per > 0 && +tb.add > 0))) {
     const G = new Map();
     for (const L of out) {
       const pr = +P.get(String(L.p)).price, paid = L.n - L.pkg;
-      if (!(pr > 0) || paid <= 0) continue;
+      if (!(pr > 0) || paid <= 0 || EX.has(String(L.p))) continue;
       const g = G.get(pr) || { sum: 0, best: null, ls: [] }; g.sum += paid; g.ls.push(L); if (!g.best || paid > g.best.paid) g.best = { L, paid }; G.set(pr, g);
     }
     let left = +tb.max > 0 ? Math.floor(+tb.max) : Infinity;
@@ -75,7 +75,7 @@ function price(products, pkg, items, bpick) {
       if (!(b > 0)) continue;
       { let k = auto; for (const L of g.ls.slice().reverse()) { if (k <= 0) break; const c = Math.min(k, L.n - L.pkg - (L.bonus || 0)); if (c > 0) { L.bonus = (L.bonus || 0) + c; k -= c; } } extra -= auto * pr; }
       let r = b - auto, picked = 0;
-      for (const [id, n] of BP) { if (r <= 0) break; if (+P.get(id).price !== pr) continue; const c = Math.min(n, r); if (c > 0) { const L = lineOf(id); L.n += c; L.bonus = (L.bonus || 0) + c; r -= c; picked += c; BP.set(id, n - c); } }
+      for (const [id, n] of BP) { if (r <= 0) break; if (+P.get(id).price !== pr || EX.has(id)) continue; const c = Math.min(n, r); if (c > 0) { const L = lineOf(id); L.n += c; L.bonus = (L.bonus || 0) + c; r -= c; picked += c; BP.set(id, n - c); } }
       if (r > 0) { g.best.L.n += r; g.best.L.bonus = (g.best.L.bonus || 0) + r; }
       bonus += b; left -= b; bgroups.push({ price: pr, n: b - auto, picked, auto });
     }

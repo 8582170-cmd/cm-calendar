@@ -61,7 +61,9 @@ const CACHE = new Map();
 const PUBC = new Map(); /* תשובת "sale" הציבורית לפי כתובת, ל-30 שניות: חוסכת שאילתות למסד בכל כניסה */
 /* בונוס כרטיסים: על כל 'per' כרטיסים מאותו מחיר, 'add' במתנה (assets/auction-price.js) */
 const tiersOf = s => String(s || '').split(/[\n,;]+/).map(l => l.split('=').map(x => Math.floor(+x.trim()))).filter(t => t.length === 2 && t[0] >= 2 && t[0] <= 999 && t[1] >= 1 && t[1] <= 99).sort((x, y) => x[0] - y[0]).slice(0, 8);
-const tbOf = c => { const t = c && c.tb; if (!t || !t.on) return null; const tiers = tiersOf(t.tiers); if (!tiers.length && !(+t.per >= 2)) return null; return { per: Math.min(99, Math.floor(+t.per) || 0), add: Math.max(1, Math.min(20, Math.floor(+t.add) || 1)), max: Math.max(0, Math.min(999, Math.floor(+t.max) || 0)), tiers }; };
+const tbOf = c => { const t = c && c.tb; if (!t || !t.on) return null; const tiers = tiersOf(t.tiers); if (!tiers.length && !(+t.per >= 2)) return null; /* חצי קופה לא משתתפת בבונוס: כל כרטיס בה חייב להכניס לקופה את מחירו */
+  const k = c.cine || {}, pot = k.pot && !k.potAll && Math.round(+k.potPid) > 0 ? [Math.round(+k.potPid)] : [];
+  return { per: Math.min(99, Math.floor(+t.per) || 0), add: Math.max(1, Math.min(20, Math.floor(+t.add) || 1)), max: Math.max(0, Math.min(999, Math.floor(+t.max) || 0)), tiers, ex: pot }; };
 const LOADING = new Map();
 async function load(slug, fresh, ttl) {
   slug = String(slug || '').toLowerCase(); if (!SLUG.test(slug)) return null;
@@ -859,7 +861,7 @@ module.exports = async (req, res) => {
       const jt = J ? { sale: r2(R.totals.amount), give: r2(J.raised), matched: r2(J.matched), total: r2(R.totals.amount + J.raised + J.matched), goal: (+c.goal || 0) + (+J.goal || 0), donors: J.donors, url: J.url, can: J.can, match: J.match } : null;
       const mon = c.progress.on ? !!c.progress.amount : true;
       /* חצי קופה: הסכום הוא רק מכרטיסי המוצר שהוגדר כחצי קופה (לא מכל המכירה), והזוכה מקבל מחצית ממנו */
-      const pp = potPid && !potAll ? R.products.find(x => x.id === potPid) : null, pot = potAll ? { amount: Math.floor((R.totals.amount / 2) * 100) / 100, tickets: R.totals.tickets } : pp ? { amount: Math.floor(((pp.revenue || 0) / 2) * 100) / 100, tickets: pp.tickets } : null;
+      const pp = potPid && !potAll ? R.products.find(x => x.id === potPid) : null, pot = potAll ? { amount: Math.floor((R.totals.amount / 2) * 100) / 100, tickets: R.totals.tickets } : pp ? { amount: Math.floor(((pp.tickets || 0) * (+pp.price || 0) / 2) * 100) / 100, tickets: pp.tickets } /* כל כרטיס בחצי קופה, גם מחבילה, מכניס לקופה את מחירו המלא */ : null;
       if (!c.progress.on && !J) return json(res, 200, { pot, title: c.title, closeAt: c.closeAt, openAt: c.openAt, drawTime: c.drawTime, drawAt: c.drawAt, status: s.status });
       return json(res, 200, { pot, joint: jt && mon ? jt : null, title: c.title, closeAt: c.closeAt, openAt: c.openAt, drawTime: c.drawTime, drawAt: c.drawAt, cd: c.cd, status: s.status, goal: c.progress.amount ? c.goal : 0, amount: c.progress.amount ? R.totals.amount : null, tickets: R.totals.tickets, buyers: R.totals.buyers,
         reps: c.progress.reps || (J && g0.jointReps) ? top(jointReps(R.reps, J, g0), 'amount').map(r => ({ name: r.name || '', amount: c.progress.amount || J ? r.amount : null, grp: r.grp || '' })) : [],

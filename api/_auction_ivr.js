@@ -619,6 +619,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
       const p = s.products.find(x => String(x.num) === v && x.active !== false);
       if (!p) { st.msg.push(T('מוצר ' + v + ' לא נמצא')); continue; }
       if (+p.price !== +G.pr) { st.msg.push(M(s, 'bonusOtherPrice', { 'מוצר': p.num, 'סכום': nis(G.pr) })); continue; }
+      if (((s.products.tb || {}).ex || []).map(String).includes(String(p.id))) { st.msg.push(T('מוצר ' + p.num + ' לא משתתף בכרטיסי הבונוס. בחרו מוצר אחר')); continue; }
       st.bp.push({ p: p.id, n: G.n }); st.msg.push(M(s, 'bonusPicked', { 'כרטיסים': G.n === 1 ? 'כרטיס הבונוס' : G.n + ' כרטיסי הבונוס', 'מוצר': p.num + ' ' + p.name })); if (st.bpNext === 'SUM') goSum(); else st.phase = st.bpNext || 'more'; continue;
     }
     if (st.phase === 'qtyok') {
@@ -926,6 +927,7 @@ function repReplay(s, R, ans, ph, known) {
       if (!v) { goCash(); continue; }
       if (!p) { st.msg.push(T('מוצר ' + v + ' לא נמצא')); continue; }
       if (+p.price !== +G.pr) { st.msg.push(M(s, 'bonusOtherPrice', { 'מוצר': p.num, 'סכום': nis(G.pr) })); continue; }
+      if (((s.products.tb || {}).ex || []).map(String).includes(String(p.id))) { st.msg.push(T('מוצר ' + p.num + ' לא משתתף בכרטיסי הבונוס. בחרו מוצר אחר')); continue; }
       if (st.phase === 'rbpick') { st.bp.push({ p: p.id, n: G.n }); st.msg.push(M(s, 'bonusPicked', { 'כרטיסים': G.n === 1 ? 'כרטיס הבונוס' : G.n + ' כרטיסי הבונוס', 'מוצר': p.num + ' ' + p.name })); goCash(); continue; }
       /* הבונוס כבר הוקש: מורידים אותו מהכרטיסים בתשלום ומסמנים אותו כבונוס. אם בלי הכרטיס הזה כבר לא מגיע בונוס - לא משנים */
       const have = accN(p); if (have < G.n) { st.msg.push(T('במוצר ' + p.num + ' לא הוקשו מספיק כרטיסים')); continue; }
