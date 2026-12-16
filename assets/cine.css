@@ -452,3 +452,11 @@ html.cnp .cn-tophall .cn-hh h3::before{content:"★ ";font-size:.7em;vertical-al
 @media (max-width:1500px){.cn-qvb{padding:0 14px}.cn-qvb span{display:none}}
 @media (max-width:1000px) and (min-width:561px){.cn-qvb span{display:inline}}
 @media (max-width:560px){.cn-qvb{padding:0 12px}}
+
+/* גלריה צפופה יותר: פחות רווח בין המוצרים ובין האולמות */
+html.cnp:not(.cnq) .cn-grid{column-gap:14px}
+html.cnp:not(.cnq) .cn-hall{padding-top:44px}
+html.cnp:not(.cnq) .cn-hh{margin-bottom:16px}
+html.cnp:not(.cnq) .cn-even .cn-grid{row-gap:20px}
+html.cnp:not(.cnq) .cn-grid .prod .bd{padding-top:10px!important;gap:4px}
+@media (max-width:760px){html.cnp:not(.cnq) .cn-grid{column-gap:10px}html.cnp:not(.cnq) .cn-hall{padding-top:30px}}

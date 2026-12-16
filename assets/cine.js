@@ -285,7 +285,7 @@
           var span = SP[i];
           c.style.gridColumn = (ST0[i] ? ST0[i] + ' / ' : '') + 'span ' + span; if (even) { c.style.gridRowEnd = 'auto'; return }
           var w = colW * span + gap * (span - 1), ar = parseFloat(c.style.getPropertyValue('--ar')) || 4 / 3, bd = c.querySelector('.bd');
-          c.style.gridRowEnd = 'span ' + Math.ceil((w / ar + (bd ? bd.offsetHeight : 90) + (mobile ? 26 : 44)) / 8);
+          c.style.gridRowEnd = 'span ' + Math.ceil((w / ar + (bd ? bd.offsetHeight : 90) + (mobile ? 14 : 22)) / 8);
         });
       });
     }

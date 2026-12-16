@@ -29,7 +29,7 @@ const cleanCat = x => { x = x && typeof x === 'object' ? x : {}; const ok = u =>
 const cleanLockIn = x => { x = x && typeof x === 'object' ? x : {}; return { on: !!x.on, bg: /^(https:\/\/|\/assets\/[\w.-]+$)/.test(x.bg || '') ? String(x.bg).slice(0, 500) : '', t1: clean(x.t1, 60), t2: clean(x.t2, 80), cd: x.cd !== false, pot: x.pot !== false }; };
 const TOPC = new Map();
 const cleanCine = x => { x = x && typeof x === 'object' ? x : {}; const u = v => /^(https:\/\/|\/assets\/[\w\/.-]+$)/.test(v || '') && !/\.\./.test(v) ? String(v).slice(0, 500) : ''; const n = (v, a, b, d) => { v = parseFloat(v); return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
-  return { on: !!x.on, prods: !!x.prods, top: x.top !== false, topT: clean(x.topT, 40), topN: clean(x.topN, 200), bv: u(x.bv), bvh: u(x.bvh), bvo: !!x.bvo, bvp: u(x.bvp), cam: u(x.cam), rev: u(x.rev), logo: u(x.logo), seal: u(x.seal), kx: n(x.kx, 5, 95, 46), ky: n(x.ky, 5, 95, 67.9), sparks: !!x.sparks, color: /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color : '', b1: clean(x.b1, 60), b2: clean(x.b2, 60), sub: clean(x.sub, 120), hint: clean(x.hint, 60), rt: clean(x.rt, 40), rs: clean(x.rs, 60), alt: clean(x.alt, 120), halls: String(x.halls || '').replace(/[<>]/g, '').slice(0, 600), unit: clean(x.unit, 20), ph: clean(x.ph, 50), lt: n(x.lt, -600, 200, 0), causeT: clean(x.causeT, 40), cause: String(x.cause || '').replace(/[<>]/g, '').slice(0, 1800), causeImg: u(x.causeImg), pot: x.pot === true, potPid: Math.max(0, Math.round(+x.potPid) || 0), potAmt: x.potAmt !== false, potCd: x.potCd !== false, potAll: x.potAll === true, hundredPid: Math.max(0, Math.round(+x.hundredPid) || 0), potT: clean(x.potT, 40), potTxt: clean(x.potTxt, 160), potImg: u(x.potImg), hundredT: clean(x.hundredT, 40), hundred: clean(x.hundred, 220), hundredImg: u(x.hundredImg), donT: clean(x.donT, 40), donTxt: clean(x.donTxt, 220), donUrl: /^https:\/\//.test(x.donUrl || '') ? String(x.donUrl).slice(0, 400) : '', centersT: clean(x.centersT, 40), donOn: x.donOn === true, donAmts: String(x.donAmts || '').replace(/[^\d,\s]/g, '').slice(0, 60), centers: String(x.centers || '').replace(/[<>]/g, '').slice(0, 4500) }; };
+  return { on: !!x.on, prods: !!x.prods, top: x.top !== false, topT: clean(x.topT, 40), topN: clean(x.topN, 200), bv: u(x.bv), bvh: u(x.bvh), bvo: !!x.bvo, bvp: u(x.bvp), cam: u(x.cam), rev: u(x.rev), logo: u(x.logo), seal: u(x.seal), kx: n(x.kx, 5, 95, 46), ky: n(x.ky, 5, 95, 67.9), sparks: !!x.sparks, color: /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color : '', b1: clean(x.b1, 60), b2: clean(x.b2, 60), sub: clean(x.sub, 120), hint: clean(x.hint, 60), rt: clean(x.rt, 40), rs: clean(x.rs, 60), alt: clean(x.alt, 120), halls: String(x.halls || '').replace(/[<>]/g, '').slice(0, 600), unit: clean(x.unit, 20), ph: clean(x.ph, 50), lt: n(x.lt, -600, 200, 0), causeT: clean(x.causeT, 40), cause: String(x.cause || '').replace(/[<>]/g, '').slice(0, 1800), causeImg: u(x.causeImg), pot: x.pot === true, potPid: Math.max(0, Math.round(+x.potPid) || 0), potAmt: x.potAmt !== false, potCd: x.potCd !== false, potAll: x.potAll === true, hundredPid: Math.max(0, Math.round(+x.hundredPid) || 0), hundredN: Math.max(1, Math.min(20, Math.round(+x.hundredN) || 1)), hundredX: clean(x.hundredX, 300), potT: clean(x.potT, 40), potTxt: clean(x.potTxt, 160), potImg: u(x.potImg), hundredT: clean(x.hundredT, 40), hundred: clean(x.hundred, 220), hundredImg: u(x.hundredImg), donT: clean(x.donT, 40), donTxt: clean(x.donTxt, 220), donUrl: /^https:\/\//.test(x.donUrl || '') ? String(x.donUrl).slice(0, 400) : '', centersT: clean(x.centersT, 40), donOn: x.donOn === true, donAmts: String(x.donAmts || '').replace(/[^\d,\s]/g, '').slice(0, 60), centers: String(x.centers || '').replace(/[<>]/g, '').slice(0, 4500) }; };
 const cleanProdBg = x => { x = x && typeof x === 'object' ? x : {}; const u = /^(https:\/\/|\/assets\/[\w.-]+$)/.test(x.img || '') ? String(x.img).slice(0, 500) : ''; return { preset: x.preset === 'lockkey' || x.preset === 'hall' ? x.preset : '', img: u, op: Math.max(4, Math.min(100, Math.round(+x.op || 18))), mode: x.mode === 'cover' ? 'cover' : 'tile' }; };
 const cleanIntro = x => { x = x && typeof x === 'object' ? x : {}; return { on: !!x.on, nohead: !!x.nohead, lsz: Math.max(40, Math.min(180, Math.round(+x.lsz || 100))), lx: Math.max(-50, Math.min(50, Math.round(+x.lx || 0))), kind: ['image', 'both'].includes(x.kind) ? x.kind : 'treasure', title: clean(x.title, 40), org: clean(x.org, 40), l1: clean(x.l1, 60), l2: clean(x.l2, 60), l3: clean(x.l3, 60), l4: clean(x.l4, 60), cta: clean(x.cta, 30), c1: hexC(x.c1, ''), c2: hexC(x.c2, ''), pic: /^https:\/\//.test(x.pic || '') ? String(x.pic).slice(0, 500) : '', logo: /^(https:\/\/|\/assets\/[\w.-]+$)/.test(x.logo || '') ? String(x.logo).slice(0, 500) : '', cut: /^(https:\/\/|\/assets\/[\w.-]+$)/.test(x.cut || '') ? String(x.cut).slice(0, 500) : '', pic2: /^https:\/\//.test(x.pic2 || '') ? String(x.pic2).slice(0, 500) : '', hot: /^\d{1,3}(\.\d)?(,\d{1,3}(\.\d)?){3}$/.test(String(x.hot || '')) ? String(x.hot) : '', once: x.once === true }; };
 const clean = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').trim().slice(0, n || 200);
@@ -108,7 +108,9 @@ const TXT_KEYS = ['kick', 'pkgs', 'prods', 'sum', 'price', 'noPkg', 'prodNo', 'p
 const txtOf = t => { t = t && typeof t === 'object' ? t : {}; const o = {}; for (const k of TXT_KEYS) { const v = clean(t[k], 40); if (v) o[k] = v; } const i = clean(t.intro, 600), f = clean(t.foot, 400), th = clean(t.thanks, 400); if (i) o.intro = i; if (f) o.foot = f; if (th) o.thanks = th; return o; };
 const wantList = l => Array.isArray(l) ? l.map(x => clean(x, 40)).filter(Boolean).slice(0, 12) : [];
 /* סדר ההגרלות: לפי מה שנקבע בניהול, ומוצרים שלא סודרו בסוף לפי מספר */
-const drawSort = (s, L) => { const o = ((s.cfg || {}).drawOrder || []), ix = id => { const i = o.indexOf(+id); return i < 0 ? 1e9 : i; }; return L.slice().sort((x, y) => ix(x.id) - ix(y.id) || x.num - y.num); };
+/* הגרלת המאה תמיד ראשונה: הזוכה בה מקבל כרטיסים בשאר ההגרלות (hundredGrant) */
+const hpOf = s => { const k = (s.cfg || {}).cine || {}, id = Math.round(+k.hundredPid) || 0; return id && s.products.some(p => p.id === id && p.active !== false) ? id : 0; };
+const drawSort = (s, L) => { const o = ((s.cfg || {}).drawOrder || []), hp = hpOf(s), ix = id => { if (hp && +id === hp) return -1; const i = o.indexOf(+id); return i < 0 ? 1e9 : i; }; return L.slice().sort((x, y) => ix(x.id) - ix(y.id) || x.num - y.num); };
 function cfgOf(s) {
   const c = s.cfg || {};
   return { title: c.title || s.name || '', sub: c.sub || '', drawAt: c.drawAt || '', drawTime: c.drawTime || '', winners: c.winners !== false, cd: { open: !(c.cd && c.cd.open === false), close: !(c.cd && c.cd.close === false), draw: !(c.cd && c.cd.draw === false) }, openAt: c.openAt || '', closeAt: c.closeAt || '', phoneLine: c.phoneLine || '', goal: +c.goal || 0,
@@ -629,6 +631,17 @@ async function viewData(s) {
 }
 
 /* ===== הגרלה ===== */
+/* הזוכה בהגרלת המאה מקבל hundredN כרטיסים בכל מוצר פעיל, חוץ מהגרלת המאה עצמה וממוצרים שהוחרגו בניהול (hundredX, מספרי מוצרים).
+   נרשם כהזמנה בסכום 0 שמסומנת כשולמה, כך שהכרטיסים מקבלים מספרים סידוריים, נשלחים לזוכה במייל ומשתתפים בהגרלות */
+async function hundredGrant(s, row, W1, u) {
+  const k = cleanCine((s.cfg || {}).cine), N = k.hundredN || 1, X = new Set(String(k.hundredX || '').split(/[\s,]+/).filter(Boolean));
+  const P = s.products.filter(p => p.active !== false && p.id !== row.product_id && !X.has(String(p.num)));
+  if (!P.length || !row.customer_id) return;
+  const ex = await db('auction_order?sale_id=eq.' + s.id + '&txn=eq.' + enc('hundred:' + row.serial) + '&select=id&limit=1').catch(() => []); if (ex && ex.length) return;
+  const id = newId(), lines = P.map(p => ({ p: String(p.id), n: N, pkg: 0 }));
+  await db('auction_order', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id, sale_id: s.id, customer_id: row.customer_id, channel: 'manual', items: P.map(p => ({ p: p.id, n: N })), lines, amount: 0, don: 0, status: 'pending', name: W1.name || null, phone: W1.phone || null, email: W1.email || null }) });
+  await markPaid(id, { txn: 'hundred:' + row.serial, callback: { manual: true, hundred: true, by: u.email, note: 'זכייה בהגרלת המאה, כרטיס ' + row.serial } });
+}
 async function doDraw(s, u, b) {
   const p = s.products.find(x => String(x.id) === String(b.product)); if (!p) return { status: 404, error: 'product' };
   if (isOpen(s)) return { status: 409, error: 'open', message: 'קודם סוגרים את המכירה, כדי שרשימת הכרטיסים תינעל' };
@@ -637,6 +650,8 @@ async function doDraw(s, u, b) {
   const wins = W.filter(w => w.kind === 'win'), res = W.filter(w => w.kind === 'reserve'), draws = +p.draws || 1, rf = +((p.cfg || {}).reserves) || 0;
   if (kind === 'win' && wins.length >= draws) return { status: 409, error: 'done', message: 'כל ההגרלות במוצר הזה כבר בוצעו' };
   if (kind === 'reserve' && rf && res.length >= rf) return { status: 409, error: 'done', message: 'כל הזוכים החלופיים כבר הוגרלו' };
+  const HP = hpOf(s);
+  if (HP && p.id !== HP) { const HW = await db('auction_draw?product_id=eq.' + HP + '&kind=eq.win&select=id&limit=1').catch(() => []); if (!(HW && HW.length)) return { status: 409, error: 'hundred', message: 'קודם מגרילים את הגרלת המאה, כי הזוכה בה מקבל כרטיסים בכל שאר ההגרלות' }; }
   const T = await all('auction_ticket?product_id=eq.' + p.id + '&void=is.false&select=id,serial,customer_id&order=serial.asc');
   const E = C.eligible(T, W, !!(p.cfg || {}).repeatWin);
   const d = C.draw(E.map(t => t.serial), 3); if (!d) return { status: 409, error: 'empty', message: 'אין כרטיסים שמשתתפים בהגרלה הזאת' };
@@ -645,6 +660,7 @@ async function doDraw(s, u, b) {
   try { await db('auction_draw', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) }); }
   catch (e) { if (/duplicate|23505/.test(e.message)) return { status: 409, error: 'race', message: 'ההגרלה הזאת כבר בוצעה עכשיו ממקום אחר. רעננו את הדף' }; throw e; }
   const W1 = await withWho(s, [row]).then(L => L[0]);
+  if (HP && p.id === HP && kind === 'win') { try { await hundredGrant(s, row, W1, u); } catch (e) { console.error('auction hundred', e.message); notify(s, 'הגרלת המאה: הוספת הכרטיסים לזוכה נכשלה', '<p>' + require('./_mail').escH(e.message) + '</p>').catch(() => {}); } }
   notify(s, 'הגרלה בוצעה: ' + p.num + ' ' + p.name, '<p>' + (kind === 'win' ? 'זוכה בהגרלה ' + row.round + ' מתוך ' + draws : 'זוכה חלופי ' + row.round) + ': כרטיס <b>' + row.serial + '</b> · ' + require('./_mail').escH(W1.name || W1.phone || '') + (W1.city ? ' · ' + require('./_mail').escH(W1.city) : '') + '</p><p style="font-size:13px;color:#666">' + d.pool + ' כרטיסים השתתפו · 3 ערבובים · בוצע על ידי ' + u.email + '</p>').catch(() => {});
   return { status: 200, draw: W1, roll: ROLL, now: Date.now(), pool: E.map(t => t.serial) };
 }
@@ -1319,5 +1335,5 @@ async function ymUpload(token, path, buf) {
   const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {}
   if (!j || (j.responseStatus && j.responseStatus !== 'OK')) throw new Error((j && (j.message || j.responseStatus)) || r.status + ' ' + t.slice(0, 80));
 }
-module.exports.pkgIdsOf = pkgIdsOf; module.exports.silN = silN; module.exports.silUpload = silUpload;
+module.exports.pkgIdsOf = pkgIdsOf; module.exports._hundred = { hpOf, drawSort, hundredGrant }; module.exports.silN = silN; module.exports.silUpload = silUpload;
 module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.nedHook = nedHook; module.exports.nedHookApply = nedHookApply; module.exports.nedPull = nedPull; module.exports.noteLive = PG.noteLive; module.exports.markPaid = markPaid; module.exports.phoneN = phoneN;; module.exports.drop = drop; module.exports.nedPaid = nedPaid; module.exports.notify = notify; module.exports.load = load; module.exports.tbOf = tbOf; module.exports.makeOrder = makeOrder; module.exports.cfgOf = cfgOf; module.exports.isOpen = isOpen; module.exports.repBy = repBy; module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.markPaid = markPaid; module.exports.pkgLive = pkgLive;
