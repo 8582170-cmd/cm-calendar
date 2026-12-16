@@ -395,3 +395,27 @@ html.cenon{overflow:hidden}
 .cn-bnr-go{margin-top:6px;border:0;border-radius:999px;padding:13px 34px;font:inherit;font-size:18px;font-weight:700;background:var(--cn-rose,#d9b25b);color:#1b130b;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}.cn-bnr-go:hover{filter:brightness(1.06)}.cn-bnr-go:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .cn-bnr{overflow:hidden}.cn-bnr-bg{position:absolute;left:0;right:0;top:0;height:78vh;overflow:hidden;background-size:0 0;pointer-events:none}.cn-bnr-bg::before{content:'';position:absolute;inset:-60px;background-image:inherit;background-size:cover;background-position:center;filter:blur(28px) brightness(.62) saturate(1.1)}.cn-bnr-m{z-index:1}.cn-bnr-b{position:relative;z-index:1}
 @media (prefers-reduced-motion:reduce){.cn-bnr-m video{display:none}}
+
+/* תצוגה מהירה (html.cnq): כפתור בחירה בסרגל, ורשת אחידה וצפופה של כרטיסים קטנים */
+.cn-vw{display:inline-flex;border:1px solid var(--cn-ink);flex:none}
+.cn-vw button{min-height:44px;padding:0 16px;border:0;background:#fff;color:var(--cn-ink);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.cn-vw button[aria-pressed="true"]{background:var(--cn-ink);color:var(--cn-cream)}
+.cn-vw button:focus-visible{outline:3px solid var(--cn-rose);outline-offset:2px}
+html.cnp.cnq .cn-hall{padding-top:34px}
+html.cnp.cnq .cn-hh{margin-bottom:14px}
+html.cnp.cnq .cn-hh h3{font-size:clamp(26px,2.6vw,34px)}
+html.cnp.cnq .cn-grid,html.cnp.cnq .cn-even .cn-grid{grid-template-columns:repeat(auto-fill,minmax(178px,1fr));grid-auto-rows:auto;gap:26px 16px;grid-auto-flow:row}
+html.cnp.cnq .cn-grid .prod{grid-column:auto!important;grid-row-end:auto!important;align-self:stretch;opacity:1;transition:none;animation:none!important;translate:none!important}
+html.cnp.cnq .cn-grid .prod *{animation:none!important}
+html.cnp.cnq .cn-grid .prod .im{aspect-ratio:1/1}
+html.cnp.cnq .cn-grid .prod .im img{object-fit:contain!important}
+html.cnp.cnq .cn-grid .prod .im:hover img{transform:none}
+html.cnp.cnq .cn-grid .prod .bd{gap:5px;padding-top:9px!important;flex:1}
+html.cnp.cnq .cn-grid .prod .nm{font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html.cnp.cnq .cn-grid .prod .ds,html.cnp.cnq .cn-grid .prod .more,html.cnp.cnq .cn-grid .prod .listen{display:none!important}
+html.cnp.cnq .cn-grid .prod .pp b{height:28px;font-size:17px;padding:0 8px}
+html.cnp.cnq .cn-grid .prod .tag{font-size:12px;padding:3px 8px}
+html.cnp.cnq .cn-grid .prod .cn-add{margin-top:auto;align-self:stretch;justify-content:center;min-height:40px;padding:0 8px;font-size:14px}
+html.cnp.cnq .cn-grid .prod .qty{margin-top:auto;align-self:stretch;justify-content:space-between}
+html.cnp.cnq .cn-grid .prod .qty button{width:40px;height:40px}
+@media (max-width:760px){.cn-vw{flex:1 1 100%}.cn-vw button{flex:1}html.cnp.cnq .cn-grid,html.cnp.cnq .cn-even .cn-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 10px}html.cnp.cnq .cn-grid .prod .nm{font-size:14px}}

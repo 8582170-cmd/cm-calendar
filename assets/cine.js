@@ -240,13 +240,17 @@
     if (!tools) { tools = document.createElement('div'); tools.id = 'cntools'; tools.className = 'cn-tools'; sec.insertBefore(tools, grid) }
     var hs = [].slice.call(grid.querySelectorAll('.cn-hall'));
     var old = tools.querySelector('input'), q = old ? old.value : '';
-    tools.innerHTML = '<label class="cn-search"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">חיפוש</span><input type="search" placeholder="' + esc(k.ph || 'חפשו לפי שם או לפי המספר') + '" autocomplete="off" value="' + esc(q) + '"></label>'
+    /* תצוגה מהירה: רשת אחידה וצפופה של כרטיסים קטנים במקום פריסת הגלריה. הבחירה נשמרת אצל הגולש */
+    var qv = false; try { qv = localStorage.getItem('cn-qv') === '1' } catch (e) {} root.classList.toggle('cnq', qv);
+    tools.innerHTML = '<div class="cn-vw" role="group" aria-label="סוג תצוגה"><button type="button" data-vw="0" aria-pressed="' + !qv + '">גלריה</button><button type="button" data-vw="1" aria-pressed="' + qv + '">תצוגה מהירה</button></div>'
+      + '<label class="cn-search"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">חיפוש</span><input type="search" placeholder="' + esc(k.ph || 'חפשו לפי שם או לפי המספר') + '" autocomplete="off" value="' + esc(q) + '"></label>'
       + '<nav class="cn-nav" aria-label="אולמות">' + hs.map(function (x) { return '<a href="#' + x.id + '">' + '<bdi>' + esc(x.dataset.nm) + '</bdi></a>' }).join('') + '</nav>';
     var emp = document.getElementById('cnempty');
     if (!emp) { emp = document.createElement('p'); emp.id = 'cnempty'; emp.className = 'cn-empty'; emp.hidden = true; emp.textContent = 'לא מצאנו מוצר כזה. נסו מילה אחרת או את המספר.'; sec.appendChild(emp) }
     var cards = [].slice.call(grid.querySelectorAll('.prod'));
     function layout() {
       var mobile = innerWidth <= 760, cols = mobile ? 6 : 12;
+      if (root.classList.contains('cnq')) { cards.forEach(function (c) { c.style.gridColumn = ''; c.style.gridRowEnd = '' }); return }
       [].forEach.call(grid.querySelectorAll('.cn-grid'), function (g) {
         var gw = g.clientWidth; if (!gw) return; var even = !!g.closest('.cn-even'); var gap = parseFloat(getComputedStyle(g).columnGap) || 0, colW = (gw - gap * (cols - 1)) / cols;
         /* סידור בשורות: שני מוצרים רחבים ברצף חולקים שורה, ושורה חלקית עם כמה מוצרים מתרחבת למלוא הרוחב (בלי חורים שמושכים מוצרים ממקומם) */
@@ -293,6 +297,13 @@
       hs.forEach(function (h) { h.hidden = !h.querySelector('.prod:not([hidden])') }); emp.hidden = any; layout();
     };
     inp.addEventListener('input', filt); if (q) filt();
+    tools.querySelector('.cn-vw').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-vw]'); if (!b) return; var on = b.dataset.vw === '1'; if (on === root.classList.contains('cnq')) return;
+      root.classList.toggle('cnq', on); try { localStorage.setItem('cn-qv', on ? '1' : '0') } catch (e2) {}
+      [].forEach.call(tools.querySelectorAll('[data-vw]'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.vw === (on ? '1' : '0'))) });
+      cards.forEach(function (c) { c.classList.add('in') }); layout();
+      var y = grid.getBoundingClientRect().top + window.scrollY - 170; if (window.scrollY > y) window.scrollTo({ top: y });
+    });
     tools.querySelector('.cn-nav').addEventListener('click', function (e) {
       var a = e.target.closest('a'); if (!a) return; e.preventDefault(); var x = document.getElementById(a.getAttribute('href').slice(1)); if (!x) return;
       window.scrollTo({ top: x.getBoundingClientRect().top + window.scrollY - 130, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' })
@@ -312,7 +323,7 @@
     ST.bound = false; ST.intro = ST.topUp = ST.navUp = ST.lay = ST.layout = null; ST.introEl = null;
     if (ST.io) { ST.io.disconnect(); ST.io = null }
     ['cntop', 'cntools', 'cnempty'].forEach(function (i) { var e = document.getElementById(i); if (e) e.remove() });
-    root.classList.remove('cn', 'cni', 'cnp'); root.style.removeProperty('--cn-rose'); root.style.removeProperty('--cn-band');
+    root.classList.remove('cn', 'cni', 'cnp', 'cnq'); root.style.removeProperty('--cn-rose'); root.style.removeProperty('--cn-band');
   }
   window.MLCine = { intro: intro, top: top, halls: halls, after: after, sync: sync, count: count, stop: stop };
 })();
