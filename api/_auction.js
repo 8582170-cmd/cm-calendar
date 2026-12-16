@@ -557,6 +557,9 @@ const mkRep = x => {
 };
 
 /* ===== דוחות ===== */
+/* דוח לבקשות ציבוריות (התקדמות, חצי קופה): נשמר 30 שניות בכל מופע של השרת, כדי שכל גולש לא יפעיל דוח מלא על כל הכרטיסים */
+const REPC = new Map();
+async function reportC(s) { const C = REPC.get(s.id); if (C && Date.now() - C.t < 30000) return C.p; const p = report(s); REPC.set(s.id, { t: Date.now(), p }); p.catch(() => REPC.delete(s.id)); return p; }
 async function report(s) {
   const [O, T, R, CU] = await Promise.all([
     all('auction_order?sale_id=eq.' + s.id + '&select=id,customer_id,rep_id,channel,pkg_id,pkgs,lines,pkg_left,amount,don,status,created_at,paid_at,txn,cbm:callback->>method,cbr:callback->>byRep,cbl:callback->>later,cbv:callback->>via,pcc:callback->phonecc->>all,tash:callback->>Tashloumim&order=created_at.asc'),
@@ -846,7 +849,11 @@ module.exports = async (req, res) => {
       const act = s.products.filter(p => p.active !== false), nums = String(kc.topN || '').split(/[\s,]+/).filter(Boolean);
       let ids;
       if (nums.length) ids = nums.map(n => act.find(p => String(p.num) === n)).filter(Boolean).map(p => p.id).slice(0, 12);
-      else { const C = TOPC.get(s.id); if (C && Date.now() - C.t < 600000) ids = C.ids; else { const R = await report(s), ok = new Set(act.map(p => p.id)); ids = R.products.filter(x => x.tickets > 0 && ok.has(x.id)).sort((x, y) => y.tickets - x.tickets).slice(0, 8).map(x => x.id); TOPC.set(s.id, { t: Date.now(), ids }); } }
+      else { const C = TOPC.get(s.id); if (C && Date.now() - C.t < 600000) ids = C.ids; else {
+        /* ספירה קלה: רק שורות ההזמנות ששולמו (לא כל הכרטיסים), כי הבקשה הזאת נשלחת מכל גולש */
+        const O = await all('auction_order?sale_id=eq.' + s.id + '&status=eq.paid&select=lines'), cnt = {}, ok = new Set(act.map(p => p.id));
+        O.forEach(o => (o.lines || []).forEach(L => { cnt[L.p] = (cnt[L.p] || 0) + (+L.n || 0); }));
+        ids = Object.keys(cnt).map(Number).filter(id => ok.has(id) && cnt[id] > 0).sort((x, y) => cnt[y] - cnt[x]).slice(0, 8); TOPC.set(s.id, { t: Date.now(), ids }); } }
       return json(res, 200, { ids, t });
     }
     if (a === 'progress') {
@@ -857,7 +864,7 @@ module.exports = async (req, res) => {
       if (g0.joint && g0.slug && giveOk(s, S0)) { try { const x = await require('./_give').summary(g0.slug); if (x && x.status !== 'draft') J = x; } catch (e) { } }
       const kcp = cleanCine((s.cfg || {}).cine), potPid = kcp.pot && kcp.potAmt ? kcp.potPid : 0, potAll = kcp.pot && kcp.potAmt && kcp.potAll;
       if (!c.progress.on && !J && !potPid && !potAll) return json(res, 403, { error: 'off' });
-      const R = await report(s), top = (L, k) => L.filter(x => x[k] > 0).slice(0, 10);
+      const R = await reportC(s), top = (L, k) => L.filter(x => x[k] > 0).slice(0, 10);
       const jt = J ? { sale: r2(R.totals.amount), give: r2(J.raised), matched: r2(J.matched), total: r2(R.totals.amount + J.raised + J.matched), goal: (+c.goal || 0) + (+J.goal || 0), donors: J.donors, url: J.url, can: J.can, match: J.match } : null;
       const mon = c.progress.on ? !!c.progress.amount : true;
       /* חצי קופה: הסכום הוא רק מכרטיסי המוצר שהוגדר כחצי קופה (לא מכל המכירה), והזוכה מקבל מחצית ממנו */
