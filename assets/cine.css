@@ -460,3 +460,20 @@ html.cnp:not(.cnq) .cn-hh{margin-bottom:16px}
 html.cnp:not(.cnq) .cn-even .cn-grid{row-gap:20px}
 html.cnp:not(.cnq) .cn-grid .prod .bd{padding-top:10px!important;gap:4px}
 @media (max-width:760px){html.cnp:not(.cnq) .cn-grid{column-gap:10px}html.cnp:not(.cnq) .cn-hall{padding-top:30px}}
+
+/* "הכי מבוקשים": שורה אחת של כרטיסים קטנים שנעה לאט */
+html.cnp .cn-tophall .cn-hh h3{font-size:clamp(26px,2.6vw,34px)}
+html.cnp .cn-tophall .cn-tmq{overflow:hidden;padding:20px 0 6px;-webkit-mask-image:linear-gradient(to left,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(to left,transparent,#000 3%,#000 97%,transparent)}
+html.cnp .cn-tophall .cn-grid.cn-ttrack{display:flex!important;gap:16px!important;width:max-content;animation:cn-mq var(--mqd,40s) linear infinite}
+html.cnp .cn-tophall .cn-tmq:hover .cn-ttrack,html.cnp .cn-tophall .cn-tmq:focus-within .cn-ttrack{animation-play-state:paused}
+@keyframes cn-mq{from{transform:translateX(0)}to{transform:translateX(calc(50% + 8px))}}
+html.cnp .cn-tophall .cn-ttrack .prod{flex:0 0 190px;width:190px;grid-column:auto!important;grid-row-end:auto!important;opacity:1!important;animation:none!important;translate:none!important}
+html.cnp .cn-tophall .cn-ttrack .prod .im{aspect-ratio:1/1;background:transparent!important}
+html.cnp .cn-tophall .cn-ttrack .prod .im img{object-fit:contain!important}
+html.cnp .cn-tophall .cn-ttrack .prod .nm{font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html.cnp .cn-tophall .cn-ttrack .prod .ds,html.cnp .cn-tophall .cn-ttrack .prod .more,html.cnp .cn-tophall .cn-ttrack .prod .listen{display:none!important}
+html.cnp .cn-tophall .cn-ttrack .prod .pp b{height:28px;font-size:17px;padding:0 8px}
+html.cnp .cn-tophall .cn-ttrack .prod .tag{font-size:12px;padding:3px 8px}
+html.cnp .cn-tophall .cn-ttrack .prod .cn-add{min-height:38px;padding:0 10px;font-size:14px}
+@media (max-width:760px){html.cnp .cn-tophall .cn-ttrack .prod{flex-basis:150px;width:150px}html.cnp .cn-tophall .cn-grid.cn-ttrack{gap:10px!important}}
+@media (prefers-reduced-motion:reduce){html.cnp .cn-tophall .cn-tmq{overflow-x:auto;-webkit-mask-image:none;mask-image:none}html.cnp .cn-tophall .cn-grid.cn-ttrack{animation:none}html.cnp .cn-tophall .cn-ttrack .prod[data-dup]{display:none}}

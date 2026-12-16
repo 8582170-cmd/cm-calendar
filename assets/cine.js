@@ -243,14 +243,17 @@
   function topHall(grid) {
     var ids = ST.topIds || [], old = grid.querySelector('.cn-tophall'); if (old) old.remove(); if (ids.length < 3) return;
     var s = document.createElement('section'); s.className = 'cn-hall cn-tophall'; s.id = 'cnh-top'; s.dataset.nm = ST.topT || 'הכי מבוקשים'; s.setAttribute('aria-label', s.dataset.nm);
-    s.innerHTML = '<div class="cn-hh"><h3>' + esc(s.dataset.nm) + '</h3></div><div class="cn-grid"></div>'; var g = s.lastChild;
+    /* שורה אחת שנעה לאט (נעצרת במעבר עכבר או בפוקוס). הכרטיסים מוכפלים פעמיים כדי שהתנועה תהיה רציפה; העותק השני מוסתר מקוראי מסך */
+    s.innerHTML = '<div class="cn-hh"><h3>' + esc(s.dataset.nm) + '</h3></div><div class="cn-tmq"><div class="cn-grid cn-ttrack"></div></div>'; var g = s.querySelector('.cn-ttrack');
     ids.forEach(function (id) {
       var c = grid.querySelector('.cn-hall:not(.cn-tophall) .prod[data-pid="' + id + '"]'); if (!c) return; var x = c.cloneNode(true);
       x.dataset.span = '3,3'; x.dataset.sz = '1'; x.dataset.top = '1'; x.removeAttribute('id'); x.classList.remove('in'); x.style.gridColumn = ''; x.style.gridRowEnd = '';
       [].forEach.call(x.querySelectorAll('[id]'), function (e) { e.removeAttribute('id') }); [].forEach.call(x.querySelectorAll('label[for]'), function (e) { e.removeAttribute('for') });
       g.appendChild(x);
     });
-    s.dataset.ct = g.children.length; if (g.children.length >= 3) grid.insertBefore(s, grid.firstChild);
+    var n = g.children.length; s.dataset.ct = n; if (n < 3) return;
+    [].slice.call(g.children).forEach(function (c) { var d = c.cloneNode(true); d.setAttribute('aria-hidden', 'true'); d.dataset.dup = '1'; [].forEach.call(d.querySelectorAll('button,a,input'), function (e) { e.tabIndex = -1 }); g.appendChild(d) });
+    g.style.setProperty('--mqd', Math.max(30, n * 7) + 's'); grid.insertBefore(s, grid.firstChild);
   }
   function setTop(ids, t) { ST.topIds = (ids || []).map(String); ST.topT = t; if (ST.grid && ST.k) after(ST.grid, ST.k, ST.o) }
   function after(grid, k, o) {
@@ -269,7 +272,7 @@
     function layout() {
       var mobile = innerWidth <= 760, cols = mobile ? 6 : 12;
       if (root.classList.contains('cnq')) { cards.forEach(function (c) { c.style.gridColumn = ''; c.style.gridRowEnd = '' }); return }
-      [].forEach.call(grid.querySelectorAll('.cn-grid'), function (g) {
+      [].forEach.call(grid.querySelectorAll('.cn-grid:not(.cn-ttrack)'), function (g) {
         var gw = g.clientWidth; if (!gw) return; var even = !!g.closest('.cn-even'); var gap = parseFloat(getComputedStyle(g).columnGap) || 0, colW = (gw - gap * (cols - 1)) / cols;
         /* סידור בשורות: שני מוצרים רחבים ברצף חולקים שורה, ושורה חלקית עם כמה מוצרים מתרחבת למלוא הרוחב (בלי חורים שמושכים מוצרים ממקומם) */
         var vis = [].filter.call(g.children, function (c) { return !c.hidden }), SP = vis.map(function (c) { var sp = (c.dataset.span || '3,3').split(','); return Math.min(cols, +sp[mobile ? 1 : 0] || 3) });
