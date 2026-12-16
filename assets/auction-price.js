@@ -63,16 +63,21 @@ function price(products, pkg, items, bpick) {
     for (const L of out) {
       const pr = +P.get(String(L.p)).price, paid = L.n - L.pkg;
       if (!(pr > 0) || paid <= 0) continue;
-      const g = G.get(pr) || { sum: 0, best: null }; g.sum += paid; if (!g.best || paid > g.best.paid) g.best = { L, paid }; G.set(pr, g);
+      const g = G.get(pr) || { sum: 0, best: null, ls: [] }; g.sum += paid; g.ls.push(L); if (!g.best || paid > g.best.paid) g.best = { L, paid }; G.set(pr, g);
     }
     let left = +tb.max > 0 ? Math.floor(+tb.max) : Infinity;
     for (const [pr, g] of [...G.entries()].sort((a, b) => b[0] - a[0])) {
-      let b = 0; if (Array.isArray(tb.tiers) && tb.tiers.length) { for (const t of tb.tiers) if (g.sum >= t[0]) b = t[1]; } else b = Math.floor(g.sum / Math.floor(+tb.per)) * Math.floor(+tb.add); b = Math.min(b, left);
+      const bOf = n => { let b = 0; if (Array.isArray(tb.tiers) && tb.tiers.length) { for (const t of tb.tiers) if (n >= t[0]) b = t[1]; } else b = Math.floor(n / Math.floor(+tb.per)) * Math.floor(+tb.add); return Math.max(0, Math.min(b, left)); };
+      /* כרטיסים שנבחרו מעבר למדרגה הופכים לבונוס (משלמים פחות): מחפשים את מספר הכרטיסים בתשלום הקטן ביותר שיחד עם הבונוס שלו מכסה את כל מה שנבחר.
+         למשל 5=1: בחירת 6 = תשלום על 5 והשישי במתנה. מה שנשאר מהבונוס אחרי זה: לבחירה, כמו קודם */
+      let np = 0; while (np < g.sum && np + bOf(np) < g.sum) np++;
+      const b = bOf(np), auto = Math.min(g.sum - np, b);
       if (!(b > 0)) continue;
-      let r = b, picked = 0;
+      { let k = auto; for (const L of g.ls.slice().reverse()) { if (k <= 0) break; const c = Math.min(k, L.n - L.pkg - (L.bonus || 0)); if (c > 0) { L.bonus = (L.bonus || 0) + c; k -= c; } } extra -= auto * pr; }
+      let r = b - auto, picked = 0;
       for (const [id, n] of BP) { if (r <= 0) break; if (+P.get(id).price !== pr) continue; const c = Math.min(n, r); if (c > 0) { const L = lineOf(id); L.n += c; L.bonus = (L.bonus || 0) + c; r -= c; picked += c; BP.set(id, n - c); } }
       if (r > 0) { g.best.L.n += r; g.best.L.bonus = (g.best.L.bonus || 0) + r; }
-      bonus += b; left -= b; bgroups.push({ price: pr, n: b, picked });
+      bonus += b; left -= b; bgroups.push({ price: pr, n: b - auto, picked, auto });
     }
   }
   const count = out.reduce((s, L) => s + L.n, 0);
