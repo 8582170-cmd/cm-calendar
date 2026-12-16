@@ -475,7 +475,7 @@ function cleanCfg(old, b) {
     if (b.ivr.keys && typeof b.ivr.keys === 'object') { const K = {}; ['0', '6', '7', '8', '9', '*'].forEach(k => { const x = b.ivr.keys[k]; if (!x || !['back', 'exit', 'goto'].includes(x.a)) return; const to = String(x.to || '').replace(/[^\d/]/g, '').replace(/^\/+|\/+$/g, '').slice(0, 40); if (x.a === 'goto' && !to) return; K[k] = x.a === 'goto' ? { a: 'goto', to, n: clean(x.n || '', 40) } : { a: x.a }; }); v.keys = K; }
     if (b.ivr.browseWait != null) v.browseWait = Math.max(1, Math.min(8, Math.round(+b.ivr.browseWait) || 2));
     if (b.ivr.repJoin != null) v.repJoin = b.ivr.repJoin === true;
-    if (b.ivr.repCat != null) v.repCat = b.ivr.repCat === true; if (b.ivr.noMore != null) v.noMore = b.ivr.noMore === true; if (b.ivr.prevOrd != null) v.prevOrd = b.ivr.prevOrd === true; if (b.ivr.prodTmo != null) v.prodTmo = Math.max(3, Math.min(15, Math.round(+b.ivr.prodTmo) || 7)); if (b.ivr.say != null) v.say = String(b.ivr.say).replace(/\r/g, '').split('\n').map(x => x.trim()).filter(x => /^[^=]+=.+$/.test(x)).slice(0, 40).join('\n').slice(0, 2000); if (b.ivr.afterWhen != null) v.afterWhen = b.ivr.afterWhen === 'before' ? 'before' : 'after'; if (Array.isArray(b.ivr.after)) { const seen = new Set(); v.after = b.ivr.after.map(x => typeof x === 'string' ? { k: x, m: 'stt', ok: true } : x || {}).filter(x => (['name', 'addr', 'city'].includes(x.k) && ['stt', 'rec', 'kb', 'crec', 'cstt'].includes(x.m) || x.k === 'phone2' && x.m === 'dig') && !seen.has(x.k) && seen.add(x.k)).map(x => ({ k: x.k, m: x.m, ok: x.ok !== false })); }
+    if (b.ivr.repCat != null) v.repCat = b.ivr.repCat === true; if (b.ivr.noMore != null) v.noMore = b.ivr.noMore === true; if (b.ivr.prodWait != null) v.prodWait = Math.max(0, Math.min(4, Math.round(+b.ivr.prodWait) || 0)); if (b.ivr.prevOrd != null) v.prevOrd = b.ivr.prevOrd === true; if (b.ivr.prodTmo != null) v.prodTmo = Math.max(3, Math.min(15, Math.round(+b.ivr.prodTmo) || 7)); if (b.ivr.say != null) v.say = String(b.ivr.say).replace(/\r/g, '').split('\n').map(x => x.trim()).filter(x => /^[^=]+=.+$/.test(x)).slice(0, 40).join('\n').slice(0, 2000); if (b.ivr.afterWhen != null) v.afterWhen = b.ivr.afterWhen === 'before' ? 'before' : 'after'; if (Array.isArray(b.ivr.after)) { const seen = new Set(); v.after = b.ivr.after.map(x => typeof x === 'string' ? { k: x, m: 'stt', ok: true } : x || {}).filter(x => (['name', 'addr', 'city'].includes(x.k) && ['stt', 'rec', 'kb', 'crec', 'cstt'].includes(x.m) || x.k === 'phone2' && x.m === 'dig') && !seen.has(x.k) && seen.add(x.k)).map(x => ({ k: x.k, m: x.m, ok: x.ok !== false })); }
     if (b.ivr.repGoal != null) v.repGoal = b.ivr.repGoal !== false;
     if (b.ivr.repSale != null) v.repSale = b.ivr.repSale !== false;
     if (b.ivr.join && typeof b.ivr.join === 'object') { const j = b.ivr.join, t = x => ['ask', 'req'].includes(x) ? x : ''; v.join = { name: ['ask', 'req', 'off'].includes(j.name) ? j.name : 'ask', how: ['both', 'stt', 'kb'].includes(j.how) ? j.how : 'both', city: t(j.city), addr: t(j.addr), grp: t(j.grp), phone2: j.phone2 === '' ? '' : 'ask', fields: (Array.isArray(j.fields) ? j.fields : []).slice(0, 15).map(f => ({ label: clean(f && f.label, 60), type: ['text', 'voice', 'heb', 'eng', 'email', 'digits', 'num', 'phone', 'tz', 'price', 'digitskb', 'choice', 'rec'].includes(f && f.type) ? f.type : 'text', req: !!(f && f.req), opts: (f && f.type === 'choice' ? String(Array.isArray(f.opts) ? f.opts.join(',') : f.opts || '').split(/[,\n]+/).map(x => clean(x, 40)).filter(Boolean).slice(0, 9) : []) })).filter(f => f.label) }; }
@@ -1228,6 +1228,13 @@ module.exports = async (req, res) => {
       await db('auction_sale?id=eq.' + s.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ cfg: { ...s.cfg, ivrAudio: ia }, updated_at: new Date().toISOString() }) }); drop(s.slug);
       return json(res, 200, { ok: true, warn, ivrAudio: ia });
     }
+    /* קובץ שקט (sil<שניות>) בתיקיית ההקלטות בכל הקווים: מושמע אחרי הקשת מספר מוצר (cfg.ivr.prodWait) */
+    if (a === 'ivrSil') {
+      const iv = (s.cfg || {}).ivr || {}, n = silN(iv);
+      if (!iv.token || !recDirOf(iv)) return json(res, 400, { error: 'ivr', message: 'צריך להזין קודם את הטוקן ואת מספר השלוחה, ולשמור' });
+      if (!n) return json(res, 400, { error: 'ivr', message: 'ההשהיה כבויה (0 שניות)' });
+      try { const warn = await silUpload(s, n); return json(res, 200, { ok: true, warn }); } catch (e) { return json(res, 502, { error: 'yemot', message: 'ההעלאה לימות נכשלה: ' + String(e.message).slice(0, 120) }); }
+    }
     /* העתקת כל ההקלטות שכבר הועלו לקווים הנוספים (12 קבצים בכל בקשה, from = המקום ברשימה) */
     if (a === 'ivrSync') {
       const iv = (s.cfg || {}).ivr || {}, dest = ivLines(iv).filter(x => x.n > 0 || b.main);
@@ -1279,6 +1286,18 @@ module.exports = async (req, res) => {
 /* תיקיית ההקלטות: שדה נפרד (recDir, אפשר גם שם באנגלית כמו 999/Messages); ריק = תיקיית השלוחה הראשית */
 const recDirOf = iv => (iv.recDir || iv.path || '').replace(/^\/+|\/+$/g, '');
 const ivLines = iv => [{ token: iv.token }].concat(Array.isArray(iv.lines) ? iv.lines : []).filter(x => x && x.token).map((x, i) => ({ token: x.token, path: recDirOf(iv), n: i }));
+/* השהיה אחרי הקשת מספר מוצר בטלפון (cfg.ivr.prodWait, ברירת מחדל שנייה אחת): קובץ שקט sil<שניות> בתיקיית ההקלטות בכל הקווים.
+   מועלה אוטומטית בסוף שיחה (api/_auction_ivr.js) כשעוד לא הועלה, או מהניהול (ivrSil). עד שהוא מועלה (silY) לא משמיעים אותו */
+function silN(iv) { iv = iv || {}; return iv.prodWait == null || iv.prodWait === '' ? 1 : Math.max(0, Math.min(4, Math.round(+iv.prodWait) || 0)); }
+async function silUpload(s, n) {
+  const iv0 = (s.cfg || {}).ivr || {}; if (!n || !iv0.token || !recDirOf(iv0)) return '';
+  const sr = 8000, len = sr * n * 2, buf = Buffer.alloc(44 + len); buf.write('RIFF', 0); buf.writeUInt32LE(36 + len, 4); buf.write('WAVE', 8); buf.write('fmt ', 12); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22); buf.writeUInt32LE(sr, 24); buf.writeUInt32LE(sr * 2, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34); buf.write('data', 36); buf.writeUInt32LE(len, 40);
+  let warn = ''; try { await ymUploadAll(iv0, 'sil' + n, buf); } catch (e) { if (!e.extra) throw e; warn = e.message; }
+  /* שומרים רק את silY על ההגדרות העדכניות (כדי לא לדרוס שינוי שנעשה בינתיים בניהול) */
+  const cur = (await db('auction_sale?id=eq.' + s.id + '&select=cfg&limit=1'))[0] || {}, cfg = cur.cfg || {};
+  await db('auction_sale?id=eq.' + s.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ cfg: { ...cfg, ivr: { ...(cfg.ivr || {}), silY: n } }, updated_at: new Date().toISOString() }) }); drop(s.slug);
+  return warn;
+}
 async function ymUploadAll(iv, nm, buf) { const L = ivLines(iv), bad = []; for (const x of L) { try { await ymUpload(x.token, 'ivr2:/' + x.path + '/' + nm + '.wav', buf); } catch (e) { if (x.token === iv.token) throw e; bad.push('קו ' + (x.n + 1) + ': ' + String(e.message).slice(0, 60)); } } if (bad.length) throw Object.assign(new Error('קו נוסף: ' + bad.join(' | ')), { extra: true }); }
 /* העלאת קובץ שמע למערכת של הארגון בימות (עם הטוקן של המכירה) */
 async function ymUpload(token, path, buf) {
@@ -1287,5 +1306,5 @@ async function ymUpload(token, path, buf) {
   const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {}
   if (!j || (j.responseStatus && j.responseStatus !== 'OK')) throw new Error((j && (j.message || j.responseStatus)) || r.status + ' ' + t.slice(0, 80));
 }
-module.exports.pkgIdsOf = pkgIdsOf;
+module.exports.pkgIdsOf = pkgIdsOf; module.exports.silN = silN; module.exports.silUpload = silUpload;
 module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.nedHook = nedHook; module.exports.nedHookApply = nedHookApply; module.exports.nedPull = nedPull; module.exports.noteLive = PG.noteLive; module.exports.markPaid = markPaid; module.exports.phoneN = phoneN;; module.exports.drop = drop; module.exports.nedPaid = nedPaid; module.exports.notify = notify; module.exports.load = load; module.exports.tbOf = tbOf; module.exports.makeOrder = makeOrder; module.exports.cfgOf = cfgOf; module.exports.isOpen = isOpen; module.exports.repBy = repBy; module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.markPaid = markPaid; module.exports.pkgLive = pkgLive;

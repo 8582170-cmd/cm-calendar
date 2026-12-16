@@ -461,7 +461,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
   st.first = st.msg; /* הודעות של הכניסה הישירה (למשל ההסבר לפני הדפדוף), מושמעות אחרי הפתיחה */
   /* אפס = שלב אחורה (סולמית לבד ושקט נשלחים מימות כאותו ערך, ולכן לא משמשים לחזרה). כוכבית = יציאה לשלוחה הראשית של הקו */
   const BACK = { donpick: 'menu', bonusAsk: 'pkg', hearp: () => st.hb || 'more', bonus: 'pkg', pkg: 'menu', pkadd: 'pkg', pkrm: 'edm', prod: () => st.prodFrom || 'menu', prodok: 'prod', brw: 'menu', qty: () => st.fromBrw ? 'brw' : 'prod', qtyok: () => st.fromBrw ? 'brw' : 'prod', after: 'brw', more: 'menu', bpick: () => st.bpNext === 'SUM' ? 'more' : st.bpNext || 'more', edm: 'more', edit: 'edm', del: 'edm', delok: 'del', absask: () => st.absNext || 'more', editq: 'edit', editok: 'editq', sum: 'more', payhow: 'sum', allp: 'menu', don: () => st.DAM.length ? 'donpick' : 'menu', donok: 'don', repinfo: 'sum', repArea: 'repinfo', repList: 'repinfo', cashph: 'repinfo' };
-  const NOMORE = !!(((s.cfg || {}).ivr || {}).noMore), IVC = (s.cfg || {}).ivr || {}, WAIT = +IVC.prodWait > 0 && +IVC.silY === +IVC.prodWait ? fy(s, 'sil' + IVC.prodWait) : '';
+  const NOMORE = !!(((s.cfg || {}).ivr || {}).noMore), IVC = (s.cfg || {}).ivr || {}, SILN = A().silN(IVC), WAIT = SILN > 0 && +IVC.silY === SILN ? fy(s, 'sil' + SILN) : '';
   const KEYS = keysOf(s.cfg), NUMPH = new Set(['repArea', 'cashph', 'edit', 'editq', 'don', 'prod', 'qty']);
   const optKey = (ph, k) => {
     const hc = st.cart.length || st.pkg || st.don, extra = (hc ? ['9'] : []).concat(hc && c.hearCart ? ['8'] : []);
@@ -1109,6 +1109,7 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
   return bye(M(s, 'ph_3175b9'));
 }
 
+const SILTRY = new Set();
 module.exports = async (req, res) => {
   const q = { ...(req.query || {}), ...(req.body && typeof req.body === 'object' ? req.body : {}) };
   let SAY = null; /* תיקוני הגייה (cfg.ivr.say): מילה שלמה בעברית מוחלפת בהקראה */
@@ -1127,6 +1128,8 @@ module.exports = async (req, res) => {
     const row = cartOn ? await cartRow(s, ph, call) : null, saved = startOf(row, call);
     const orderId = 'au' + crypto.createHash('sha256').update((call || crypto.randomBytes(8).toString('hex')) + ':' + s.slug).digest('hex').slice(0, 22);
     /* ניתוק באמצע: הסל נשמר אוטומטית להתקשרות הבאה (אם לא נוצרה הזמנה בשיחה הזאת) */
+    /* קובץ השקט של ההשהיה אחרי הקשת מוצר: מועלה לימות בסוף שיחה (כשהמתקשר כבר לא מחכה), פעם אחת בכל מופע של השרת */
+    if (q.hangup === 'yes') { const n = A().silN(iv); if (n && +iv.silY !== n && iv.token && !SILTRY.has(s.id + ':' + n)) { SILTRY.add(s.id + ':' + n); try { await Promise.race([A().silUpload(s, n), new Promise(r => setTimeout(r, 15000))]); } catch (e) { SILTRY.delete(s.id + ':' + n); console.log('auction ivr sil', e.message); } } }
     if (q.hangup === 'yes' && ['rep', 'orders', 'join', 'repme'].includes(q.mode)) return out('');
     if (q.hangup === 'yes') {
       /* ניתוק אחרי תשלום, לפני שנמסרו הפרטים: עדיין מפיקים קבלה בנדרים (עם מה שיש) */
