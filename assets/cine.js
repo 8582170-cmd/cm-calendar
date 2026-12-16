@@ -173,13 +173,15 @@
   }
 
   /* ===== סרגל עליון ===== */
-  function mItems(L) { return (L || []).map(function (m) { return m.pop ? '<button type="button" class="cn-mi" data-ogpop>' + esc(m.t) + '</button>' : '<a href="' + (m.href ? esc(m.href) + (m.same ? '' : '" target="_blank" rel="noopener') : '#' + esc(m.id)) + '">' + esc(m.t) + '</a>' }).join('') }
+  /* m.more: פריט משני (חצי קופה, מוקדים, תקנון) שמופיע רק בתפריט הנוסף (סמל שלושת הקווים), לא בשורת התפריט */
+  function mItems(L, inDrop) { return (L || []).filter(function (m) { return inDrop || !m.more }).map(function (m) { var c = inDrop && !m.more ? ' class="cn-mm"' : ''; return m.pop ? '<button type="button" class="cn-mi' + (c ? ' cn-mm' : '') + '" data-ogpop>' + esc(m.t) + '</button>' : '<a' + c + ' href="' + (m.href ? esc(m.href) + (m.same ? '' : '" target="_blank" rel="noopener') : '#' + esc(m.id)) + '">' + esc(m.t) + '</a>' }).join('') }
   function top(k, o) {
     var old = document.getElementById('cntop'); if (old) old.remove();
     o = o || {};
     var t = document.createElement('header'); t.id = 'cntop'; t.className = 'cn-top' + (ST.introEl ? '' : ' nointro solid');
-    t.innerHTML = '<a class="cn-brand" href="#" aria-label="' + esc(o.title || '') + '">' + (ok(o.logo) ? '<img class="cn-blogo" alt="' + esc(o.title || '') + '" src="' + esc(ok(o.logo)) + '">' : esc(o.title || '')) + '</a><nav class="cn-menu" id="cnmenu1" aria-label="ניווט ראשי">' + mItems(o.menu) + '</nav>' + ((o.menu || []).length ? '<button type="button" class="cn-burger" aria-expanded="false" aria-controls="cnmenu2" aria-label="תפריט"><span></span><span></span><span></span></button><nav class="cn-drop" id="cnmenu2" aria-label="תפריט" hidden>' + mItems(o.menu) + '</nav>' : '')
+    t.innerHTML = '<a class="cn-brand" href="#" aria-label="' + esc(o.title || '') + '">' + (ok(o.logo) ? '<img class="cn-blogo" alt="' + esc(o.title || '') + '" src="' + esc(ok(o.logo)) + '">' : esc(o.title || '')) + '</a><nav class="cn-menu" id="cnmenu1" aria-label="ניווט ראשי">' + mItems(o.menu) + '</nav>' + ((o.menu || []).length ? '<button type="button" class="cn-burger" aria-expanded="false" aria-controls="cnmenu2" aria-label="תפריט"><span></span><span></span><span></span></button><nav class="cn-drop" id="cnmenu2" aria-label="תפריט" hidden>' + mItems(o.menu, 1) + '</nav>' : '')
       + (o.box ? '<button type="button" class="cn-box" aria-label="פתיחת האוצר שלי, הסל שלי"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 14v-2a6 6 0 0 1 6-6h10a6 6 0 0 1 6 6v2"/><rect x="4" y="14" width="24" height="13"/><path d="M4 18h24"/><rect x="14" y="16" width="4" height="5"/></svg><span class="lb">' + esc(o.boxT || 'האוצר שלי') + '</span><span class="cnt">0</span></button>' : '');
+    if ((o.menu || []).some(function (m) { return m.more })) t.classList.add('cn-hasmore');
     document.body.appendChild(t); ST.topEl = t; root.classList.add('cn');
     var bg = t.querySelector('.cn-burger'), dr = t.querySelector('.cn-drop'), drOpen = function (v) { if (!bg) return; bg.setAttribute('aria-expanded', String(v)); dr.hidden = !v; };
     /* כשהתפריט לא נכנס בשורה אחת - עוברים לכפתור תפריט גם במחשב */
@@ -254,8 +256,8 @@
     if (!tools) { tools = document.createElement('div'); tools.id = 'cntools'; tools.className = 'cn-tools'; sec.insertBefore(tools, grid) }
     var hs = [].slice.call(grid.querySelectorAll('.cn-hall'));
     var old = tools.querySelector('input'), q = old ? old.value : '';
-    /* תצוגה מהירה: רשת אחידה וצפופה של כרטיסים קטנים במקום פריסת הגלריה. הבחירה נשמרת אצל הגולש */
-    var qv = false; try { qv = localStorage.getItem('cn-qv') === '1' } catch (e) {} root.classList.toggle('cnq', qv);
+    /* תצוגה מהירה: רשת אחידה וצפופה של כרטיסים קטנים במקום פריסת הגלריה. היא ברירת המחדל, ובחירה בגלריה נשמרת אצל הגולש */
+    var qv = true; try { qv = localStorage.getItem('cn-qv') !== '0' } catch (e) {} /* ברירת מחדל: תצוגה מהירה, אלא אם הגולש בחר גלריה */ root.classList.toggle('cnq', qv);
     tools.innerHTML = '<div class="cn-vw" role="group" aria-label="סוג תצוגה"><button type="button" data-vw="0" aria-pressed="' + !qv + '">גלריה</button><button type="button" data-vw="1" aria-pressed="' + qv + '">תצוגה מהירה</button></div>'
       + '<label class="cn-search"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">חיפוש</span><input type="search" placeholder="' + esc(k.ph || 'חפשו לפי שם או לפי המספר') + '" autocomplete="off" value="' + esc(q) + '"></label>'
       + '<nav class="cn-nav" aria-label="אולמות">' + hs.map(function (x) { return '<a href="#' + x.id + '">' + '<bdi>' + esc(x.dataset.nm) + '</bdi></a>' }).join('') + '</nav>';

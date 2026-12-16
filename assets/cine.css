@@ -434,3 +434,10 @@ html.cn.cnpb:not(.cpay):not(.cdon) .mla-btn,html.cn.cnpb:not(.cpay):not(.cdon) .
 @media (max-width:760px){html.cn .cn-paybar:not([hidden]){inset-inline:10px;min-height:56px;font-size:17px}html.cn .cn-paybar b{padding:7px 14px;font-size:16px}}
 /* אולם "הכי מבוקשים" */
 html.cnp .cn-tophall .cn-hh h3::before{content:"★ ";font-size:.7em;vertical-align:.12em}
+
+/* תפריט נוסף: חצי קופה, מוקדים ותקנון נמצאים רק מאחורי סמל שלושת הקווים. כששורת התפריט מוצגת, התפריט הנפתח מציג רק אותם */
+.cn-top.cn-hasmore .cn-burger{display:flex}
+.cn-top.cn-hasmore:not(.cn-ov) .cn-drop .cn-mm{display:none}
+@media (max-width:1000px){.cn-top .cn-drop .cn-mm{display:block!important}}
+.cn-top.cn-hasmore .cn-drop{inset-inline:auto 0;min-width:260px}
+@media (max-width:1000px){.cn-top.cn-hasmore .cn-drop{inset-inline:0;min-width:0}}
