@@ -419,3 +419,17 @@ html.cnp.cnq .cn-grid .prod .cn-add{margin-top:auto;align-self:stretch;justify-c
 html.cnp.cnq .cn-grid .prod .qty{margin-top:auto;align-self:stretch;justify-content:space-between}
 html.cnp.cnq .cn-grid .prod .qty button{width:40px;height:40px}
 @media (max-width:760px){.cn-vw{flex:1 1 100%}.cn-vw button{flex:1}html.cnp.cnq .cn-grid,html.cnp.cnq .cn-even .cn-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 10px}html.cnp.cnq .cn-grid .prod .nm{font-size:14px}}
+
+/* פס תשלום קבוע בתחתית (טלפון בלבד): מוסתר בזמן מסך התשלום */
+.cn-paybar{display:none}
+@media (max-width:760px){
+html.cn .cn-paybar:not([hidden]){position:fixed;inset:auto 10px calc(10px + env(safe-area-inset-bottom)) 10px;z-index:1050;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:0 18px;border:0;background:var(--cn-rose);color:var(--cn-cream);font:inherit;font-size:17px;box-shadow:0 8px 26px rgba(40,20,25,.32);cursor:pointer;direction:rtl}
+html.cn .cn-paybar span{font-weight:700}
+html.cn .cn-paybar b{background:var(--cn-cream);color:var(--cn-rose);padding:7px 14px;font-size:16px}
+html.cn.cpay .cn-paybar,html.cn.cdon .cn-paybar{display:none!important}
+html.cn.cnpb body{padding-bottom:78px}
+html.cn.cnpb .sumbar{display:none!important}
+html.cn.cnpb:not(.cpay):not(.cdon) .mla-btn,html.cn.cnpb:not(.cpay):not(.cdon) .lv-badge,html.cn.cnpb:not(.cpay):not(.cdon) .qtoast{inset-block-end:84px!important;bottom:84px!important}
+}
+/* אולם "הכי מבוקשים" */
+html.cnp .cn-tophall .cn-hh h3::before{content:"★ ";font-size:.7em;vertical-align:.12em}

@@ -235,8 +235,22 @@
     return h;
   }
 
+  /* שורת "הכי מבוקשים": עותקים של כרטיסי המוצרים (מהאולמות) באולם ראשון. נבנית מחדש בכל ציור של הקטלוג */
+  function topHall(grid) {
+    var ids = ST.topIds || [], old = grid.querySelector('.cn-tophall'); if (old) old.remove(); if (ids.length < 3) return;
+    var s = document.createElement('section'); s.className = 'cn-hall cn-tophall'; s.id = 'cnh-top'; s.dataset.nm = ST.topT || 'הכי מבוקשים'; s.setAttribute('aria-label', s.dataset.nm);
+    s.innerHTML = '<div class="cn-hh"><h3>' + esc(s.dataset.nm) + '</h3></div><div class="cn-grid"></div>'; var g = s.lastChild;
+    ids.forEach(function (id) {
+      var c = grid.querySelector('.cn-hall:not(.cn-tophall) .prod[data-pid="' + id + '"]'); if (!c) return; var x = c.cloneNode(true);
+      x.dataset.span = '3,3'; x.dataset.sz = '1'; x.dataset.top = '1'; x.removeAttribute('id'); x.classList.remove('in'); x.style.gridColumn = ''; x.style.gridRowEnd = '';
+      [].forEach.call(x.querySelectorAll('[id]'), function (e) { e.removeAttribute('id') }); [].forEach.call(x.querySelectorAll('label[for]'), function (e) { e.removeAttribute('for') });
+      g.appendChild(x);
+    });
+    s.dataset.ct = g.children.length; if (g.children.length >= 3) grid.insertBefore(s, grid.firstChild);
+  }
+  function setTop(ids, t) { ST.topIds = (ids || []).map(String); ST.topT = t; if (ST.grid && ST.k) after(ST.grid, ST.k, ST.o) }
   function after(grid, k, o) {
-    o = o || {}; var sec = grid.parentNode, tools = document.getElementById('cntools');
+    o = o || {}; ST.grid = grid; ST.k = k; ST.o = o; topHall(grid); var sec = grid.parentNode, tools = document.getElementById('cntools');
     if (!tools) { tools = document.createElement('div'); tools.id = 'cntools'; tools.className = 'cn-tools'; sec.insertBefore(tools, grid) }
     var hs = [].slice.call(grid.querySelectorAll('.cn-hall'));
     var old = tools.querySelector('input'), q = old ? old.value : '';
@@ -294,7 +308,7 @@
     var filt = function () {
       var v = inp.value.trim().toLowerCase().replace(/["'״׳]/g, ''), any = false;
       cards.forEach(function (c) { var hit = !v || (c.dataset.s || '').indexOf(v) >= 0; c.hidden = !hit; if (hit) { any = true; c.classList.add('in') } });
-      hs.forEach(function (h) { h.hidden = !h.querySelector('.prod:not([hidden])') }); emp.hidden = any; layout();
+      hs.forEach(function (h) { h.hidden = (v && h.classList.contains('cn-tophall')) || !h.querySelector('.prod:not([hidden])') }); emp.hidden = any; layout();
     };
     inp.addEventListener('input', filt); if (q) filt();
     tools.querySelector('.cn-vw').addEventListener('click', function (e) {
@@ -316,14 +330,14 @@
     setTimeout(layout, 400); ST.navUp();
   }
 
-  function sync(qty) { [].forEach.call(document.querySelectorAll('.cn-grid .prod'), function (c) { c.classList.toggle('inbox', (qty[c.dataset.pid] || 0) > 0) }) }
+  function sync(qty) { [].forEach.call(document.querySelectorAll('.cn-grid .prod'), function (c) { var n = qty[c.dataset.pid] || 0; c.classList.toggle('inbox', n > 0); if (c.dataset.top) { var i = c.querySelector('.qty input'); if (i) i.value = n } }) }
   function count(n) { var b = document.querySelector('.cn-box'); if (!b) return; var c = b.querySelector('.cnt'); if (c.textContent !== String(n)) { c.textContent = n; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump') } }
   function stop() {
     if (ST.onScroll) { window.removeEventListener('scroll', ST.onScroll); window.removeEventListener('resize', ST.onResize) }
-    ST.bound = false; ST.intro = ST.topUp = ST.navUp = ST.lay = ST.layout = null; ST.introEl = null;
+    ST.bound = false; ST.intro = ST.topUp = ST.navUp = ST.lay = ST.layout = ST.grid = ST.k = null; ST.introEl = null;
     if (ST.io) { ST.io.disconnect(); ST.io = null }
     ['cntop', 'cntools', 'cnempty'].forEach(function (i) { var e = document.getElementById(i); if (e) e.remove() });
     root.classList.remove('cn', 'cni', 'cnp', 'cnq'); root.style.removeProperty('--cn-rose'); root.style.removeProperty('--cn-band');
   }
-  window.MLCine = { intro: intro, top: top, halls: halls, after: after, sync: sync, count: count, stop: stop };
+  window.MLCine = { intro: intro, top: top, halls: halls, after: after, sync: sync, count: count, stop: stop, setTop: setTop };
 })();
