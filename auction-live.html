@@ -49,13 +49,36 @@ var $=function(i){return document.getElementById(i)};
 var Q=new URLSearchParams(location.search),SLUG=(Q.get('s')||'').toLowerCase(),API='/api/pricing?c=_auction';
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var seen={},booted=false,rollEl=null,rollId=null,delta=0,timer=null,last=null,showing=null;
-function poll(){
+/* עדכונים: בכניסה פונים לשרת (שעון, הגדרות, ואם יש - כתובת הקובץ שהשרת מפרסם ב-R2). אחר כך קוראים את הקובץ, בלי בקשות לשרת,
+   כך שגם מאות צופים לא נספרים במכסת הבקשות. אם הקובץ לא נטען או לא מתעדכן: חוזרים לשרת. כשהלשונית מוסתרת לא מתעדכנים */
+var PUB='',pubFail=0,lastSrv=0,knownT=0,staleSince=0,oldN=0;
+function off(){$('stage').innerHTML='<div class="wait"><b>הצפייה החיה לא פעילה</b>מארגני ההגרלה לא הפעילו את הדף הזה, או שהכתובת שגויה.</div>'}
+function after(j){var wait=PUB?3000:6000;
+  if(j.rolling){var left=j.rolling.revealAt-(Date.now()+delta);wait=left>0?left+(PUB?900:350):(PUB?1500:400)}
+  next(wait)}
+function srv(){lastSrv=Date.now();
   fetch(API+'&a=liveState&s='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){return r.json().then(function(j){j._st=r.status;return j})}).then(function(j){
-    if(j._st!==200){$('stage').innerHTML='<div class="wait"><b>הצפייה החיה לא פעילה</b>מארגני ההגרלה לא הפעילו את הדף הזה, או שהכתובת שגויה.</div>';next(8000);return}
-    delta=j.now-Date.now();draw(j);
-    var wait=3000;if(j.rolling){var left=j.rolling.revealAt-(Date.now()+delta);wait=Math.max(400,left+350)}
-    next(wait);
+    if(j._st!==200){off();next(8000);return}
+    delta=j.now-Date.now();knownT=Math.max(knownT,j.sv||0);PUB=pubFail>=3?'':(j.pub||'');draw(j);after(j);
   }).catch(function(){next(5000)});
+}
+function file(){var sc=document.createElement('script'),done=0;
+  window.__mlLive=function(j){if(done)return;done=1;pubFail=0;
+    if(j.off){off();PUB='';next(8000);return}
+    /* קובץ שלא התעדכן: ערבוב שכבר היה צריך להסתיים עדיין מופיע בו, אחרי 5 שניות פונים לשרת */
+    var st=j.rolling&&j.rolling.revealAt<Date.now()+delta-1000;
+    if(st){if(!staleSince)staleSince=Date.now();if(Date.now()-staleSince>5000){staleSince=0;srv();return}}else staleSince=0;
+    /* קובץ ישן ממה שכבר הוצג (למשל אחרי פנייה לשרת): לא חוזרים אחורה */
+    if((j.sv||0)<knownT){if(++oldN>=4){PUB='';pubFail=3}next(1500);return} /* הקובץ ישן ממה שכבר הוצג (ולא מתעדכן): עוברים לשרת */
+    oldN=0;knownT=j.sv||0;draw(j);after(j)};
+  sc.onerror=function(){if(done)return;done=1;if(++pubFail>=3)PUB='';next(PUB?3000:400)};
+  sc.onload=function(){sc.remove();if(!done){done=1;if(++pubFail>=3)PUB='';next(3000)}};
+  sc.src=PUB+'?b='+Math.floor((Date.now()+delta)/2000);document.head.appendChild(sc);
+}
+function poll(){
+  if(document.hidden){next(1500);return}
+  /* פעם בשתי דקות גם בקשה לשרת, למקרה שהקובץ הפסיק להתעדכן */
+  if(!PUB||Date.now()-lastSrv>120000)srv();else file();
 }
 function next(ms){clearTimeout(timer);timer=setTimeout(poll,ms)}
 function draw(j){

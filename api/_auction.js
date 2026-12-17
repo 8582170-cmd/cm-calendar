@@ -672,11 +672,57 @@ async function doDraw(s, u, b) {
   const row = { sale_id: s.id, product_id: p.id, round: kind === 'win' ? wins.length + 1 : res.length + 1, kind, ticket_id: t.id, serial: t.serial, customer_id: t.customer_id, pool: d.pool, pool_hash: d.hash, shuffles: d.shuffles, by_email: u.email };
   try { await db('auction_draw', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) }); }
   catch (e) { if (/duplicate|23505/.test(e.message)) return { status: 409, error: 'race', message: 'ההגרלה הזאת כבר בוצעה עכשיו ממקום אחר. רעננו את הדף' }; throw e; }
+  if (kind === 'win' && cfgOf(s).live.on) { livePubBg(s); livePubBg(s, ROLL + 400); } /* הצפייה החיה: עכשיו (ערבוב) ואחרי הערבוב (הזוכה) */
   const W1 = await withWho(s, [row]).then(L => L[0]);
   if (HP && p.id === HP && kind === 'win') { try { await hundredGrant(s, row, W1, u); } catch (e) { console.error('auction hundred', e.message); notify(s, 'הגרלת המאה: הוספת הכרטיסים לזוכה נכשלה', '<p>' + require('./_mail').escH(e.message) + '</p>').catch(() => {}); } }
   notify(s, 'הגרלה בוצעה: ' + p.num + ' ' + p.name, '<p>' + (kind === 'win' ? 'זוכה בהגרלה ' + row.round + ' מתוך ' + draws : 'זוכה חלופי ' + row.round) + ': כרטיס <b>' + row.serial + '</b> · ' + require('./_mail').escH(W1.name || W1.phone || '') + (W1.city ? ' · ' + require('./_mail').escH(W1.city) : '') + '</p><p style="font-size:13px;color:#666">' + d.pool + ' כרטיסים השתתפו · 3 ערבובים · בוצע על ידי ' + u.email + '</p>').catch(() => {});
   return { status: 200, draw: W1, roll: ROLL, now: Date.now(), pool: E.map(t => t.serial) };
 }
+/* ===== מצב ההגרלה החיה (לדף הצפייה): אותו מצב לכל הצופים, ולכן נשמר בזיכרון לשנייה וחצי ומתפרסם גם כקובץ ב-R2 ===== */
+const LIVEC = new Map();
+async function liveData(s, now) {
+  const c = cfgOf(s);
+  const W0 = (await db('auction_draw?sale_id=eq.' + s.id + "&kind=eq.win&select=id,product_id,round,serial,customer_id,created_at&order=created_at.desc&limit=400").catch(() => [])) || [];
+  const pm = new Map(s.products.map(p => [p.id, p]));
+  const rolling = W0.filter(w => Date.parse(w.created_at) + ROLL > now)[0] || null, shown = W0.filter(w => Date.parse(w.created_at) + ROLL <= now);
+  const ids = [...new Set(shown.map(w => w.customer_id).filter(Boolean))];
+  const CU = ids.length ? await db('auction_customer?id=in.(' + ids.join(',') + ')&select=id,name,city,phone').catch(() => []) : [];
+  const cu = new Map((CU || []).map(x => [x.id, x]));
+  /* רשימת מספרי הכרטיסים שהשתתפו בהגרלה שמתנהלת עכשיו (מספרים בלבד, בלי שמות), לאנימציית הקופסה. נשמר בזיכרון לפי מזהה ההגרלה */
+  let rpool = null;
+  if (rolling) {
+    const ck = 'rp' + rolling.id; let hit = RPOOL.get(ck);
+    if (!hit) {
+      const pr = pm.get(rolling.product_id) || {};
+      const [T, PW] = await Promise.all([all('auction_ticket?product_id=eq.' + rolling.product_id + '&void=is.false&select=id,serial,customer_id&order=serial.asc'), db('auction_draw?product_id=eq.' + rolling.product_id + '&select=*&order=id.asc&limit=500').catch(() => [])]);
+      const prior = (PW || []).filter(w => w.id < rolling.id), E = C.eligible(T || [], prior, !!(pr.cfg || {}).repeatWin).map(t => t.serial);
+      hit = { n: E.length, pool: E.length > 400 ? E.slice().sort(() => Math.random() - .5).slice(0, 400) : E };
+      if (RPOOL.size > 20) RPOOL.clear(); RPOOL.set(ck, hit);
+    }
+    rpool = hit;
+  }
+  const mode = c.winNames || c.live.names, nm = x => winName(mode, x);
+  const cnt = {}; shown.forEach(w => { cnt[w.product_id] = (cnt[w.product_id] || 0) + 1; });
+  const pv = id => { const p = pm.get(id) || {}; return { num: p.num, name: p.name || '', img: p.img || '', draws: +p.draws || 1 }; };
+  /* sv: זמן השינוי האחרון במצב (הגרלה שהתחילה או זוכה שנחשף). הדף משווה אותו בין הקובץ לשרת, כדי לא לחזור למצב ישן */
+  const sv = W0.reduce((m, w) => { const t = Date.parse(w.created_at); return Math.max(m, t + ROLL <= now ? t + ROLL : t); }, 0);
+  return { sv, title: c.title, logo: c.logo, color: c.color, conf: c.live.conf, box: c.live.box, camDefault: !!(c.cine && c.cine.on && !c.cine.cam), now, roll: ROLL, open: isOpen(s),
+    rolling: rolling ? { pool: rpool ? rpool.pool : [], n: rpool ? rpool.n : 0, id: rolling.id, product: pv(rolling.product_id), round: rolling.round, at: Date.parse(rolling.created_at), revealAt: Date.parse(rolling.created_at) + ROLL } : null,
+    results: shown.slice(0, 60).map(w => ({ id: w.id, product: pv(w.product_id), round: w.round, serial: w.serial, name: nm(cu.get(w.customer_id)), city: c.winCity ? (cu.get(w.customer_id) || {}).city || '' : '', at: Date.parse(w.created_at) })),
+    products: drawSort(s, s.products.filter(p => p.active !== false)).map(p => ({ ...pv(p.id), done: cnt[p.id] || 0 })) };
+}
+/* פרסום המצב כקובץ ב-R2 (live/<מכירה>.js בדלי המדיה הציבורי): הצופים קוראים אותו ישירות, בלי בקשה לשרת, כך שמספר הצופים לא נספר במכסת הבקשות.
+   הקובץ נכתב כשמגרילים (בלי הזוכה: הוא מתגלה רק בסוף הערבוב) ושוב אחרי הערבוב (עם הזוכה), וגם כשמשנים הגדרות. בלי R2 מוגדר: לא עושה כלום */
+async function livePub(s) {
+  const R2 = require('./_r2'), M = R2.media(); if (!M) return false;
+  const c = cfgOf(s), now = Date.now(), d = c.live.on ? await liveData(s, now) : { off: true };
+  LIVEC.delete(s.id);
+  const r = await fetch(R2.presign('PUT', 'live/' + s.slug + '.js', 300, null, M), { method: 'PUT', body: '__mlLive(' + JSON.stringify({ ...d, w: now }) + ');', headers: { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=2' } });
+  if (!r.ok) console.error('live pub', s.slug, r.status);
+  return r.ok;
+}
+/* ברקע (אחרי שהתשובה נשלחה); delay: לחכות קודם (לסוף הערבוב) */
+function livePubBg(s, delay) { const p = (async () => { if (delay) await new Promise(r => setTimeout(r, delay)); const s2 = delay ? (await load(s.slug, true).catch(() => null)) || s : s; await livePub(s2); })().catch(e => console.error('live pub', e.message)); if (globalThis.__waitUntil) globalThis.__waitUntil(p); return p; }
 async function withWho(s, rows) {
   const cids = [...new Set(rows.map(r => r.customer_id).filter(Boolean))], tids = rows.map(r => r.ticket_id);
   const [CU, TK] = await Promise.all([cids.length ? db('auction_customer?id=in.(' + cids.join(',') + ')&select=id,name,city,phone,email') : [], tids.length ? db('auction_ticket?id=in.(' + tids.join(',') + ')&select=id,order_id') : []]);
@@ -797,39 +843,17 @@ module.exports = async (req, res) => {
     /* צפייה חיה בהגרלות: ציבורי, רק כשמנהל המכירה הפעיל. תוצאה מוצגת רק אחרי שמסתיימת האנימציה (ROLL), כדי שלא תתגלה לפני שהמנהל חושף אותה. זוכים חלופיים לא מוצגים כאן */
     if (a === 'liveState') {
       res.setHeader('Cache-Control', 'private, no-store');
-      const s = await load(b.s, true); if (!s || s.status === 'draft') return json(res, 404, { error: 'no sale' });
+      const s = await load(b.s, false, 5000); if (!s || s.status === 'draft') return json(res, 404, { error: 'no sale' });
       const c = cfgOf(s);
       /* הדגמה: רק כותרת, עיצוב ומוצרים בסדר ההגרלות, בלי זוכים ובלי כרטיסים (עובד גם כשהצפייה החיה כבויה) */
       if (b.demo) return json(res, 200, { title: c.title, logo: c.logo, color: c.color, conf: c.live.conf, box: c.live.box, camDefault: !!(c.cine && c.cine.on && !c.cine.cam), roll: ROLL, rolling: null, results: [],
         products: drawSort(s, s.products.filter(p => p.active !== false)).map(p => ({ num: p.num, name: p.name || '', img: p.img || '', draws: +p.draws || 1, done: 0 })) });
       if (!c.live.on) return json(res, 404, { error: 'off' });
-      const now = Date.now();
-      const W0 = (await db('auction_draw?sale_id=eq.' + s.id + "&kind=eq.win&select=id,product_id,round,serial,customer_id,created_at&order=created_at.desc&limit=400").catch(() => [])) || [];
-      const pm = new Map(s.products.map(p => [p.id, p]));
-      const rolling = W0.filter(w => Date.parse(w.created_at) + ROLL > now)[0] || null, shown = W0.filter(w => Date.parse(w.created_at) + ROLL <= now);
-      const ids = [...new Set(shown.map(w => w.customer_id).filter(Boolean))];
-      const CU = ids.length ? await db('auction_customer?id=in.(' + ids.join(',') + ')&select=id,name,city,phone').catch(() => []) : [];
-      const cu = new Map((CU || []).map(x => [x.id, x]));
-      /* רשימת מספרי הכרטיסים שהשתתפו בהגרלה שמתנהלת עכשיו (מספרים בלבד, בלי שמות), לאנימציית הקופסה. נשמר בזיכרון לפי מזהה ההגרלה */
-      let rpool = null;
-      if (rolling) {
-        const ck = 'rp' + rolling.id; let hit = RPOOL.get(ck);
-        if (!hit) {
-          const pr = pm.get(rolling.product_id) || {};
-          const [T, PW] = await Promise.all([all('auction_ticket?product_id=eq.' + rolling.product_id + '&void=is.false&select=id,serial,customer_id&order=serial.asc'), db('auction_draw?product_id=eq.' + rolling.product_id + '&select=*&order=id.asc&limit=500').catch(() => [])]);
-          const prior = (PW || []).filter(w => w.id < rolling.id), E = C.eligible(T || [], prior, !!(pr.cfg || {}).repeatWin).map(t => t.serial);
-          hit = { n: E.length, pool: E.length > 400 ? E.slice().sort(() => Math.random() - .5).slice(0, 400) : E };
-          if (RPOOL.size > 20) RPOOL.clear(); RPOOL.set(ck, hit);
-        }
-        rpool = hit;
-      }
-      const mode = c.winNames || c.live.names, nm = x => winName(mode, x);
-      const cnt = {}; shown.forEach(w => { cnt[w.product_id] = (cnt[w.product_id] || 0) + 1; });
-      const pv = id => { const p = pm.get(id) || {}; return { num: p.num, name: p.name || '', img: p.img || '', draws: +p.draws || 1 }; };
-      return json(res, 200, { title: c.title, logo: c.logo, color: c.color, conf: c.live.conf, box: c.live.box, camDefault: !!(c.cine && c.cine.on && !c.cine.cam), now, roll: ROLL, open: isOpen(s),
-        rolling: rolling ? { pool: rpool ? rpool.pool : [], n: rpool ? rpool.n : 0, id: rolling.id, product: pv(rolling.product_id), round: rolling.round, at: Date.parse(rolling.created_at), revealAt: Date.parse(rolling.created_at) + ROLL } : null,
-        results: shown.slice(0, 60).map(w => ({ id: w.id, product: pv(w.product_id), round: w.round, serial: w.serial, name: nm(cu.get(w.customer_id)), city: c.winCity ? (cu.get(w.customer_id) || {}).city || '' : '', at: Date.parse(w.created_at) })),
-        products: drawSort(s, s.products.filter(p => p.active !== false)).map(p => ({ ...pv(p.id), done: cnt[p.id] || 0 })) });
+      const ck = s.id, hit = LIVEC.get(ck), now = Date.now();
+      /* שמור עד 3.5 שניות, אבל לא אחרי רגע חשיפת הזוכה של ערבוב שבתוכו (שהזוכה לא יתעכב) */
+      let d; if (hit && now < hit.exp) d = hit.d; else { d = await liveData(s, now); LIVEC.set(ck, { exp: Math.min(now + 3500, d.rolling ? d.rolling.revealAt : Infinity), d }); if (LIVEC.size > 50) LIVEC.delete(LIVEC.keys().next().value); }
+      const M = require('./_r2').media();
+      return json(res, 200, { ...d, now, pub: M ? M.url + '/live/' + s.slug + '.js' : '' });
     }
     if (a === 'winners') {
       const s = await load(b.s); if (!s) return json(res, 404, { error: 'no sale' });
@@ -1022,7 +1046,7 @@ module.exports = async (req, res) => {
       if (up.cfg.give && up.cfg.give.slug && !up.cfg.give.joint) { try { require('./_give').drop(up.cfg.give.slug); } catch (e) { } }
       if (up.cfg.give && up.cfg.give.joint && up.cfg.give.slug) { try { const G = await db('give_campaign?slug=eq.' + enc(up.cfg.give.slug) + '&select=id,cfg&limit=1'), gr = G && G[0]; if (gr && (gr.cfg.auction !== s.slug || gr.cfg.auctionCount === false)) { await db('give_campaign?id=eq.' + gr.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ cfg: { ...gr.cfg, auction: s.slug, auctionCount: true }, updated_at: new Date().toISOString() }) }); } try { require('./_give').drop(up.cfg.give.slug); } catch (e) { } } catch (e) { console.error('joint sync', e.message); } }
       try { await syncGiveReps(await load(s.slug, true)); } catch (e) { console.error('give reps sync', e.message); }
-      return json(res, 200, mgrView(await load(s.slug, true), await site()));
+      { const s2 = await load(s.slug, true); if (cfgOf(s2).live.on || cfgOf(s).live.on) livePubBg(s2); /* הגדרות הצפייה החיה השתנו: עדכון הקובץ */ return json(res, 200, mgrView(s2, await site())); }
     }
     if (a === 'feePlan') { const r = await require('./_openfee').choosePlan('auction', s, await site(), b.plan); if (r.error) return json(res, 409, { error: 'feeplan', message: r.error }); return json(res, 200, mgrView(await load(s.slug, true), await site())); }
     if (a === 'open' || a === 'close') {
@@ -1030,6 +1054,7 @@ module.exports = async (req, res) => {
       if (a === 'open') { const S = await site(); if (!PAY.provs(s, S).length && !cfgOf(s).allowUnpaid && cfgOf(s).repOrders === 'off' && !b.force) return json(res, 409, { error: 'pay', message: 'לפני הפתיחה צריך להגדיר סליקה, או לאפשר הזמנה בלי תשלום' }); if (!s.products.some(p => p.active !== false)) return json(res, 409, { error: 'products', message: 'אין מוצרים במכירה' }); }
       await db('auction_sale?id=eq.' + s.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: a === 'open' ? 'open' : 'closed', updated_at: new Date().toISOString() }) }); drop(s.slug);
       notify(s, a === 'open' ? 'המכירה נפתחה' : 'המכירה נסגרה', '<p>' + (a === 'open' ? 'המכירה נפתחה לרכישה' : 'המכירה נסגרה. אי אפשר לרכוש, ורשימת הכרטיסים נעולה להגרלה') + ' (על ידי ' + u.email + ').</p>').catch(() => {});
+      if (cfgOf(s).live.on) { const s2 = await load(s.slug, true).catch(() => null); if (s2) livePubBg(s2); } /* פתוחה/סגורה מוצג בצפייה החיה */
       return json(res, 200, { status: a === 'open' ? 'open' : 'closed' });
     }
     if (a === 'products') { const errs = await saveList('auction_product', s, b.list, mkProduct); return json(res, 200, { errors: errs, products: (await load(s.slug, true)).products }); }
@@ -1074,8 +1099,10 @@ module.exports = async (req, res) => {
     if (a === 'orders') {
       if (((s.cfg || {}).pay || {}).apiKey) await nedPull(s).catch(e => console.error('ned pull', e.message)); /* שמות מנדרים לתשלומים בטלפון (לכל היותר פעם ב-4 דקות) */
       const st = ['paid', 'pending', 'failed', 'refunded', 'underpaid'].includes(b.status) ? '&status=eq.' + b.status : '';
-      const O = await db('auction_order?sale_id=eq.' + s.id + st + '&select=*&order=created_at.desc&limit=' + Math.min(2000, Math.max(1, +b.limit || 500)));
-      return json(res, 200, { orders: (O || []).map(o => { const x = { ...o }, cb = o.callback || {}; x.callback = { later: !!cb.later, method: cb.method || '', note: cb.note || '' }; delete x.ua; return x; }) });
+      /* בלי callback המלא (תשובות ספק התשלום) ובלי ua: רק שלושת השדות מ-callback שהמסך מציג */
+      const lim = '&order=created_at.desc&limit=' + Math.min(2000, Math.max(1, +b.limit || 500));
+      const O = await db('auction_order?sale_id=eq.' + s.id + st + '&select=id,sale_id,customer_id,rep_id,rep_src,channel,pkg_id,items,lines,pkg_left,amount,status,txn,name,phone,email,ip,ip_geo,created_at,paid_at,answers,don,no,pkgs,cbl:callback->later,cbm:callback->>method,cbn:callback->>note&order=created_at.desc&limit=' + Math.min(2000, Math.max(1, +b.limit || 500))).catch(e => { console.error('orders select', e.message); return db('auction_order?sale_id=eq.' + s.id + st + '&select=*' + lim).then(L => (L || []).map(o => { const cb = o.callback || {}, { callback, ua, ...x } = o; return { ...x, cbl: cb.later, cbm: cb.method, cbn: cb.note }; })); }); /* גיבוי: כמו קודם */
+      return json(res, 200, { orders: (O || []).map(o => { const { cbl, cbm, cbn, ...x } = o; x.callback = { later: !!cbl, method: cbm || '', note: cbn || '' }; return x; }) });
     }
     if (a === 'order') {
       const id = String(b.id || ''); if (!/^au[0-9a-f]{22}$/.test(id)) return json(res, 400, { error: 'id' });
@@ -1100,11 +1127,14 @@ module.exports = async (req, res) => {
     }
     if (a === 'report') return json(res, 200, await report(s));
     if (a === 'tickets') {
+      /* מסך ההזמנות צריך רק את מספרי הכרטיסים לכל הזמנה: [הזמנה, מק"ט, מספר כרטיס], בלי שמות ופרטים (פי כמה קטן) */
+      if (b.compact) { const T = await all('auction_ticket?sale_id=eq.' + s.id + '&void=is.false&select=serial,product_id,order_id&order=serial.asc'), pn = new Map(s.products.map(p => [p.id, p.num])); return json(res, 200, { t: T.map(t => [t.order_id.slice(2, 10), pn.get(t.product_id), t.serial]) }); }
       const T = await all('auction_ticket?sale_id=eq.' + s.id + '&void=is.false&select=serial,product_id,customer_id,order_id,pkg&order=serial.asc'), CU = await all('auction_customer?sale_id=eq.' + s.id + '&select=id,name,phone,city,addr'), OA = await all('auction_order?sale_id=eq.' + s.id + '&status=eq.paid&select=id,p2:answers->>phone2');
       const cu = new Map(CU.map(c => [c.id, c])), pn = new Map(s.products.map(p => [p.id, p])), p2 = new Map(OA.filter(o => o.p2).map(o => [o.id, o.p2]));
       return json(res, 200, { tickets: T.map(t => { const c = cu.get(t.customer_id) || {}, p = pn.get(t.product_id) || {}; return { serial: t.serial, num: p.num, product: p.name, name: c.name || '', phone: c.phone || '', city: c.city || '', addr: c.addr || '', phone2: p2.get(t.order_id) || '', order: t.order_id.slice(2, 10), pkg: t.pkg }; }) });
     }
     if (a === 'draw') { const r = await doDraw(s, u, b); return json(res, r.status, r); }
+    if (a === 'livePub') { const ok = await livePub(s).catch(() => false); return json(res, 200, { ok }); } /* מהניהול, בסוף הערבוב: עדכון הקובץ של הצפייה החיה עם הזוכה */
     if (a === 'draws') {
       const W = await db('auction_draw?sale_id=eq.' + s.id + '&select=*&order=id.asc&limit=5000') || [];
       const TS = await tStats(s), by = {};
@@ -1357,3 +1387,4 @@ async function ymUpload(token, path, buf) {
 }
 module.exports.pkgIdsOf = pkgIdsOf; module.exports._hundred = { hpOf, drawSort, hundredGrant }; module.exports.silN = silN; module.exports.silUpload = silUpload;
 module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.nedHook = nedHook; module.exports.nedHookApply = nedHookApply; module.exports.nedPull = nedPull; module.exports.noteLive = PG.noteLive; module.exports.markPaid = markPaid; module.exports.phoneN = phoneN;; module.exports.drop = drop; module.exports.nedPaid = nedPaid; module.exports.notify = notify; module.exports.load = load; module.exports.tbOf = tbOf; module.exports.makeOrder = makeOrder; module.exports.cfgOf = cfgOf; module.exports.isOpen = isOpen; module.exports.repBy = repBy; module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.markPaid = markPaid; module.exports.pkgLive = pkgLive;
+module.exports._live = { livePub, liveData };

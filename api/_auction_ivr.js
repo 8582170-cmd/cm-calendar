@@ -1065,7 +1065,7 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
   if (drafts.length) st = repReplay(s, R, ans, ph, undefined, drafts);
   if (st.phones.length) { /* מי שכבר רשום בטלפון הזה במכירה לא נשאל שוב על שם, עיר ושאר הפרטים */
     const known = {};
-    for (const p of st.phones) known[p] = await knownOf(s, p);
+    await Promise.all(st.phones.map(async p => { known[p] = await knownOf(s, p); })); /* במקביל: בשיחה עם כמה רוכשים לא מחכים לכל אחד בתורו */
     st = repReplay(s, R, ans, ph, known, drafts);
   }
   if (st.fail) BAD.set(bk, { n: ((bd && Date.now() - bd.at < 30 * 60e3) ? bd.n : 0) + 1, at: Date.now() });
