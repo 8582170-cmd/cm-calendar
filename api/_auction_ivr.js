@@ -743,22 +743,25 @@ const BAD = new Map(); /* ניסיונות כושלים לפי מכירה ומת
 const badKey = (s, ph) => s.id + ':' + (ph || '?');
 /* ניתוח הרשימה. אם יש מוצר עם מספר קצר (עד 99) אין דרך להבדיל בינו לבין כמות, ולכן נדרשים זוגות מלאים של מוצר וכמות */
 function parseItems(raw, prods) {
+  /* מוצר שלא נמצא לא מבטל את כל הרשימה: שאר המוצרים נקלטים, והמוצרים השגויים חוזרים ב-bad */
   const toks = String(raw || '').split('*').map(x => x.replace(/\D/g, '')).filter(Boolean), by = new Map(prods.map(p => [String(p.num), p]));
   if (!toks.length) return { error: 'לא הוקשה רשימה' };
-  const L = [], add = (p, n) => { const e = L.find(x => x.p === p.id); if (e) e.n += n; else L.push({ p: p.id, n, prod: p }); };
+  const L = [], bad = [], add = (p, n) => { const e = L.find(x => x.p === p.id); if (e) e.n += n; else L.push({ p: p.id, n, prod: p }); };
   if (prods.some(p => +p.num < 100)) {
     if (toks.length % 2) return { error: 'במכירה הזאת מקישים מספר מוצר, כוכבית וכמות, לכל מוצר' };
-    for (let i = 0; i < toks.length; i += 2) { const p = by.get(String(+toks[i])), n = +toks[i + 1]; if (!p) return { error: 'מוצר מספר ' + toks[i] + ' לא נמצא' }; if (!(n >= 1 && n <= 99)) return { error: 'כמות לא תקינה' }; add(p, n); }
+    for (let i = 0; i < toks.length; i += 2) { const p = by.get(String(+toks[i])), n = +toks[i + 1]; if (!p) { bad.push(toks[i]); continue; } if (!(n >= 1 && n <= 99)) return { error: 'כמות לא תקינה' }; add(p, n); }
   } else {
-    let cur = null;
+    let cur = null, lastBad = false;
     for (const t of toks) {
       const p = by.get(String(+t));
-      if (p) { add(p, 1); cur = L.find(x => x.p === p.id); cur.fresh = true; }
+      if (p) { add(p, 1); cur = L.find(x => x.p === p.id); cur.fresh = true; lastBad = false; }
       else if (cur && cur.fresh && +t >= 1 && +t <= 99) { cur.n += +t - 1; cur.fresh = false; }
-      else return { error: 'מוצר מספר ' + t + ' לא נמצא' };
+      else if (lastBad && +t >= 1 && +t <= 99) lastBad = false; /* הכמות של המוצר השגוי */
+      else { bad.push(t); lastBad = true; if (cur) cur.fresh = false; }
     }
   }
-  return { items: L.map(x => ({ p: x.p, n: x.n })), lines: L };
+  if (!L.length) return { error: bad.length ? (bad.length === 1 ? 'מוצר מספר ' + bad[0] + ' לא נמצא' : 'המוצרים ' + bad.join(', ') + ' לא נמצאו') : 'לא הוקשה רשימה' };
+  return { items: L.map(x => ({ p: x.p, n: x.n })), lines: L, bad };
 }
 function repReplay(s, R, ans, ph, known, drafts) {
   drafts = drafts || [];
@@ -819,7 +822,7 @@ function repReplay(s, R, ans, ph, known, drafts) {
   };
   /* מקשים מיוחדים (cfg.ivr.keys, כמו אצל הרוכשים): חזרה שלב אחורה, יציאה או מעבר לשלוחה (למשל אפס = מענה אנושי) */
   const RBACK = { pin: 'code', menu: 'bye', rdraft: 'menu', pksel: () => st.addPkg ? (st.addPkg = 0, 'confirm') : 'menu', pkbon: 'pksel', pkhow: () => bonOpts(st.pkg).length ? 'pkbon' : 'pksel', ehow: () => st.acc.length ? (afterEntry(), st.phase) : st.pkg ? (st.pkg.kind === 'fixed' ? 'pkhow' : (bonOpts(st.pkg).length ? 'pkbon' : 'pksel')) : 'menu',
-    items: 'ehow', gprod: () => st.g.length ? 'gmore' : 'ehow', gqty: 'gprod', gmore: 'gprod', pkleft: 'ehow', pkmore: 'ehow', confirm: 'ehow', cashok: 'confirm', redit: 'cashok', rq: 'redit', rqn: 'rq', rdel: 'redit', rbon: 'confirm', rbin: 'rbon', rbpick: 'rbon', phone: 'confirm', phok: 'phone', data: 'confirm', cph: 'menu', cok: 'cph', adone: 'menu', done: 'menu' };
+    items: () => st.fixing ? (st.fixing = 0, afterEntry(), st.phase) : 'ehow', gprod: () => st.g.length ? 'gmore' : 'ehow', gqty: 'gprod', gmore: 'gprod', pkleft: 'ehow', pkmore: 'ehow', confirm: 'ehow', cashok: 'confirm', redit: 'cashok', rq: 'redit', rqn: 'rq', rdel: 'redit', rbon: 'confirm', rbin: 'rbon', rbpick: 'rbon', phone: 'confirm', phok: 'phone', data: 'confirm', cph: 'menu', cok: 'cph', adone: 'menu', done: 'menu' };
   for (const v0 of ans) {
     const raw = String(v0 == null ? '' : v0).trim(), v = raw.replace(/\D/g, ''); st.msg = []; st.fail = ''; st.hearR = 0;
     { const r0 = raw.replace(/#/g, ''), KK = (st.phase === 'items' || st.phase === 'data' ? r0 === '*' : raw.includes('*')) ? '*' : r0 === '0' ? '0' : '', ka = KK && !(st.phase === 'data' && st.sub === 'in' && KK === '0') ? RKEYS[KK] : null;
@@ -894,23 +897,25 @@ function repReplay(s, R, ans, ph, known, drafts) {
     }
     if (st.phase === 'pkleft' || st.phase === 'pkmore') {
       if (v === '1') st.phase = 'ehow';
-      else if (v === '3' && st.phase === 'pkleft') { /* שמיעת הכרטיסים שנקלטו, כדי לדעת מה חסר. T מפצל אוטומטית לקטעים קצרים */ const L = st.acc.map(x => { const p = prods.find(y => y.id === x.p) || s.products.find(y => y.id === x.p); return p ? 'מוצר ' + p.num + (x.n > 1 ? ', ' + x.n + ' כרטיסים' : '') : ''; }).filter(Boolean); st.msg.push(T(L.length ? 'הכרטיסים שנקלטו: ' + L.join('. ') : 'לא נקלטו כרטיסים')); }
+      else if (v === '4') { /* פירוט הכרטיסים שהוקשו (שם המוצר וכמות), ואז חזרה לאותה שאלה */ st.msg.push(...(st.accL.length ? [T(st.accL.length > 5 ? 'אנא המתינו מספר שניות לשמיעת פירוט הכרטיסים' : 'פירוט הכרטיסים')].concat(st.accL.map(lineSay)) : [T('לא נקלטו כרטיסים')])); }
       else if (v === '2') { if (st.phase === 'pkleft') st.leftOk = true; else st.moreOk = true; st.phase = 'confirm'; } else st.msg.push(M(s, 'ph_fbcd01'));
       continue;
     }
     /* דרך ההזנה: 1 רשימה מהירה, 2 מוצר אחרי מוצר. מה שהוזן מצטבר (st.acc) גם כשמחליפים דרך */
     if (st.phase === 'ehow') {
       if (raw === '0') { st.phase = st.acc.length ? (st.cur ? 'confirm' : afterPhase()) : st.pkg ? (st.pkg.kind === 'fixed' ? 'pkhow' : 'pksel') : 'menu'; continue; }
-      if (v === '1') { st.how = 'list'; st.phase = 'items'; } else if (v === '2') { st.how = 'guided'; st.g = []; st.phase = 'gprod'; } else st.msg.push(M(s, 'ph_fbcd01'));
+      if (v === '1') { st.how = 'list'; st.fixing = 0; st.phase = 'items'; } else if (v === '2') { st.how = 'guided'; st.g = []; st.phase = 'gprod'; } else st.msg.push(M(s, 'ph_fbcd01'));
       continue;
     }
     if (st.phase === 'items') {
-      if (raw === '0') { st.phase = 'ehow'; continue; }
+      if (raw === '0') { if (st.fixing) { st.fixing = 0; afterEntry(); } else st.phase = 'ehow'; continue; }
       const P = parseItems(raw, prods);
       if (P.error) { st.msg.push(T(P.error)); continue; }
       const items = st.acc.concat(P.items), lines = st.accL.concat(P.lines), Q = priceOf(items);
       if (Q.error) { st.msg.push(T(Q.message || 'הרשימה לא תקינה')); continue; }
-      st.acc = items; st.accL = lines; afterEntry(); continue;
+      st.acc = items; st.accL = lines;
+      if (P.bad.length) { st.msg.push(T((P.bad.length === 1 ? 'מוצר ' + P.bad[0] + ' לא נמצא' : 'המוצרים ' + P.bad.join(', ') + ' לא נמצאו') + '. שאר המוצרים נקלטו')); st.fixing = 1; continue; } /* נשארים בהקשת הרשימה: מה שיוקש עכשיו מתווסף */
+      st.fixing = 0; afterEntry(); continue;
     }
     /* הזנה מודרכת, כמו רוכש רגיל: מספר מוצר, שמיעת שם המוצר, כמות, ועוד מוצר או סיום */
     if (st.phase === 'gprod') {
@@ -937,7 +942,7 @@ function repReplay(s, R, ans, ph, known, drafts) {
     }
     if (st.phase === 'confirm') {
       if (v === '3' && PK.length) { st.addPkg = 1; st.phase = 'pksel'; continue; }
-      if (v === '4' && st.cur && (st.cur.pkg || (st.cur.pks || []).length)) { /* פירוט הכרטיסים בהזמנה עם חבילה, ואז חזרה לאישור */ const L = st.cur.lines || []; st.msg.push(...(L.length ? [T('פירוט הכרטיסים')].concat(L.map(lineSay)) : [T('לא נבחרו כרטיסים בודדים')])); continue; }
+      if (v === '4' && st.cur && (st.cur.pkg || (st.cur.pks || []).length)) { /* פירוט הכרטיסים בהזמנה עם חבילה, ואז חזרה לאישור */ const L = st.cur.lines || []; st.msg.push(...(L.length ? [T(L.length > 5 ? 'אנא המתינו מספר שניות לשמיעת פירוט הכרטיסים' : 'פירוט הכרטיסים')].concat(L.map(lineSay)) : [T('לא נבחרו כרטיסים בודדים')])); continue; }
       if (v === '1') { if (st.fromEdit && st.buyer) { st.fromEdit = 0; goCash(); } else selfOrPhone(); } else if (v === '2') { st.bp = []; st.bpSaid = {}; st.cur = null; st.g = []; st.acc = []; st.accL = []; st.leftOk = false; st.moreOk = false; st.phase = st.pkg ? pkStart() : 'ehow'; } else st.msg.push(M(s, 'ph_fbcd01'));
       continue;
     }
@@ -1051,7 +1056,7 @@ function draftSay(s, d) {
   return at + ', ' + (K.length ? (K.length > 1 ? 'חבילות ' + K.join(' ו ') : 'חבילת ' + K[0]) + (n ? ' עם ' + tk : '') : (n === 1 ? 'כרטיס אחד' : n + ' כרטיסים בודדים'));
 }
 async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
-  const R = (await db('auction_rep?sale_id=eq.' + s.id + '&active=is.true&select=id,code,name,pin,perm,phone,phone2&limit=5000').catch(() => [])) || [];
+  const R = (await shared('repsfull:' + s.id, 60000, () => db('auction_rep?sale_id=eq.' + s.id + '&active=is.true&select=id,code,name,pin,perm,phone,phone2&limit=5000')).catch(() => [])) || []; /* בזיכרון לדקה, כמו בקו הרוכשים (שינוי קוד או נציג חדש נכנס תוך דקה) */
   const bk = badKey(s, ph), bd = BAD.get(bk);
   if (bd && bd.n >= 8 && Date.now() - bd.at < 30 * 60e3) return bye(M(s, 'ph_079b42'));
   let st = repReplay(s, R, ans, ph);
@@ -1100,11 +1105,11 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
       return rd((one ? [] : [T('יש ' + drafts.length + ' רכישות שלא הסתיימו')]).concat(P, one ? [] : [T('להתחלה חדשה הקישו 9')]), 1, 1, one ? '1.2' : drafts.map((d, i) => i + 1).join('.') + '.9'); }
     case 'menu': { const cr = !!A().cfgOf(s).cashRep, hp = (s.pkgs || []).some(A().pkgLive); return rd([T((hp ? 'לרישום רכישת חבילה הקישו 1. ' : '') + 'לרישום כרטיסים בודדים הקישו 2.' + (cr ? ' לאישור תשלום במזומן של לקוח שהזמין בטלפון הקישו 3.' : '') + ' לסיום הקישו ' + BW)], 1, 1, (hp ? '1.' : '') + '2' + (cr ? '.3' : '')); }
     case 'ehow': return rd([T((st.pkg && !st.acc.length && st.pkg.kind === 'free' ? 'חבילת ' + st.pkg.name + ', ' + st.pkg.qty + ' כרטיסים לבחירה. ' : '') + (st.acc.length ? 'להוספת מוצרים: ' : '') + 'להקשה מהירה של רשימת מוצרים הקישו 1. להקשה רגילה מוצר אחרי מוצר הקישו 2. לחזרה הקישו ' + BW)], 1, 1, '1.2');
-    case 'pkmore': return rd([T('החבילה מלאה. להוספת כרטיסים בודדים הקישו 1. לסיום הקישו 2')], 1, 1, '1.2');
+    case 'pkmore': return rd([T('החבילה מלאה. להוספת כרטיסים בודדים הקישו 1. לשמיעת פירוט הכרטיסים הקישו 4. לסיום הקישו 2')], 1, 1, '1.2.4');
     case 'pksel': { const L = (s.pkgs || []).filter(A().pkgLive); return rd(L.map((k, i) => T('לחבילת ' + k.name + ' הקישו ' + (i + 1))).concat(T('לחזרה הקישו ' + BW)), 2, 1); }
     case 'pkbon': { const B = ((st.pkg.cfg || {}).bonus || {}).items || []; return rd([T('בחירת הבונוס לחבילת ' + st.pkg.name)].concat(B.map((b, i) => T('ל' + b + ' הקישו ' + (i + 1))), T('לחזרה הקישו ' + BW)), 2, 1); }
     case 'pkhow': return rd([T('חבילת ' + st.pkg.name + '. להוספת כרטיסים בודדים הקישו 1. לסיום בלי כרטיסים נוספים הקישו 2. לחזרה הקישו ' + BW)], 1, 1, '1.2');
-    case 'pkleft': { const lf = st.cur.quote.left.tickets, tot = (st.pks.length ? st.pks : [st.pkg]).filter(k => k && k.kind === 'free').reduce((a, k) => a + (+k.qty || 0), 0), used = tot - lf; /* כמה נקלטו מתוך החבילה: כדי שהמוקדנית תשים לב אם חסרים כרטיסים */ return rd([T((tot && used > 0 ? 'נקלטו ' + used + ' מתוך ' + tot + ' כרטיסים בחבילה. ' : '') + tkLeft(lf) + '. להוספת מוצרים הקישו 1. לשמיעת הכרטיסים שנקלטו הקישו 3. לסיום בכל זאת הקישו 2')], 1, 1, '1.2.3'); }
+    case 'pkleft': { const lf = st.cur.quote.left.tickets, tot = (st.pks.length ? st.pks : [st.pkg]).filter(k => k && k.kind === 'free').reduce((a, k) => a + (+k.qty || 0), 0), used = tot - lf; /* כמה נקלטו מתוך החבילה: כדי שהמוקדנית תשים לב אם חסרים כרטיסים */ return rd([T((tot && used > 0 ? 'נקלטו ' + used + ' מתוך ' + tot + ' כרטיסים בחבילה. ' : '') + tkLeft(lf) + '. להוספת מוצרים הקישו 1. לשמיעת פירוט הכרטיסים הקישו 4. לסיום בכל זאת הקישו 2')], 1, 1, '1.2.4'); }
     case 'cph': return rd([M(s, 'ph_b2cf40', { 'מקש': BW })], 10, 1);
     case 'cok': {
       const o = st.ap && st.ap.order; if (!o) return rd([M(s, 'ph_ee54bb')], 1, 1, '2');
@@ -1134,7 +1139,7 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
       /* הקשה באותיות: ימות מקריאה בעצמה כל אות ואחר כך מבקשת אישור (sys), או שהשרת מקריא ושואל (say) או בלי הקראה (none) */
       return mk([T('נא להקיש ' + lab + ' באותיות במקשי הטלפון. בסיום בחרו באפשרות סיום ההקלדה')], [next, 'no', 40, 1, 30, 'HebrewKeyboard', 'no', 'no', '', '', '', '', '', '', e === 'sys' ? '' : 'no']);
     }
-    case 'items': { const strict = s.products.some(p => p.active !== false && +p.num < 100); return rd([T(st.jobs.length ? 'הקישו את הרשימה של הרוכש הבא' : strict ? 'הקישו מספר מוצר כוכבית כמות, ואחריהם כוכבית ומוצר הבא עם הכמות שלו. בסיום סולמית. לחזרה הקישו ' + BWn : 'הקישו מספר מוצר כוכבית כמות. לכרטיס אחד אפשר לדלג על הכמות. בין מוצר למוצר מקישים כוכבית. בסיום סולמית. לחזרה הקישו ' + BWn)], 300, 1); }
+    case 'items': { const strict = s.products.some(p => p.active !== false && +p.num < 100); if (st.fixing) return rd([T('הקישו את המוצר הנכון' + (strict ? ', כוכבית וכמות' : ', ולכמות כוכבית וכמות') + '. בסיום סולמית. להמשך בלי תיקון הקישו ' + BWn)], 300, 1); return rd([T(st.jobs.length ? 'הקישו את הרשימה של הרוכש הבא' : strict ? 'הקישו מספר מוצר כוכבית כמות, ואחריהם כוכבית ומוצר הבא עם הכמות שלו. בסיום סולמית. לחזרה הקישו ' + BWn : 'הקישו מספר מוצר כוכבית כמות. לכרטיס אחד אפשר לדלג על הכמות. בין מוצר למוצר מקישים כוכבית. בסיום סולמית. לחזרה הקישו ' + BWn)], 300, 1); }
     case 'confirm': { const Q = st.cur.quote, k = st.cur.pkg, KS = st.cur.pks || [], ADD = (s.pkgs || []).filter(A().pkgLive).length ? '. להוספת חבילה נוספת הקישו 3' : '';
       if (KS.length > 1) { const inP = Q.lines.reduce((a, L) => a + (L.pkg || 0), 0), paid = Q.lines.reduce((a, L) => a + L.n - (L.pkg || 0) - (L.bonus || 0), 0);
         return rd([T('חבילות ' + KS.map(x => x.name).join(', ') + ', ' + inP + ' כרטיסים מהחבילות' + (paid ? ' ועוד ' + paid + ' כרטיסים בתשלום נפרד' : '') + '. סך הכל ' + nis(Q.amount) + '. לאישור הקישו 1. להקשה מחדש הקישו 2' + ADD + '. לשמיעת פירוט הכרטיסים הקישו 4')], 1, 1, ADD ? '1.2.3.4' : '1.2.4'); }
@@ -1171,7 +1176,9 @@ const SILTRY = new Set();
 module.exports = async (req, res) => {
   const q = { ...(req.query || {}), ...(req.body && typeof req.body === 'object' ? req.body : {}) };
   let SAY = null; /* תיקוני הגייה (cfg.ivr.say): מילה שלמה בעברית מוחלפת בהקראה */
-  const out = t => { if (SAY) for (const [re, to] of SAY) t = t.replace(re, (m, p) => p + to); res.statusCode = 200; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.end(t); };
+  /* הודעה ארוכה (הרבה טקסט להקראה): ימות מכינה את הדיבור לפני ההשמעה, ולכן בהתחלה "אנא המתינו מספר שניות" */
+  const waitPre = t => { const m = /^(read=|id_list_message=)([^=&]*)/.exec(t); if (!m || /אנא המתינו/.test(m[2])) return t; const len = m[2].split('.').filter(x => /^t-/.test(x)).reduce((a, x) => a + x.length - 2, 0); return len > 250 ? m[1] + 't-אנא המתינו מספר שניות.' + t.slice(m[1].length) : t; };
+  const out = t => { t = waitPre(t); if (SAY) for (const [re, to] of SAY) t = t.replace(re, (m, p) => p + to); res.statusCode = 200; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.end(t); };
   const bye = parts => out('id_list_message=' + [].concat(parts).filter(Boolean).join('.') + '&go_to_folder=hangup');
   try {
     const cfgP = require('./_lib').loadConfigCached().catch(() => ({})); /* במקביל לטעינת המכירה */
