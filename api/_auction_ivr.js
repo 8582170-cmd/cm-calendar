@@ -792,8 +792,9 @@ function repReplay(s, R, ans, ph, known, drafts) {
   const stepsFor = (phone, how) => {
     const K = (known && known[phone]) || {}, KA = K.answers || {}, out = [];
     if (FP.name && FP.name.m && !K.name && !(how === 'self' && st.rep.name) && !KA.rec_name) out.push({ key: 'name', label: 'שם הרוכש', ph: FP.name, req: true, type: 'text' });
-    if (F.city && FP.city && FP.city.m && !K.city && !KA.rec_city) out.push({ key: 'city', label: 'עיר', ph: FP.city, req: F.city === 'req', type: 'text' });
+    /* ברישום של נציג: קודם כתובת ואחר כך עיר */
     if (F.addr && FP.addr && FP.addr.m && !K.addr && !KA.rec_addr) out.push({ key: 'addr', label: 'כתובת', ph: FP.addr, req: F.addr === 'req', type: 'text' });
+    if (F.city && FP.city && FP.city.m && !K.city && !KA.rec_city) out.push({ key: 'city', label: 'עיר', ph: FP.city, req: F.city === 'req', type: 'text' });
     (F.extra || []).forEach(x => { if (x.ph && x.ph.m && KA[x.id] == null && !KA['rec_' + x.id]) out.push({ key: x.id, label: x.label, ph: x.ph, req: !!x.req, type: x.type, opts: x.opts }); });
     return out;
   };
