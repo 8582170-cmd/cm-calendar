@@ -897,7 +897,7 @@ function repReplay(s, R, ans, ph, known, drafts) {
     }
     if (st.phase === 'pkleft' || st.phase === 'pkmore') {
       if (v === '1') st.phase = 'ehow';
-      else if (v === '4') { /* פירוט הכרטיסים שהוקשו (שם המוצר וכמות), ואז חזרה לאותה שאלה */ st.msg.push(...(st.accL.length ? [T(st.accL.length > 5 ? 'אנא המתינו מספר שניות לשמיעת פירוט הכרטיסים' : 'פירוט הכרטיסים')].concat(st.accL.map(lineSay)) : [T('לא נקלטו כרטיסים')])); }
+      else if (v === '4') st.msg.push(...(st.accL.length ? [T('פירוט הכרטיסים')].concat(st.accL.map(lineSay)) : [T('לא נקלטו כרטיסים')])); /* פירוט הכרטיסים ("אנא המתינו" לפני הודעה ארוכה נוסף אוטומטית ב-out) */
       else if (v === '2') { if (st.phase === 'pkleft') st.leftOk = true; else st.moreOk = true; st.phase = 'confirm'; } else st.msg.push(M(s, 'ph_fbcd01'));
       continue;
     }
@@ -942,7 +942,7 @@ function repReplay(s, R, ans, ph, known, drafts) {
     }
     if (st.phase === 'confirm') {
       if (v === '3' && PK.length) { st.addPkg = 1; st.phase = 'pksel'; continue; }
-      if (v === '4' && st.cur && (st.cur.pkg || (st.cur.pks || []).length)) { /* פירוט הכרטיסים בהזמנה עם חבילה, ואז חזרה לאישור */ const L = st.cur.lines || []; st.msg.push(...(L.length ? [T(L.length > 5 ? 'אנא המתינו מספר שניות לשמיעת פירוט הכרטיסים' : 'פירוט הכרטיסים')].concat(L.map(lineSay)) : [T('לא נבחרו כרטיסים בודדים')])); continue; }
+      if (v === '4' && st.cur && (st.cur.pkg || (st.cur.pks || []).length)) { const L = st.cur.lines || []; st.msg.push(...(L.length ? [T('פירוט הכרטיסים')].concat(L.map(lineSay)) : [T('לא נבחרו כרטיסים בודדים')])); continue; }
       if (v === '1') { if (st.fromEdit && st.buyer) { st.fromEdit = 0; goCash(); } else selfOrPhone(); } else if (v === '2') { st.bp = []; st.bpSaid = {}; st.cur = null; st.g = []; st.acc = []; st.accL = []; st.leftOk = false; st.moreOk = false; st.phase = st.pkg ? pkStart() : 'ehow'; } else st.msg.push(M(s, 'ph_fbcd01'));
       continue;
     }
@@ -1176,9 +1176,12 @@ const SILTRY = new Set();
 module.exports = async (req, res) => {
   const q = { ...(req.query || {}), ...(req.body && typeof req.body === 'object' ? req.body : {}) };
   let SAY = null; /* תיקוני הגייה (cfg.ivr.say): מילה שלמה בעברית מוחלפת בהקראה */
-  /* הודעה ארוכה (הרבה טקסט להקראה): ימות מכינה את הדיבור לפני ההשמעה, ולכן בהתחלה "אנא המתינו מספר שניות" */
-  const waitPre = t => { const m = /^(read=|id_list_message=)([^=&]*)/.exec(t); if (!m || /אנא המתינו/.test(m[2])) return t; const len = m[2].split('.').filter(x => /^t-/.test(x)).reduce((a, x) => a + x.length - 2, 0); return len > 250 ? m[1] + 't-אנא המתינו מספר שניות.' + t.slice(m[1].length) : t; };
-  const out = t => { t = waitPre(t); if (SAY) for (const [re, to] of SAY) t = t.replace(re, (m, p) => p + to); res.statusCode = 200; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.end(t); };
+  /* הודעה ארוכה להקראה: ימות מכינה את כל הדיבור לפני שהיא מתחילה להשמיע, ולכן קודם תשובה קצרה "אנא המתינו מספר שניות" שממשיכה לבד אחרי שנייה,
+     ובבקשה הבאה (עם W<מספר ההקשות>) ההודעה עצמה. המשתנה W לא נכנס לרשימת ההקשות (X), כך שהשחזור לא משתנה */
+  const waitFirst = t => { const m = /^read=([^=]*)=/.exec(t); if (!m) return null; const len = m[1].split('.').filter(x => /^t-/.test(x)).reduce((a, x) => a + x.length - 2, 0); if (len <= 250) return null;
+    let n = 0; while (q['X' + (n + 1)] != null) n++; if (q['W' + n] != null) return null;
+    return 'read=t-אנא המתינו מספר שניות=' + ['W' + n, 'no', 1, 1, 1, 'NO', 'no', 'no', '', '', '', 'Ok', 'E', '', 'no'].join(','); };
+  const out = t => { t = waitFirst(t) || t; if (SAY) for (const [re, to] of SAY) t = t.replace(re, (m, p) => p + to); res.statusCode = 200; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.end(t); };
   const bye = parts => out('id_list_message=' + [].concat(parts).filter(Boolean).join('.') + '&go_to_folder=hangup');
   try {
     const cfgP = require('./_lib').loadConfigCached().catch(() => ({})); /* במקביל לטעינת המכירה */
