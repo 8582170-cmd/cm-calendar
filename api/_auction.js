@@ -559,18 +559,26 @@ const mkRep = x => {
 /* ===== דוחות ===== */
 /* דוח לבקשות ציבוריות (התקדמות, חצי קופה): נשמר 30 שניות בכל מופע של השרת, כדי שכל גולש לא יפעיל דוח מלא על כל הכרטיסים */
 const REPC = new Map();
+/* ספירת הכרטיסים במסד הנתונים (פונקציה auction_ticket_stats), במקום למשוך את כל הכרטיסים לשרת:
+   g = [מוצר, ערוץ, מחבילה, כמות] בהזמנות ששולמו, b = רוכשים שונים לכל מוצר, a = כל הכרטיסים התקפים לכל מוצר (בכל סטטוס). null אם נכשל */
+async function tStats(s) { try { const r = await db('rpc/auction_ticket_stats', { method: 'POST', body: JSON.stringify({ p_sale: s.id }) }); const v = Array.isArray(r) ? r[0] : r; return v && Array.isArray(v.g) ? v : null; } catch (e) { console.error('ticket stats', e.message); return null; } }
+const DAYF = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }); /* פורמט תאריך אחד לכל הבקשות: toLocaleDateString לכל הזמנה בונה פורמט חדש בכל פעם, וזה היה רוב זמן העיבוד של הדוח */
 async function reportC(s) { const C = REPC.get(s.id); if (C && Date.now() - C.t < 30000) return C.p; const p = report(s); REPC.set(s.id, { t: Date.now(), p }); p.catch(() => REPC.delete(s.id)); return p; }
 async function report(s) {
-  const [O, T, R, CU] = await Promise.all([
+  const [O, TS, R, CU] = await Promise.all([
     all('auction_order?sale_id=eq.' + s.id + '&select=id,customer_id,rep_id,channel,pkg_id,pkgs,lines,pkg_left,amount,don,status,created_at,paid_at,txn,cbm:callback->>method,cbr:callback->>byRep,cbl:callback->>later,cbv:callback->>via,pcc:callback->phonecc->>all,tash:callback->>Tashloumim&order=created_at.asc'),
-    all('auction_ticket?sale_id=eq.' + s.id + '&void=is.false&select=product_id,customer_id,order_id,pkg'),
+    tStats(s),
     db('auction_rep?sale_id=eq.' + s.id + '&select=id,code,name,grp,goal,active&order=code.asc&limit=2000'),
     all('auction_customer?sale_id=eq.' + s.id + '&select=id,city')]);
   O.forEach(o => { o.don = +o.don || 0; o.amount = (+o.amount || 0) - o.don; });
   const paid = O.filter(o => o.status === 'paid'), oById = new Map(paid.map(o => [o.id, o])), city = new Map(CU.map(c => [c.id, c.city || '']));
   const sum = a => r2(a.reduce((t, o) => t + (+o.amount || 0), 0));
   const P = {}; s.products.forEach(p => { P[p.id] = { id: p.id, num: p.num, name: p.name, price: +p.price, draws: +p.draws || 1, tickets: 0, buyers: new Set(), web: 0, phone: 0, manual: 0, pkg: 0, revenue: 0 }; });
-  T.forEach(t => { const x = P[t.product_id], o = oById.get(t.order_id); if (!x || !o) return; x.tickets++; if (t.customer_id) x.buyers.add(t.customer_id); x[o.channel] = (x[o.channel] || 0) + 1; if (t.pkg) x.pkg++; else x.revenue += x.price; });
+  let paidT = 0;
+  if (TS) { TS.g.forEach(([pid, chn, pkg, n]) => { n = +n || 0; paidT += n; const x = P[pid]; if (!x) return; x.tickets += n; x[chn] = (x[chn] || 0) + n; if (pkg) x.pkg += n; else x.revenue += x.price * n; }); Object.values(P).forEach(x => { x.buyers = +(TS.b || {})[x.id] || 0; }); }
+  else { /* גיבוי: אם הספירה במסד נכשלה, כמו קודם (משיכת כל הכרטיסים) */
+    const T = await all('auction_ticket?sale_id=eq.' + s.id + '&void=is.false&select=product_id,customer_id,order_id,pkg');
+    T.forEach(t => { const x = P[t.product_id], o = oById.get(t.order_id); if (!o) return; paidT++; if (!x) return; x.tickets++; if (t.customer_id) x.buyers.add(t.customer_id); x[o.channel] = (x[o.channel] || 0) + 1; if (t.pkg) x.pkg++; else x.revenue += x.price; }); }
   const reps = {}; (R || []).forEach(r => { reps[r.id] = { ...r, amount: 0, orders: 0, tickets: 0 }; });
   const groups = {}, pk = {}, ch = {}, day = {}, cities = {}, pm = {}, pmRep = {}, inst = { orders: 0, amount: 0, first: 0 };
   /* תשלומים: בטלפון מתשובת ימות (מספר תשלומים, סכום לתשלום), באתר מעדכון נדרים (Tashloumim) */
@@ -587,15 +595,15 @@ async function report(s) {
     { const m = payOf(o), M = pm[m] = pm[m] || { method: m, orders: 0, amount: 0 }; M.orders++; M.amount += +o.amount + o.don;
       if (/^אשראי/.test(m)) { const I = instOf(o); if (I.n > 1) { inst.orders++; inst.amount += +o.amount + o.don; inst.first += I.p || 0; } }
       if (/^אצל נציג/.test(m)) { const rr = reps[o.rep_id] || reps[+o.cbr] || {}, key = (rr.code || '') + '|' + m, Q = pmRep[key] = pmRep[key] || { code: rr.code || '', name: rr.name || '', method: m.replace('אצל נציג: ', ''), orders: 0, amount: 0 }; Q.orders++; Q.amount += +o.amount + o.don; } }
-    const d = new Date(o.paid_at || o.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }); const D = day[d] = day[d] || { day: d, orders: 0, amount: 0 }; D.orders++; D.amount += +o.amount;
+    const d = DAYF.format(new Date(o.paid_at || o.created_at)); const D = day[d] = day[d] || { day: d, orders: 0, amount: 0 }; D.orders++; D.amount += +o.amount;
     const ci = city.get(o.customer_id) || 'לא ידוע'; const Ci = cities[ci] = cities[ci] || { city: ci, orders: 0, amount: 0, buyers: new Set() }; Ci.orders++; Ci.amount += +o.amount; if (o.customer_id) Ci.buyers.add(o.customer_id);
   });
   Object.values(reps).forEach(r => { const g = r.grp || 'ללא קבוצה'; const G = groups[g] = groups[g] || { grp: g, amount: 0, orders: 0, reps: 0, goal: 0 }; G.amount += r.amount; G.orders += r.orders; G.reps++; G.goal += +r.goal || 0; });
   const noRep = paid.filter(o => !o.rep_id);
   const fix = o => { Object.keys(o).forEach(k => { if (typeof o[k] === 'number') o[k] = r2(o[k]); }); return o; };
   return {
-    totals: { amount: sum(paid), don: r2(paid.reduce((t, o) => t + o.don, 0)), orders: paid.length, tickets: T.filter(t => oById.has(t.order_id)).length, buyers: new Set(paid.map(o => o.customer_id).filter(Boolean)).size, pending: O.filter(o => o.status === 'pending').length, failed: O.filter(o => /failed|underpaid/.test(o.status)).length, refunded: O.filter(o => o.status === 'refunded').length, goal: cfgOf(s).goal, noRep: { orders: noRep.length, amount: sum(noRep) } },
-    products: Object.values(P).map(x => fix({ ...x, buyers: x.buyers.size })),
+    totals: { amount: sum(paid), don: r2(paid.reduce((t, o) => t + o.don, 0)), orders: paid.length, tickets: paidT, buyers: new Set(paid.map(o => o.customer_id).filter(Boolean)).size, pending: O.filter(o => o.status === 'pending').length, failed: O.filter(o => /failed|underpaid/.test(o.status)).length, refunded: O.filter(o => o.status === 'refunded').length, goal: cfgOf(s).goal, noRep: { orders: noRep.length, amount: sum(noRep) } },
+    products: Object.values(P).map(x => fix({ ...x, buyers: typeof x.buyers === 'number' ? x.buyers : x.buyers.size })),
     reps: Object.values(reps).map(fix).sort((a, b) => b.amount - a.amount),
     groups: Object.values(groups).map(fix).sort((a, b) => b.amount - a.amount),
     pkgs: Object.values(pk).map(fix), channels: Object.values(ch).map(fix),
@@ -1099,7 +1107,8 @@ module.exports = async (req, res) => {
     if (a === 'draw') { const r = await doDraw(s, u, b); return json(res, r.status, r); }
     if (a === 'draws') {
       const W = await db('auction_draw?sale_id=eq.' + s.id + '&select=*&order=id.asc&limit=5000') || [];
-      const cnt = await all('auction_ticket?sale_id=eq.' + s.id + '&void=is.false&select=product_id'), by = {}; cnt.forEach(t => { by[t.product_id] = (by[t.product_id] || 0) + 1; });
+      const TS = await tStats(s), by = {};
+      if (TS) Object.keys(TS.a || {}).forEach(k => { by[k] = +TS.a[k] || 0; }); else (await all('auction_ticket?sale_id=eq.' + s.id + '&void=is.false&select=product_id')).forEach(t => { by[t.product_id] = (by[t.product_id] || 0) + 1; });
       return json(res, 200, { open: isOpen(s), draws: await withWho(s, W), counts: by, altPub: (s.cfg || {}).altPub || {} });
     }
     /* זוכה חלופי מתפרסם ברשימת הזוכים רק אחרי אישור מפורש של המנהל, ובמקום הזוכה בהגרלה שבחר */
