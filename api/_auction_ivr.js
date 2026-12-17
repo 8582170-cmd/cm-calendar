@@ -875,6 +875,7 @@ function repReplay(s, R, ans, ph, known) {
     }
     if (st.phase === 'pkleft' || st.phase === 'pkmore') {
       if (v === '1') st.phase = 'ehow';
+      else if (v === '3' && st.phase === 'pkleft') { /* שמיעת הכרטיסים שנקלטו, כדי לדעת מה חסר */ const L = st.acc.map(x => { const p = prods.find(y => y.id === x.p) || s.products.find(y => y.id === x.p); return p ? 'מוצר ' + p.num + (x.n > 1 ? ', ' + x.n + ' כרטיסים' : '') : ''; }).filter(Boolean); st.msg.push(T(L.length ? 'הכרטיסים שנקלטו: ' + L.join('. ') : 'לא נקלטו כרטיסים')); }
       else if (v === '2') { if (st.phase === 'pkleft') st.leftOk = true; else st.moreOk = true; st.phase = 'confirm'; } else st.msg.push(M(s, 'ph_fbcd01'));
       continue;
     }
@@ -1048,7 +1049,7 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
     case 'pksel': { const L = (s.pkgs || []).filter(A().pkgLive); return rd(L.map((k, i) => T('לחבילת ' + k.name + ' הקישו ' + (i + 1))).concat(T('לחזרה הקישו ' + BW)), 2, 1); }
     case 'pkbon': { const B = ((st.pkg.cfg || {}).bonus || {}).items || []; return rd([T('בחירת הבונוס לחבילת ' + st.pkg.name)].concat(B.map((b, i) => T('ל' + b + ' הקישו ' + (i + 1))), T('לחזרה הקישו ' + BW)), 2, 1); }
     case 'pkhow': return rd([T('חבילת ' + st.pkg.name + '. להוספת כרטיסים בודדים הקישו 1. לסיום בלי כרטיסים נוספים הקישו 2. לחזרה הקישו ' + BW)], 1, 1, '1.2');
-    case 'pkleft': return rd([T(tkLeft(st.cur.quote.left.tickets) + '. להוספת מוצרים הקישו 1. לסיום בכל זאת הקישו 2')], 1, 1, '1.2');
+    case 'pkleft': { const lf = st.cur.quote.left.tickets, tot = (st.pks.length ? st.pks : [st.pkg]).filter(k => k && k.kind === 'free').reduce((a, k) => a + (+k.qty || 0), 0), used = tot - lf; /* כמה נקלטו מתוך החבילה: כדי שהמוקדנית תשים לב אם חסרים כרטיסים */ return rd([T((tot && used > 0 ? 'נקלטו ' + used + ' מתוך ' + tot + ' כרטיסים בחבילה. ' : '') + tkLeft(lf) + '. להוספת מוצרים הקישו 1. לשמיעת הכרטיסים שנקלטו הקישו 3. לסיום בכל זאת הקישו 2')], 1, 1, '1.2.3'); }
     case 'cph': return rd([M(s, 'ph_b2cf40', { 'מקש': BW })], 10, 1);
     case 'cok': {
       const o = st.ap && st.ap.order; if (!o) return rd([M(s, 'ph_ee54bb')], 1, 1, '2');
@@ -1078,7 +1079,7 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
       /* הקשה באותיות: ימות מקריאה בעצמה כל אות ואחר כך מבקשת אישור (sys), או שהשרת מקריא ושואל (say) או בלי הקראה (none) */
       return mk([T('נא להקיש ' + lab + ' באותיות במקשי הטלפון. בסיום בחרו באפשרות סיום ההקלדה')], [next, 'no', 40, 1, 30, 'HebrewKeyboard', 'no', 'no', '', '', '', '', '', '', e === 'sys' ? '' : 'no']);
     }
-    case 'items': { const strict = s.products.some(p => p.active !== false && +p.num < 100); return rd([T(st.jobs.length ? 'הקישו את הרשימה של הרוכש הבא' : strict ? 'הקישו מספר מוצר כוכבית כמות, ואחריהם כוכבית ומוצר הבא עם הכמות שלו. בסיום סולמית. לחזרה הקישו ' + BWn : 'הקישו מספר מוצר כוכבית כמות. לכרטיס אחד אפשר לדלג על הכמות. בין מוצר למוצר מקישים כוכבית. בסיום סולמית. לחזרה הקישו ' + BWn)], 60, 1); }
+    case 'items': { const strict = s.products.some(p => p.active !== false && +p.num < 100); return rd([T(st.jobs.length ? 'הקישו את הרשימה של הרוכש הבא' : strict ? 'הקישו מספר מוצר כוכבית כמות, ואחריהם כוכבית ומוצר הבא עם הכמות שלו. בסיום סולמית. לחזרה הקישו ' + BWn : 'הקישו מספר מוצר כוכבית כמות. לכרטיס אחד אפשר לדלג על הכמות. בין מוצר למוצר מקישים כוכבית. בסיום סולמית. לחזרה הקישו ' + BWn)], 300, 1); }
     case 'confirm': { const Q = st.cur.quote, k = st.cur.pkg, KS = st.cur.pks || [], ADD = (s.pkgs || []).filter(A().pkgLive).length ? '. להוספת חבילה נוספת הקישו 3' : '';
       if (KS.length > 1) { const inP = Q.lines.reduce((a, L) => a + (L.pkg || 0), 0), paid = Q.lines.reduce((a, L) => a + L.n - (L.pkg || 0) - (L.bonus || 0), 0);
         return rd([T('חבילות ' + KS.map(x => x.name).join(', ') + ', ' + inP + ' כרטיסים מהחבילות' + (paid ? ' ועוד ' + paid + ' כרטיסים בתשלום נפרד' : '') + '. סך הכל ' + nis(Q.amount) + '. לאישור הקישו 1. להקשה מחדש הקישו 2' + ADD)], 1, 1, ADD ? '1.2.3' : '1.2'); }
