@@ -1,0 +1,7 @@
+*
+!api/**
+!server/**
+!assets/plans.js
+!assets/auction-price.js
+!assets/yz.js
+!sitemap.xml

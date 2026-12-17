@@ -1178,5 +1178,6 @@ function proto(){var pn={};S.products.forEach(function(p){pn[p.id]=p});var el=$(
   el.innerHTML='<h1>פרוטוקול הגרלות: '+esc(S.eff.title)+'</h1><p>הופק ב־'+new Date().toLocaleString('he-IL')+'</p>'+table(['מוצר','הגרלה','כרטיס','זוכה','עיר','טלפון','כרטיסים בהגרלה','ערבובים','בוצע ב','על ידי','טביעת אצבע של רשימת הכרטיסים'],DRAWS.draws.map(function(d){var p=pn[d.product_id]||{};return '<tr><td>'+p.num+' · '+esc(p.name||'')+'</td><td>'+(d.kind==='reserve'?'חלופי ':'')+d.round+'</td><td><b>'+d.serial+'</b></td><td>'+esc(d.name)+'</td><td>'+esc(d.city)+'</td><td dir="ltr">'+esc(d.phone)+'</td><td>'+d.pool+'</td><td>'+d.shuffles+'</td><td>'+dt(d.created_at)+'</td><td>'+esc(d.by_email||'')+'</td><td class="mono" style="font-size:10px">'+esc(d.pool_hash)+'</td></tr>'}))}
 })();
 </script>
+<script>/* השכמת שרת הבקשות הכבדות (אם מוגדר), כדי שהדוחות ייטענו מהר */try{fetch('/api/pricing?a=heavyWake',{cache:'no-store'}).catch(function(){})}catch(e){}</script>
 </body>
 </html>

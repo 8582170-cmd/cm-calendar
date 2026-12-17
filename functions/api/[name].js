@@ -1,6 +1,7 @@
 /* כל הכתובות /api/<שם> → הפונקציה המתאימה ב-api/<שם>.js */
 import { run } from '../_adapter.js';
 import { saleCacheable, cachedSale } from '../_edgecache.js';
+import { maybeHeavy } from '../_heavy.js';
 import admin from '../../api/admin.js';
 import checkout from '../../api/checkout.js';
 import cronReminders from '../../api/cron-reminders.js';
@@ -19,5 +20,5 @@ export async function onRequest(context) {
   const h = H[context.params.name];
   if (!h) return new Response(JSON.stringify({ error: 'not found' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
   if (context.params.name === 'pricing') { const sl = saleCacheable(context.request); if (sl) return cachedSale(context, sl, () => run(h, context)); }
-  return run(h, context);
+  return maybeHeavy(context, context.params.name, () => run(h, context)); /* בקשות כבדות לשרת נפרד, אם הוגדר (functions/_heavy.js) */
 }

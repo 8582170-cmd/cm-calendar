@@ -420,5 +420,6 @@ if(/[?&]out=1\b/.test(location.search)){try{localStorage.removeItem(KEY)}catch(e
 if(/[#&](access_token|error_description)=/.test(location.hash))finishHash();else tok().then(function(t){TK=t;if(!t)return login();acctBar();SLUG?loadSale().then(show).catch(function(){}):listView()});
 })();
 </script>
+<script>/* השכמת שרת הבקשות הכבדות (אם מוגדר), כדי שהדוחות ייטענו מהר */try{fetch('/api/pricing?a=heavyWake',{cache:'no-store'}).catch(function(){})}catch(e){}</script>
 </body>
 </html>

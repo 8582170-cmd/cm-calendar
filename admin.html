@@ -959,4 +959,5 @@ function mailAlertShow(api){api({action:'mailalert'}).then(function(r){var L=(r.
     '<p style="margin:10px 0 14px;font-size:14.5px;color:#444">אפשר להגדיל מכסה אצל הספק (למשל חבילת קרדיטים ב-Brevo) ולעדכן אותה בניתוב המיילים, או להוסיף ספק גיבוי.</p><button type="button" id="maOk" style="font:inherit;font-weight:700;border:0;border-radius:999px;padding:10px 22px;background:#1f5c63;color:#fff;cursor:pointer">הבנתי</button></div>';
   document.body.appendChild(d);var b=document.getElementById('maOk');b.focus();b.onclick=function(){api({action:'mailalertack'}).catch(function(){});d.remove()}}).catch(function(){})}
 </script>
+<script>/* השכמת שרת הבקשות הכבדות (אם מוגדר), כדי שהדוחות ייטענו מהר */try{fetch('/api/pricing?a=heavyWake',{cache:'no-store'}).catch(function(){})}catch(e){}</script>
 </body></html>
