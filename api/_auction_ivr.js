@@ -802,7 +802,7 @@ function repReplay(s, R, ans, ph, known, drafts) {
     o.from = st.resumed ? st.resChain : null; st.resumed = null; st.resChain = []; st.open = false;
     st.jobs.push(o); st.cur = null; st.D = null; st.steps = null; st.bp = []; st.bpSaid = {}; st.fromEdit = 0; st.phase = 'done';
   };
-  const nextStep = () => { st.si++; st.pend = null; if (st.si >= st.steps.length) goCash(); else st.sub = st.steps[st.si].req ? 'in' : 'gate'; };
+  const nextStep = () => { st.si++; st.pend = null; if (st.si >= st.steps.length) goCash(); else { const S1 = st.steps[st.si]; st.sub = S1.req || (S1.ph.m === 'kbd' && S1.type === 'text') ? 'in' : 'gate'; } }; /* שדה רשות בהקשת אותיות: ישר להקשה, ודילוג בסיום בלי אותיות */
   const startData = (phone) => {
     st.buyer = { phone }; if (st.phones.indexOf(phone) < 0) st.phones.push(phone);
     st.steps = stepsFor(phone, st.how); st.D = { fx: {} }; st.si = -1;
@@ -995,6 +995,7 @@ function repReplay(s, R, ans, ph, known, drafts) {
       if (m === 'rec') { if (!raw || raw === 'None') { st.msg.push(M(s, 'ph_7e3d98')); continue; } store(S, S.key, 'rec', true); nextStep(); continue; }
       /* הקשה או זיהוי דיבור: מגיע טקסט. הקשת ספרות בזמן זיהוי דיבור (Digits-...) לא מתקבלת כטקסט */
       if (m === 'stt' && /^Digits-/.test(raw)) { st.msg.push(M(s, 'ph_ddb371')); continue; }
+      if (!S.req && m === 'kbd' && (!raw || raw === 'None' || !clean(raw, 80))) { nextStep(); continue; } /* שדה רשות: אפס (רווח) וסולמית, או סיום בלי אותיות = דילוג */
       const txt = clean(raw, S.type === 'textarea' ? 300 : 80);
       if (txt.length < 2 || (S.key === 'name' && !/[\u05d0-\u05eaA-Za-z]/.test(txt))) { st.msg.push(M(s, 'ph_9e7fd5')); continue; }
       if (e === 'say') { st.pend = txt; st.sub = 'echo'; continue; }
@@ -1137,7 +1138,8 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
       if (m === 'rec') { const pth = (((s.cfg || {}).ivr || {}).path || '').replace(/^\/+|\/+$/g, '');
         return mk([T('נא להקליט ' + lab + '. לסיום הקישו סולמית')], [next, 'no', 'record', pth ? '/' + pth : '', recBase(call, st.jobs.length, S.key), e === 'sys' ? '' : 'no', 'yes', '', '1', '40']); }
       /* הקשה באותיות: ימות מקריאה בעצמה כל אות ואחר כך מבקשת אישור (sys), או שהשרת מקריא ושואל (say) או בלי הקראה (none) */
-      return mk([T('נא להקיש ' + lab + ' באותיות במקשי הטלפון. בסיום בחרו באפשרות סיום ההקלדה')], [next, 'no', 40, 1, 30, 'HebrewKeyboard', 'no', 'no', '', '', '', '', '', '', e === 'sys' ? '' : 'no']);
+      const opt = !S.req && S.type === 'text';
+      return mk([T('נא להקיש ' + lab + ' באותיות במקשי הטלפון. בסיום בחרו באפשרות סיום ההקלדה' + (opt ? '. אם אין, הקישו אפס וסולמית' : ''))], [next, 'no', 40, opt ? 0 : 1, 30, 'HebrewKeyboard', 'no', 'no', '', '', '', opt ? 'Ok' : '', opt ? 'None' : '', '', e === 'sys' ? '' : 'no']);
     }
     case 'items': { const strict = s.products.some(p => p.active !== false && +p.num < 100); if (st.fixing) return rd([T('הקישו את המוצר הנכון' + (strict ? ', כוכבית וכמות' : ', ולכמות כוכבית וכמות') + '. בסיום סולמית. להמשך בלי תיקון הקישו ' + BWn)], 300, 1); return rd([T(st.jobs.length ? 'הקישו את הרשימה של הרוכש הבא' : strict ? 'הקישו מספר מוצר כוכבית כמות, ואחריהם כוכבית ומוצר הבא עם הכמות שלו. בסיום סולמית. לחזרה הקישו ' + BWn : 'הקישו מספר מוצר כוכבית כמות. לכרטיס אחד אפשר לדלג על הכמות. בין מוצר למוצר מקישים כוכבית. בסיום סולמית. לחזרה הקישו ' + BWn)], 300, 1); }
     case 'confirm': { const Q = st.cur.quote, k = st.cur.pkg, KS = st.cur.pks || [], ADD = (s.pkgs || []).filter(A().pkgLive).length ? '. להוספת חבילה נוספת הקישו 3' : '';
