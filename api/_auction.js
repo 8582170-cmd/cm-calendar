@@ -49,7 +49,7 @@ async function all(path) {
 /* הגדרות האגף (בעל האתר): open = כל משתמש יכול לפתוח מכירה, sitePay / kehilot = ספקי סליקה נוספים */
 /* רשימת אתרים מותרים להטמעה: שמות דומיין בלבד (בלי כתובת מלאה, נתיב או פורט), עד 100 */
 function embedHosts(v) { const L = (Array.isArray(v) ? v : String(v || '').split(/[\s,;]+/)).map(x => String(x || '').trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/[\/?#:].*$/, '').replace(/^www\./, '').replace(/\.$/, '')).filter(x => /^[a-z0-9\u0590-\u05ff-]+(\.[a-z0-9\u0590-\u05ff-]+)+$/.test(x)); return [...new Set(L)].slice(0, 100); }
-async function site() { const s = await loadSetting('auction').catch(() => ({})); return { open: s.open === true, reqPay: s.reqPay === true, sitePay: s.sitePay === true, kehilot: s.kehilotOff !== true, cancel: s.cancel === true, note: String(s.note || ''), intro: String(s.intro || ''), infoText: String(s.infoText || ''), giveAllow: s.giveAllow === 'none' ? 'none' : 'all', embedAllow: s.embedAllow === 'list' ? 'list' : 'all', embedSites: Array.isArray(s.embedSites) ? s.embedSites : [], fee: FEE.feeOf(s.fee) }; }
+async function site() { const s = await loadSetting('auction').catch(() => ({})); return { open: s.open === true, reqPay: s.reqPay === true, sitePay: s.sitePay === true, kehilot: s.kehilotOff !== true, cancel: s.cancel === true, note: String(s.note || ''), intro: String(s.intro || ''), infoText: String(s.infoText || ''), giveAllow: s.giveAllow === 'none' ? 'none' : 'all', embedAllow: s.embedAllow === 'list' ? 'list' : 'all', embedSites: Array.isArray(s.embedSites) ? s.embedSites : [], fee: FEE.feeOf(s.fee), ivrAlt: s.ivrAlt === true, api2: /^https:\/\//.test(env('API2_URL') || '') }; }
 const FEE = require('./_fee');
 /* האם המכירה יכולה להפעיל במקביל התרמה לארגון: לפי מה שבעל האתר קבע למכירה הזאת, אחרת לפי ברירת המחדל */
 const giveOk = (s, S) => { const g = ((s.cfg || {}).admin || {}).give; return g === 'yes' ? true : g === 'no' ? false : S.giveAllow !== 'none'; };
@@ -723,6 +723,27 @@ async function livePub(s) {
 }
 /* ברקע (אחרי שהתשובה נשלחה); delay: לחכות קודם (לסוף הערבוב) */
 function livePubBg(s, delay) { const p = (async () => { if (delay) await new Promise(r => setTimeout(r, delay)); const s2 = delay ? (await load(s.slug, true).catch(() => null)) || s : s; await livePub(s2); })().catch(e => console.error('live pub', e.message)); if (globalThis.__waitUntil) globalThis.__waitUntil(p); return p; }
+/* כתיבת ext.ini לשלוחות של מכירה בימות (השלוחה הראשית ושלוחות לכניסה ישירה). api_link: האתר, או השרת החלופי (API2_URL) כשהועבר
+   בניהול האתר ("הטלפון דרך השרת החלופי": כש-Cloudflare הגיע למכסת הבקשות היומית) */
+async function ivrBase() { const st = await loadSetting('auction').catch(() => ({})), alt = (env('API2_URL') || '').replace(/\/$/, ''); return st && st.ivrAlt && /^https:\/\//.test(alt) ? alt : SITE(); }
+async function ivrWrite(s, base) {
+  const iv = (s.cfg || {}).ivr || {}, hd = iv.hold || {};
+  if (!iv.token || !iv.path) return { status: 400, error: 'ivr', message: 'צריך להזין קודם את הטוקן ואת מספר השלוחה, ולשמור' };
+  if (!iv.key) return { status: 400, error: 'key', message: 'חסר מפתח שלוחה, יש לשמור את הגדרות הטלפון' };
+  base = base || await ivrBase();
+  const mk = m => { const L = ['type=api', 'api_link=' + base + '/api/pricing?c=_auctionivr', 'api_add_0=s=' + s.slug, 'api_add_1=k=' + iv.key]; if (m) L.push('api_add_2=mode=' + m);
+    if (hd.on) { L.push('api_wait_answer_music_on_hold=yes', 'api_wait_answer_music_on_hold_continue_all_sends=yes'); if (hd.name) L.push('api_wait_answer_music_on_hold_different=' + hd.name); } return L; };
+  const targets = [[iv.path, '']].concat(Object.entries(iv.ext || {}).map(([m, pth]) => [pth, m])), done = [];
+  for (const [pth, m] of targets) {
+    const lines = mk(m), fd = new URLSearchParams({ token: iv.token, what: 'ivr2:/' + String(pth).replace(/^\/+|\/+$/g, '') + '/ext.ini', contents: lines.join('\n') });
+    try {
+      const r = await fetch('https://www.call2all.co.il/ym/api/UploadTextFile', { method: 'POST', body: fd, signal: AbortSignal.timeout(20000) }), t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {}
+      if (!j || (j.responseStatus && j.responseStatus !== 'OK')) return { status: 502, error: 'yemot', done, message: 'ימות המשיח החזירה שגיאה בשלוחה ' + pth + ': ' + String((j && (j.message || j.responseStatus)) || t).slice(0, 140) };
+    } catch (e) { return { status: 502, error: 'yemot', done, message: 'לא הצלחנו להגיע לימות המשיח (שלוחה ' + pth + '): ' + String(e.message).slice(0, 100) }; }
+    done.push(pth);
+  }
+  return { ok: true, done, lines: mk('') };
+}
 async function withWho(s, rows) {
   const cids = [...new Set(rows.map(r => r.customer_id).filter(Boolean))], tids = rows.map(r => r.ticket_id);
   const [CU, TK] = await Promise.all([cids.length ? db('auction_customer?id=in.(' + cids.join(',') + ')&select=id,name,city,phone,email') : [], tids.length ? db('auction_ticket?id=in.(' + tids.join(',') + ')&select=id,order_id') : []]);
@@ -957,6 +978,16 @@ module.exports = async (req, res) => {
     /* --- מנהל המכירה --- */
     if (req.method !== 'POST') return json(res, 405, {});
     res.setHeader('Cache-Control', 'private, no-store');
+    /* בעל האתר: העברת שלוחות הטלפון של כל המכירות לשרת החלופי (alt=true) או חזרה לאתר. נשמר בהגדרות, וכל "כתיבה אוטומטית" בהמשך משתמשת בו */
+    if (a === 'ivrSwitch') {
+      const u = await getUser(req); if (!isAdmin(u)) return json(res, 403, { error: 'admin' });
+      const alt = !!b.alt, A2 = (env('API2_URL') || '').replace(/\/$/, '');
+      if (alt && !/^https:\/\//.test(A2)) return json(res, 400, { error: 'api2', message: 'השרת החלופי לא מוגדר (API2_URL)' });
+      const old = await loadSetting('auction').catch(() => ({})); await saveSetting('auction', { ...old, ivrAlt: alt });
+      const L = (await db("auction_sale?status=neq.draft&select=slug&limit=500").catch(() => [])) || [], out = [];
+      for (const x of L) { const s1 = await load(x.slug, true).catch(() => null), iv = s1 && ((s1.cfg || {}).ivr || {}); if (!iv || !iv.token || !iv.path) continue; const r = await ivrWrite(s1, alt ? A2 : SITE()); out.push({ slug: x.slug, ok: !!r.ok, message: r.message || '' }); }
+      return json(res, 200, { alt, base: alt ? A2 : SITE(), sales: out });
+    }
     if (a === 'site') {
       const u = await getUser(req); if (!isAdmin(u)) return json(res, 403, { error: 'admin' });
       if (b.set) { const old = await loadSetting('auction').catch(() => ({})); await saveSetting('auction', { ...old, open: !!b.set.open, ...(b.set.reqPay != null ? { reqPay: !!b.set.reqPay } : {}), sitePay: !!b.set.sitePay, kehilotOff: !b.set.kehilot, cancel: !!b.set.cancel, note: clean(b.set.note, 1000), ...(b.set.intro != null ? { intro: clean(b.set.intro, 400) } : {}), ...(b.set.infoText != null ? { infoText: clean(b.set.infoText, 3000) } : {}), ...(b.set.giveAllow != null ? { giveAllow: b.set.giveAllow === 'none' ? 'none' : 'all' } : {}), ...(b.set.embedAllow != null ? { embedAllow: b.set.embedAllow === 'list' ? 'list' : 'all' } : {}), ...(b.set.embedSites != null ? { embedSites: embedHosts(b.set.embedSites) } : {}), ...(b.set.fee ? { fee: FEE.feeOf(b.set.fee) } : {}) }); }
@@ -1168,22 +1199,7 @@ module.exports = async (req, res) => {
     }
     /* כתיבת הגדרות השלוחה (ext.ini) בימות ישירות מהאתר. מחליף את כל הקובץ הקיים */
     if (a === 'ivrApply') {
-      const iv = (s.cfg || {}).ivr || {}, hd = iv.hold || {};
-      if (!iv.token || !iv.path) return json(res, 400, { error: 'ivr', message: 'צריך להזין קודם את הטוקן ואת מספר השלוחה, ולשמור' });
-      if (!iv.key) return json(res, 400, { error: 'key', message: 'חסר מפתח שלוחה, יש לשמור את הגדרות הטלפון' });
-      /* השלוחה הראשית, ושלוחה נוספת לכל סוג שהוגדר לו מספר (כניסה ישירה: mode=num / list / auto / menu). כולן מפנות לאותו קוד */
-      const mk = m => { const L = ['type=api', 'api_link=' + SITE() + '/api/pricing?c=_auctionivr', 'api_add_0=s=' + s.slug, 'api_add_1=k=' + iv.key]; if (m) L.push('api_add_2=mode=' + m);
-        if (hd.on) { L.push('api_wait_answer_music_on_hold=yes', 'api_wait_answer_music_on_hold_continue_all_sends=yes'); if (hd.name) L.push('api_wait_answer_music_on_hold_different=' + hd.name); } return L; };
-      const targets = [[iv.path, '']].concat(Object.entries(iv.ext || {}).map(([m, pth]) => [pth, m])), done = [];
-      for (const [pth, m] of targets) {
-        const lines = mk(m), fd = new URLSearchParams({ token: iv.token, what: 'ivr2:/' + String(pth).replace(/^\/+|\/+$/g, '') + '/ext.ini', contents: lines.join('\n') });
-        try {
-          const r = await fetch('https://www.call2all.co.il/ym/api/UploadTextFile', { method: 'POST', body: fd, signal: AbortSignal.timeout(20000) }), t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {}
-          if (!j || (j.responseStatus && j.responseStatus !== 'OK')) return json(res, 502, { error: 'yemot', done, message: 'ימות המשיח החזירה שגיאה בשלוחה ' + pth + ': ' + String((j && (j.message || j.responseStatus)) || t).slice(0, 140) });
-        } catch (e) { return json(res, 502, { error: 'yemot', done, message: 'לא הצלחנו להגיע לימות המשיח (שלוחה ' + pth + '): ' + String(e.message).slice(0, 100) }); }
-        done.push(pth);
-      }
-      return json(res, 200, { ok: true, done, lines: mk('') });
+      const r = await ivrWrite(s); return json(res, r.status || 200, r);
     }
     /* מוזיקת המתנה לשרת: מועלית באתר, ומשם לתיקיית השלוחה בימות (שם הקובץ נרשם אוטומטית ב-ext.ini) */
     if (a === 'holdUrl' || a === 'holdSet') {
