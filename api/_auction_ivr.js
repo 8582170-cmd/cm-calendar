@@ -12,7 +12,13 @@ const A = () => require('./_auction'), C = require('./_auction_core');
 const tts = s => String(s || '').replace(/[.=&"<>,]/g, ' ').replace(/[״׳'`]/g, '').replace(/\s+/g, ' ').trim();
 /* פסיק (וגם נקודה בסוף משפט) מפרידים בין קטעי הקראה (ימות משתמשים בפסיק כמפריד, ולכן אי אפשר להעביר אותו בתוך הטקסט): כל קטע מושמע בנפרד עם הפסקה קצרה ביניהם */
 /* קטע ארוך מ-30 תווים מפוצל בין מילים: ימות המשיח משמיעה "שגיאה בהקראה" בקטעים ארוכים */
-const SPL = x => { const o = []; while (x.length > 32) { let i = x.lastIndexOf(' ', Math.min(30, x.length - 9)); if (i < 6) { i = x.indexOf(' ', 30); if (i < 0 || x.length - i - 1 < 6) break; } o.push(x.slice(0, i)); x = x.slice(i + 1); } o.push(x); return o; };
+let SEGMAX = 60; /* אורך מרבי לקטע הקראה (cfg.ivr.segMax, נקבע בכל בקשה). קטע ארוך יותר מחולק */
+/* חלוקה רק כשהקטע ארוך מהמגבלה, ובמקום טבעי: לפני "הקישו", לפני מילה שמתחילה ב-ו' החיבור, או אחרי מספר. רק אם אין כזה, ברווח הקרוב למגבלה */
+const SPL = x => { const o = [], M = SEGMAX;
+  while (x.length > M) { let best = -1, any = -1;
+    for (let i = x.indexOf(' '); i > 0 && i <= M; i = x.indexOf(' ', i + 1)) { if (i < 6 || x.length - i - 1 < 6) continue; any = i; const nx = x.slice(i + 1), pv = x.slice(0, i); if (/^הקישו/.test(nx) || /^ו[\u0590-\u05FF]/.test(nx) || /[0-9]$/.test(pv)) best = i; }
+    const i = best > M / 3 ? best : any; if (i < 0) break; o.push(x.slice(0, i)); x = x.slice(i + 1); }
+  o.push(x); return o; };
 const T = s => { const ps = [].concat(...String(s || '').split(/[,،]|\.(?=\s|$)/).map(x => SPL(tts(x)))).filter(x => /[\u0590-\u05FFA-Za-z0-9]/.test(x)); /* קטע בלי אותיות או ספרות (למשל רק "!") לא מוקרא */ return (ps.length ? ps : ['']).map(x => 't-' + x).join('.'); };
 const nis = n => { n = Math.round(+n * 100) / 100; return (Number.isInteger(n) ? n : n.toFixed(2)) + ' שקלים'; };
 
@@ -1172,6 +1178,7 @@ module.exports = async (req, res) => {
     const slug = String(q.s || '').toLowerCase(), s = /^[a-z0-9-]{1,60}$/.test(slug) ? await shared('auc:' + slug, 60000, () => A().load(slug, true)) : null; /* בטלפון: נתוני המכירה מזיכרון משותף, מתעדכנים עד דקה אחרי שינוי בניהול */
     if (s && s.products && s.products.tb === undefined) s.products.tb = A().tbOf(s.cfg); /* (לא נשמר ב-JSON) */
     const iv = s && (s.cfg || {}).ivr || {}; /* בטלפון: נתוני המכירה מתעדכנים עד דקה אחרי שינוי בניהול */
+    SEGMAX = Math.max(20, Math.min(200, Math.round(+iv.segMax) || 60));
     if (iv.say) SAY = String(iv.say).split('\n').map(l => { const i = l.indexOf('='), f = l.slice(0, i).trim(), to = l.slice(i + 1).trim().replace(/[.=&,]/g, ' '); return f && to ? [new RegExp('(^|[^\u0590-\u05FF])' + f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\u0590-\u05FF])', 'g'), to] : null; }).filter(Boolean);
     if (!s || !iv.key || String(q.k || '') !== iv.key || iv.on === false) return q.hangup === 'yes' ? out('') : bye(M(s, 'ph_dd58ac'));
     const call = String(q.ApiCallId || ''), ph = String(q.ApiPhone || '').replace(/\D/g, ''), cartOn = (s.cfg || {}).phoneCart !== false;
