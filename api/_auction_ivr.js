@@ -1181,7 +1181,7 @@ module.exports = async (req, res) => {
   const waitFirst = t => { const m = /^read=([^=]*)=/.exec(t); if (!m) return null; const len = m[1].split('.').filter(x => /^t-/.test(x)).reduce((a, x) => a + x.length - 2, 0); if (len <= 250) return null;
     let n = 0; while (q['X' + (n + 1)] != null) n++; if (q['W' + n] != null) return null;
     return 'read=t-אנא המתינו מספר שניות=' + ['W' + n, 'no', 1, 1, 1, 'NO', 'no', 'no', '', '', '', 'Ok', 'E', '', 'no'].join(','); };
-  const out = t => { t = waitFirst(t) || t; if (SAY) for (const [re, to] of SAY) t = t.replace(re, (m, p) => p + to); res.statusCode = 200; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.end(t); };
+  const out = t => { /* waitFirst כבוי: בימות האמיתית הקשה ריקה אחרי "אנא המתינו" ניתקה את השיחה (17.12) */ if (SAY) for (const [re, to] of SAY) t = t.replace(re, (m, p) => p + to); res.statusCode = 200; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.end(t); };
   const bye = parts => out('id_list_message=' + [].concat(parts).filter(Boolean).join('.') + '&go_to_folder=hangup');
   try {
     const cfgP = require('./_lib').loadConfigCached().catch(() => ({})); /* במקביל לטעינת המכירה */
