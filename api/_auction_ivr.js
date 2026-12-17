@@ -875,7 +875,7 @@ function repReplay(s, R, ans, ph, known) {
     }
     if (st.phase === 'pkleft' || st.phase === 'pkmore') {
       if (v === '1') st.phase = 'ehow';
-      else if (v === '3' && st.phase === 'pkleft') { /* שמיעת הכרטיסים שנקלטו, כדי לדעת מה חסר */ const L = st.acc.map(x => { const p = prods.find(y => y.id === x.p) || s.products.find(y => y.id === x.p); return p ? 'מוצר ' + p.num + (x.n > 1 ? ', ' + x.n + ' כרטיסים' : '') : ''; }).filter(Boolean); st.msg.push(T(L.length ? 'הכרטיסים שנקלטו: ' + L.join('. ') : 'לא נקלטו כרטיסים')); }
+      else if (v === '3' && st.phase === 'pkleft') { /* שמיעת הכרטיסים שנקלטו, כדי לדעת מה חסר. T מפצל אוטומטית לקטעים קצרים */ const L = st.acc.map(x => { const p = prods.find(y => y.id === x.p) || s.products.find(y => y.id === x.p); return p ? 'מוצר ' + p.num + (x.n > 1 ? ', ' + x.n + ' כרטיסים' : '') : ''; }).filter(Boolean); st.msg.push(T(L.length ? 'הכרטיסים שנקלטו: ' + L.join('. ') : 'לא נקלטו כרטיסים')); }
       else if (v === '2') { if (st.phase === 'pkleft') st.leftOk = true; else st.moreOk = true; st.phase = 'confirm'; } else st.msg.push(M(s, 'ph_fbcd01'));
       continue;
     }
