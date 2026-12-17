@@ -1072,7 +1072,7 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
   if (st.fail) BAD.set(bk, { n: ((bd && Date.now() - bd.at < 30 * 60e3) ? bd.n : 0) + 1, at: Date.now() });
   else if (st.phase !== 'code' && st.phase !== 'pin' && st.rep) BAD.delete(bk);
   const next = 'X' + (off + ans.length + 1), pre = st.msg.filter(Boolean); /* off: תשובות שכבר נענו לפני הזרימה הזאת (תפריט ההרשמה) */
-  const rd = (parts, max, min, ok, kb) => out('read=' + pre.concat(parts).filter(Boolean).join('.') + '=' + [next, 'no', max, min, kb ? 30 : 12, kb || 'NO', 'no', 'no', '', kb ? '' : ok ? ok + '.0.*' : '', '', '', '', '', 'no'].join(','));
+  const rd = (parts, max, min, ok, kb) => out('read=' + pre.concat(parts).filter(Boolean).join('.') + '=' + [next, 'no', max, min, kb ? 30 : max >= 100 ? 60 : max >= 9 ? 30 : 20, kb || 'NO', 'no', 'no', '', kb ? '' : ok ? ok + '.0.*' : '', '', '', '', '', 'no'].join(','));
   const BW = backWord(s), BWn = BW === 'אפס' ? 'אפס וסולמית' : BW; /* מילת החזרה במסכי הקשת מספר */
   /* רישום ההזמנות שהושלמו (פעם אחת לכל הזמנה) */
   let last = null;
