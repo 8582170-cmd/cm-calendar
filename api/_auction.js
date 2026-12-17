@@ -1031,7 +1031,9 @@ module.exports = async (req, res) => {
       if (b.list) { try { await syncGiveReps(s); } catch (e) { console.error('give reps sync', e.message); } }
       const L = await db('auction_rep?sale_id=eq.' + s.id + '&select=*&order=code.asc&limit=2000');
       for (const r of (L || []).filter(r => !r.pin)) { r.pin = String(1000 + crypto.randomBytes(2).readUInt16BE(0) % 9000); await db('auction_rep?id=eq.' + r.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ pin: r.pin }) }).catch(() => {}); }
-      return json(res, 200, { reps: (L || []).map(r => ({ ...r, link: SITE() + '/auction?s=' + s.slug + '&m=' + r.code, page: SITE() + '/auction?s=' + s.slug + '&rep=' + r.token })) });
+      /* רכישות בטלפון שלא הסתיימו (ניתוק באמצע), לפי נציג: 24 השעות האחרונות, בלי אלה שהמשיכו אותן בשיחה אחרת */
+      const DRC = {}; try { const DL = (await db('auction_rep_draft?sale_id=eq.' + s.id + '&done_at=is.null&updated_at=gt.' + new Date(Date.now() - 24 * 3600e3).toISOString() + '&select=id,rep_id,data&limit=2000')) || [], hid = new Set(); DL.forEach(d => ((d.data || {}).chain || []).forEach(x => hid.add(x))); DL.filter(d => !hid.has(d.id)).forEach(d => { DRC[d.rep_id] = (DRC[d.rep_id] || 0) + 1; }); } catch (e) { }
+      return json(res, 200, { reps: (L || []).map(r => ({ ...r, drafts: DRC[r.id] || 0, link: SITE() + '/auction?s=' + s.slug + '&m=' + r.code, page: SITE() + '/auction?s=' + s.slug + '&rep=' + r.token })) });
     }
     if (a === 'customers') {
       const [CU, O] = await Promise.all([all('auction_customer?sale_id=eq.' + s.id + '&select=*&order=id.desc'), all('auction_order?sale_id=eq.' + s.id + '&select=customer_id,rep_id,channel,amount,status,lines')]);

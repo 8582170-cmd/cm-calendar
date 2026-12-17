@@ -754,7 +754,8 @@ function parseItems(raw, prods) {
   }
   return { items: L.map(x => ({ p: x.p, n: x.n })), lines: L };
 }
-function repReplay(s, R, ans, ph, known) {
+function repReplay(s, R, ans, ph, known, drafts) {
+  drafts = drafts || [];
   const c = A().cfgOf(s), prods = s.products.filter(p => p.active !== false);
   const st = { phase: 'code', tries: 0, jobs: [], cur: null, rep: null, msg: [], fail: '', phones: [], approves: [], pkg: null, pks: [], bonusBy: {}, acc: [], accL: [], bonus: '', bp: [] }, F = c.fields || {}, FP = F.ph || {};
   const PK = (s.pkgs || []).filter(A().pkgLive); /* חבילות לרישום במזומן (מקש 1) */
@@ -776,7 +777,7 @@ function repReplay(s, R, ans, ph, known) {
   const afterEntry = () => { const Q = priceOf(st.acc); if (Q.error) { st.msg.push(T(Q.message || 'לא נבחרו כרטיסים')); st.phase = 'ehow'; return; }
     st.cur = { items: st.acc.slice(), lines: st.accL.slice(), quote: Q, pkg: st.pkg, pks: st.pks.slice(), bonus: st.bonus, bonusBy: { ...st.bonusBy } }; st.phase = afterPhase(); if (st.fromEdit && st.phase === 'confirm') { st.fromEdit = 0; goCash(); } };
   const pkStart = () => st.pkg.kind === 'fixed' ? 'pkhow' : 'ehow';
-  const resetPkg = () => { st.pkg = null; st.pks = []; st.bonusBy = {}; st.addPkg = 0; st.acc = []; st.accL = []; st.bonus = ''; st.leftOk = false; st.moreOk = false; st.cur = null; st.g = []; };
+  const resetPkg = () => { st.open = true; st.pkg = null; st.pks = []; st.bonusBy = {}; st.addPkg = 0; st.acc = []; st.accL = []; st.bonus = ''; st.leftOk = false; st.moreOk = false; st.cur = null; st.g = []; };
   const perm = r => ['off', 'pending', 'paid'].includes(r.perm) ? r.perm : c.repOrders;
   /* השאלות על הרוכש (שם, עיר, כתובת ושדות נוספים) שהמנהל בחר לשאול גם בטלפון. מי שכבר ידוע לפי הטלפון לא נשאל שוב */
   const stepsFor = (phone, how) => {
@@ -789,6 +790,7 @@ function repReplay(s, R, ans, ph, known) {
   };
   const jobOf = () => {
     const D = st.D || {}, o = { bp: st.bp.slice(), items: st.cur.items, pkg: st.cur.pkg ? st.cur.pkg.id : null, pkgs: (st.cur.pks || []).length > 1 ? st.cur.pks.map(k => k.id) : null, bonus: (st.cur.pks || []).length > 1 ? { ...(st.cur.bonusBy || {}) } : st.cur.bonus || '', phone: st.buyer.phone, name: D.name || (st.how === 'self' ? st.rep.name || '' : ''), quote: st.cur.quote, lines: st.cur.lines, city: D.city || '', addr: D.addr || '', fx: D.fx || {} };
+    o.from = st.resumed ? st.resChain : null; st.resumed = null; st.resChain = []; st.open = false;
     st.jobs.push(o); st.cur = null; st.D = null; st.steps = null; st.bp = []; st.bpSaid = {}; st.fromEdit = 0; st.phase = 'done';
   };
   const nextStep = () => { st.si++; st.pend = null; if (st.si >= st.steps.length) goCash(); else st.sub = st.steps[st.si].req ? 'in' : 'gate'; };
@@ -810,7 +812,7 @@ function repReplay(s, R, ans, ph, known) {
     if (key === 'name' || key === 'city' || key === 'addr') st.D[key] = val; else st.D.fx[key] = val;
   };
   /* מקשים מיוחדים (cfg.ivr.keys, כמו אצל הרוכשים): חזרה שלב אחורה, יציאה או מעבר לשלוחה (למשל אפס = מענה אנושי) */
-  const RBACK = { pin: 'code', menu: 'bye', pksel: () => st.addPkg ? (st.addPkg = 0, 'confirm') : 'menu', pkbon: 'pksel', pkhow: () => bonOpts(st.pkg).length ? 'pkbon' : 'pksel', ehow: () => st.acc.length ? (afterEntry(), st.phase) : st.pkg ? (st.pkg.kind === 'fixed' ? 'pkhow' : (bonOpts(st.pkg).length ? 'pkbon' : 'pksel')) : 'menu',
+  const RBACK = { pin: 'code', menu: 'bye', rdraft: 'menu', pksel: () => st.addPkg ? (st.addPkg = 0, 'confirm') : 'menu', pkbon: 'pksel', pkhow: () => bonOpts(st.pkg).length ? 'pkbon' : 'pksel', ehow: () => st.acc.length ? (afterEntry(), st.phase) : st.pkg ? (st.pkg.kind === 'fixed' ? 'pkhow' : (bonOpts(st.pkg).length ? 'pkbon' : 'pksel')) : 'menu',
     items: 'ehow', gprod: () => st.g.length ? 'gmore' : 'ehow', gqty: 'gprod', gmore: 'gprod', pkleft: 'ehow', pkmore: 'ehow', confirm: 'ehow', cashok: 'confirm', redit: 'cashok', rq: 'redit', rqn: 'rq', rdel: 'redit', rbon: 'confirm', rbin: 'rbon', rbpick: 'rbon', phone: 'confirm', phok: 'phone', data: 'confirm', cph: 'menu', cok: 'cph', adone: 'menu', done: 'menu' };
   for (const v0 of ans) {
     const raw = String(v0 == null ? '' : v0).trim(), v = raw.replace(/\D/g, ''); st.msg = []; st.fail = ''; st.hearR = 0;
@@ -828,12 +830,23 @@ function repReplay(s, R, ans, ph, known) {
       st.phase = 'pin'; continue;
     }
     if (st.phase === 'pin') {
-      if (v && v === String(st.rep.pin)) { st.phase = 'menu'; st.tries = 0; st.msg.push(M(s, 'repHello', { 'שם': st.rep.name || '' })); continue; }
+      if (v && v === String(st.rep.pin)) { st.phase = 'menu'; st.tries = 0; st.msg.push(M(s, 'repHello', { 'שם': st.rep.name || '' })); if (drafts.length) st.phase = 'rdraft'; continue; }
       st.msg.push(M(s, 'ph_82c2ff')); st.fail = 'pin'; if (++st.tries >= 3) st.phase = 'bye'; continue;
+    }
+    /* רכישות שלא הסתיימו (ניתוק באמצע): המשך אחת מהן, או התחלה חדשה */
+    if (st.phase === 'rdraft') {
+      if ((drafts.length === 1 && v === '2') || (drafts.length > 1 && v === '9')) { st.phase = 'menu'; continue; }
+      const d = drafts[+v - 1], D = d && d.data; if (!D) { st.msg.push(M(s, 'ph_fbcd01')); continue; }
+      resetPkg(); const kOf = id => PK.find(k => +k.id === +id) || (s.pkgs || []).find(k => +k.id === +id);
+      st.pks = (D.pks || []).map(kOf).filter(Boolean); st.pkg = kOf(D.pkg) || st.pks[st.pks.length - 1] || null; if (st.pkg && !st.pks.length) st.pks = [st.pkg];
+      st.bonus = D.bonus || ''; st.bonusBy = D.bonusBy || {}; st.bp = Array.isArray(D.bp) ? D.bp : []; st.how = D.how || 'list';
+      (D.acc || []).forEach(x => { const p = prods.find(y => String(y.id) === String(x.p)); if (p && x.n > 0) { st.acc.push({ p: p.id, n: +x.n }); st.accL.push({ p: p.id, n: +x.n, prod: p }); } });
+      st.resumed = d.id; st.resChain = [d.id].concat(D.chain || []); st.msg.push(T('ממשיכים את הרכישה'));
+      if (st.acc.length) afterEntry(); else st.phase = st.pkg ? pkStart() : 'menu'; continue;
     }
     if (st.phase === 'menu') {
       /* 1 חבילות, 2 כרטיסים בודדים, 3 אישור מזומן של לקוח (אם מופעל). בכל הזנת מוצרים: תפריט דרך מהירה או רגילה */
-      if (v === '1' && PK.length) { resetPkg(); st.phase = 'pksel'; } else if (v === '2') { resetPkg(); st.phase = 'ehow'; }
+      if (v === '1' && PK.length) { resetPkg(); st.resumed = null; st.phase = 'pksel'; } else if (v === '2') { resetPkg(); st.resumed = null; st.phase = 'ehow'; }
       else if (v === '3' && c.cashRep) st.phase = 'cph'; else if (raw === '0') st.phase = 'bye'; else st.msg.push(M(s, 'ph_fbcd01'));
       continue;
     }
@@ -918,6 +931,7 @@ function repReplay(s, R, ans, ph, known) {
     }
     if (st.phase === 'confirm') {
       if (v === '3' && PK.length) { st.addPkg = 1; st.phase = 'pksel'; continue; }
+      if (v === '4' && st.cur && (st.cur.pkg || (st.cur.pks || []).length)) { /* פירוט הכרטיסים בהזמנה עם חבילה, ואז חזרה לאישור */ const L = st.cur.lines || []; st.msg.push(...(L.length ? [T('פירוט הכרטיסים')].concat(L.map(lineSay)) : [T('לא נבחרו כרטיסים בודדים')])); continue; }
       if (v === '1') { if (st.fromEdit && st.buyer) { st.fromEdit = 0; goCash(); } else selfOrPhone(); } else if (v === '2') { st.bp = []; st.bpSaid = {}; st.cur = null; st.g = []; st.acc = []; st.accL = []; st.leftOk = false; st.moreOk = false; st.phase = st.pkg ? pkStart() : 'ehow'; } else st.msg.push(M(s, 'ph_fbcd01'));
       continue;
     }
@@ -978,6 +992,8 @@ function repReplay(s, R, ans, ph, known) {
     if (st.phase === 'done') { if (v === '1') { st.phase = 'menu'; st.g = []; resetPkg(); } else if (v === '2') st.phase = 'bye'; else st.msg.push(M(s, 'ph_fbcd01')); continue; }
   }
   st.perm = st.rep ? perm(st.rep) : 'off';
+  /* רכישה שבאמצע (לשמירה, למקרה של ניתוק): החבילה, הבונוס והכרטיסים שהוקשו */
+  st.draft = st.rep && st.open && (st.pkg || st.acc.length) ? { pkg: st.pkg ? st.pkg.id : null, pks: st.pks.map(k => k.id), bonus: st.bonus || '', bonusBy: st.bonusBy || {}, bp: st.bp || [], acc: st.acc.map(x => ({ p: x.p, n: x.n })), how: st.how || '', chain: st.resumed ? st.resChain : [] } : null;
   return st;
 }
 const cleanName = x => String(x || '').replace(/[^\u05d0-\u05eaA-Za-z\s'"\-.]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -1001,15 +1017,45 @@ function recFx(j, call, i, s) {
 const tkLeft = n => n === 1 ? 'נותר כרטיס אחד בחבילה' : 'נותרו ' + n + ' כרטיסים בחבילה';
 const backWord = s => { const K = keysOf(s.cfg), k = Object.keys(K).find(x => K[x] && K[x].a === 'back'); return k === '*' ? 'כוכבית' : k === '0' ? 'אפס' : k ? k : 'כוכבית'; };
 const lineSay = l => T('מוצר ' + l.prod.num + ' ' + l.prod.name + ' ' + (l.n === 1 ? 'כרטיס אחד' : l.n + ' כרטיסים'));
+/* רכישות של נציג שלא הסתיימו (ניתוק באמצע השיחה). נשמרות לפי הנציג, עד 24 שעות.
+   רכישה שהמשיכו אותה בשיחה אחרת נשארת כמו שהיא, והשיחה החדשה שומרת שורה משלה עם chain (השורות שהיא ממשיכה), שמסתירה אותן */
+const DSIG = new Map(), DDEL = new Set();
+const DLIST = new Map(); /* רשימת הרכישות הפתוחות נקבעת פעם אחת לכל שיחה, כדי שההקשות ישוחזרו תמיד מול אותה רשימה */
+async function repDrafts(s, repId, self) {
+  const ck = self + ':' + repId, c = DLIST.get(ck); if (c && Date.now() - c.at < 2 * 3600e3) return c.v;
+  const v = await repDrafts0(s, repId, self); DLIST.set(ck, { at: Date.now(), v }); if (DLIST.size > 1000) DLIST.delete(DLIST.keys().next().value); return v;
+}
+async function repDrafts0(s, repId, self) {
+  const since = new Date(Date.now() - 24 * 3600e3).toISOString();
+  const L = (await db('auction_rep_draft?sale_id=eq.' + s.id + '&rep_id=eq.' + repId + '&updated_at=gt.' + since + '&or=(done_at.is.null,done_by.eq.' + self + ')&select=id,data,updated_at,created_at&order=created_at.asc&limit=50').catch(() => [])) || [];
+  db('auction_rep_draft?sale_id=eq.' + s.id + '&updated_at=lt.' + new Date(Date.now() - 3 * 86400e3).toISOString(), { method: 'DELETE', headers: { Prefer: 'return=minimal' } }).catch(() => {}); /* ניקוי ישנות */
+  const O = L.filter(d => d.id !== self), hid = new Set(); O.forEach(d => ((d.data || {}).chain || []).forEach(x => hid.add(x)));
+  return O.filter(d => !hid.has(d.id)).slice(-5);
+}
+async function repDraftSave(s, st, dId) {
+  for (const j of st.jobs) for (const x of (j.from || [])) if (!DDEL.has(x)) { DDEL.add(x); await db('auction_rep_draft?id=eq.' + x, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ done_at: new Date().toISOString(), done_by: dId }) }).catch(() => DDEL.delete(x)); } /* רכישה שהמשיכו והסתיימה: מסומנת (ולא נמחקת), כדי שבשיחה הזאת הרשימה תישאר כמו שהייתה */
+  if (st.draft) { const sig = JSON.stringify(st.draft); if (DSIG.get(dId) === sig) return; DSIG.set(dId, sig); if (DSIG.size > 2000) DSIG.delete(DSIG.keys().next().value);
+    await db('auction_rep_draft', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ id: dId, sale_id: s.id, rep_id: st.rep.id, data: st.draft, updated_at: new Date().toISOString() }) }); }
+  else if (DSIG.get(dId) !== '') { DSIG.set(dId, ''); await db('auction_rep_draft?id=eq.' + dId, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); } /* הרכישה הסתיימה או בוטלה */
+}
+function draftSay(s, d) {
+  const D = d.data || {}, n = (D.acc || []).reduce((a, x) => a + (+x.n || 0), 0), K = (D.pks && D.pks.length ? D.pks : D.pkg ? [D.pkg] : []).map(id => (s.pkgs || []).find(k => +k.id === +id)).filter(Boolean).map(k => String(k.name || '').replace(/^\s*חביל[הת]\s+/, ''));
+  const t = new Date(d.updated_at || d.created_at), hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hour12: false }).format(t).split(':'), H = +hm[0], Mi = +hm[1];
+  const at = 'מהשעה ' + H + (Mi ? ' ו ' + Mi + ' דקות' : ''), tk = n === 1 ? 'כרטיס אחד' : n + ' כרטיסים';
+  return at + ', ' + (K.length ? (K.length > 1 ? 'חבילות ' + K.join(' ו ') : 'חבילת ' + K[0]) + (n ? ' עם ' + tk : '') : (n === 1 ? 'כרטיס אחד' : n + ' כרטיסים בודדים'));
+}
 async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
   const R = (await db('auction_rep?sale_id=eq.' + s.id + '&active=is.true&select=id,code,name,pin,perm,phone,phone2&limit=5000').catch(() => [])) || [];
   const bk = badKey(s, ph), bd = BAD.get(bk);
   if (bd && bd.n >= 8 && Date.now() - bd.at < 30 * 60e3) return bye(M(s, 'ph_079b42'));
   let st = repReplay(s, R, ans, ph);
+  const dId = 'rd' + crypto.createHash('sha256').update(call + ':' + s.slug).digest('hex').slice(0, 22); /* הרכישה שבאמצע בשיחה הזאת */
+  const drafts = st.rep ? await repDrafts(s, st.rep.id, dId) : [];
+  if (drafts.length) st = repReplay(s, R, ans, ph, undefined, drafts);
   if (st.phones.length) { /* מי שכבר רשום בטלפון הזה במכירה לא נשאל שוב על שם, עיר ושאר הפרטים */
     const known = {};
     for (const p of st.phones) known[p] = await knownOf(s, p);
-    st = repReplay(s, R, ans, ph, known);
+    st = repReplay(s, R, ans, ph, known, drafts);
   }
   if (st.fail) BAD.set(bk, { n: ((bd && Date.now() - bd.at < 30 * 60e3) ? bd.n : 0) + 1, at: Date.now() });
   else if (st.phase !== 'code' && st.phase !== 'pin' && st.rep) BAD.delete(bk);
@@ -1037,12 +1083,15 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
     if (st.perm === 'paid') await A().markPaid(o.id, { txn: 'rep:' + st.rep.code + ':מזומן', callback: cb, ...(o.rep_id ? {} : { rep_id: st.rep.id, rep_src: 'rep' }) }).catch(e => console.error('rep cash approve', e.message));
     else await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { ...cb, repConfirmed: st.rep.id } }) }).catch(() => {});
   }
+  if (st.rep && call) await repDraftSave(s, st, dId).catch(e => console.error('rep draft', e.message));
   switch (st.phase) {
     case 'bye': return bye(pre.concat(M(s, 'ph_3175b9')));
     case 'goto': return out('id_list_message=' + pre.concat(M(s, 'toGo')).filter(Boolean).join('.') + '&go_to_folder=/' + st.goto);
     case 'up': { const cur = String(q.ApiExtension || '').replace(/^ivr2:/, '').replace(/^\/+|\/+$/g, ''), up = cur.split('/').slice(0, -1).join('/'); return out('go_to_folder=/' + up); }
     case 'code': return rd([M(s, 'ph_f022bd')], 10, 1);
     case 'pin': return rd([M(s, 'ph_95ee4e')], 6, 1);
+    case 'rdraft': { const one = drafts.length === 1, P = drafts.map((d, i) => T((one ? 'יש רכישה שלא הסתיימה ' : 'לרכישה ') + draftSay(s, d) + (one ? '. להמשך הרכישה הקישו 1. להתחלה חדשה הקישו 2' : ' הקישו ' + (i + 1))));
+      return rd((one ? [] : [T('יש ' + drafts.length + ' רכישות שלא הסתיימו')]).concat(P, one ? [] : [T('להתחלה חדשה הקישו 9')]), 1, 1, one ? '1.2' : drafts.map((d, i) => i + 1).join('.') + '.9'); }
     case 'menu': { const cr = !!A().cfgOf(s).cashRep, hp = (s.pkgs || []).some(A().pkgLive); return rd([T((hp ? 'לרישום רכישת חבילה הקישו 1. ' : '') + 'לרישום כרטיסים בודדים הקישו 2.' + (cr ? ' לאישור תשלום במזומן של לקוח שהזמין בטלפון הקישו 3.' : '') + ' לסיום הקישו ' + BW)], 1, 1, (hp ? '1.' : '') + '2' + (cr ? '.3' : '')); }
     case 'ehow': return rd([T((st.pkg && !st.acc.length && st.pkg.kind === 'free' ? 'חבילת ' + st.pkg.name + ', ' + st.pkg.qty + ' כרטיסים לבחירה. ' : '') + (st.acc.length ? 'להוספת מוצרים: ' : '') + 'להקשה מהירה של רשימת מוצרים הקישו 1. להקשה רגילה מוצר אחרי מוצר הקישו 2. לחזרה הקישו ' + BW)], 1, 1, '1.2');
     case 'pkmore': return rd([T('החבילה מלאה. להוספת כרטיסים בודדים הקישו 1. לסיום הקישו 2')], 1, 1, '1.2');
@@ -1082,9 +1131,9 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
     case 'items': { const strict = s.products.some(p => p.active !== false && +p.num < 100); return rd([T(st.jobs.length ? 'הקישו את הרשימה של הרוכש הבא' : strict ? 'הקישו מספר מוצר כוכבית כמות, ואחריהם כוכבית ומוצר הבא עם הכמות שלו. בסיום סולמית. לחזרה הקישו ' + BWn : 'הקישו מספר מוצר כוכבית כמות. לכרטיס אחד אפשר לדלג על הכמות. בין מוצר למוצר מקישים כוכבית. בסיום סולמית. לחזרה הקישו ' + BWn)], 300, 1); }
     case 'confirm': { const Q = st.cur.quote, k = st.cur.pkg, KS = st.cur.pks || [], ADD = (s.pkgs || []).filter(A().pkgLive).length ? '. להוספת חבילה נוספת הקישו 3' : '';
       if (KS.length > 1) { const inP = Q.lines.reduce((a, L) => a + (L.pkg || 0), 0), paid = Q.lines.reduce((a, L) => a + L.n - (L.pkg || 0) - (L.bonus || 0), 0);
-        return rd([T('חבילות ' + KS.map(x => x.name).join(', ') + ', ' + inP + ' כרטיסים מהחבילות' + (paid ? ' ועוד ' + paid + ' כרטיסים בתשלום נפרד' : '') + '. סך הכל ' + nis(Q.amount) + '. לאישור הקישו 1. להקשה מחדש הקישו 2' + ADD)], 1, 1, ADD ? '1.2.3' : '1.2'); }
+        return rd([T('חבילות ' + KS.map(x => x.name).join(', ') + ', ' + inP + ' כרטיסים מהחבילות' + (paid ? ' ועוד ' + paid + ' כרטיסים בתשלום נפרד' : '') + '. סך הכל ' + nis(Q.amount) + '. לאישור הקישו 1. להקשה מחדש הקישו 2' + ADD + '. לשמיעת פירוט הכרטיסים הקישו 4')], 1, 1, ADD ? '1.2.3.4' : '1.2.4'); }
       if (k) { const inP = Q.lines.reduce((a, L) => a + (L.pkg || 0), 0), paid = Q.lines.reduce((a, L) => a + L.n - (L.pkg || 0) - (L.bonus || 0), 0);
-        return rd([T('חבילת ' + k.name + (st.cur.bonus ? ' עם בונוס ' + st.cur.bonus : '') + ', ' + inP + ' כרטיסים מהחבילה' + (paid ? ' ועוד ' + paid + ' כרטיסים בתשלום נפרד' : '') + '. סך הכל ' + nis(Q.amount) + '. לאישור הקישו 1. להקשה מחדש הקישו 2' + ADD)], 1, 1, ADD ? '1.2.3' : '1.2'); }
+        return rd([T('חבילת ' + k.name + (st.cur.bonus ? ' עם בונוס ' + st.cur.bonus : '') + ', ' + inP + ' כרטיסים מהחבילה' + (paid ? ' ועוד ' + paid + ' כרטיסים בתשלום נפרד' : '') + '. סך הכל ' + nis(Q.amount) + '. לאישור הקישו 1. להקשה מחדש הקישו 2' + ADD + '. לשמיעת פירוט הכרטיסים הקישו 4')], 1, 1, ADD ? '1.2.3.4' : '1.2.4'); }
       return rd(st.cur.lines.map(lineSay).concat(T('סך הכל ' + Q.count + ' כרטיסים' + (Q.bonus ? ', כולל ' + (Q.bonus === 1 ? 'כרטיס בונוס אחד' : Q.bonus + ' כרטיסי בונוס') + ' במתנה' : '') + ', ' + nis(Q.amount) + '. לאישור הקישו 1. להקשה מחדש הקישו 2' + ADD)), 1, 1, ADD ? '1.2.3' : '1.2'); }
     case 'rbon': { const G = st.bpG || { pr: 0, n: 1 }; return rd([M(s, 'repBonusAsk', { 'כרטיסים': G.n === 1 ? 'כרטיס בונוס' : G.n + ' כרטיסי בונוס', 'סכום': nis(G.pr) })], 1, 0, '1.2'); }
     case 'rbin': return rd([M(s, 'repBonusWhere')], 5, 1);
