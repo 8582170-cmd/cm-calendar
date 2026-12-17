@@ -796,6 +796,7 @@ function buyView(){
     var b=S._buyer||{};
     el.innerHTML='<button type="button" class="paybk">→ חזרה לבחירת האוצרות</button><div id="sumTop" style="display:flex;flex-direction:column;gap:12px">'+h+'</div>'
       +((c.repWeb==='end'||c.repWeb==='both')&&!S.rep?repField('rep2'):'')
+      +(S.rep?'<div class="note" style="background:#F5EFE3;border-radius:10px;padding:10px 12px">הרכישה תיזקף לזכות <b>'+esc(S.rep.name||('נציג '+S.rep.code))+'</b> (דרך הקישור האישי)</div>':'') /* בתצוגה הקולנועית הפס העליון לא מוצג: מציגים כאן לזכות מי הרכישה */
       +'<div id="payArea" style="display:flex;flex-direction:column;gap:12px"><div class="fields">'
       +'<label class="f" for="bn">שם מלא<input id="bn" autocomplete="name" value="'+esc(b.name||'')+'"></label>'
       +'<label class="f" for="bp">טלפון<input id="bp" type="tel" autocomplete="tel" dir="ltr" value="'+esc(b.phone||'')+'"></label>'
