@@ -678,6 +678,36 @@ async function doDraw(s, u, b) {
   notify(s, 'הגרלה בוצעה: ' + p.num + ' ' + p.name, '<p>' + (kind === 'win' ? 'זוכה בהגרלה ' + row.round + ' מתוך ' + draws : 'זוכה חלופי ' + row.round) + ': כרטיס <b>' + row.serial + '</b> · ' + require('./_mail').escH(W1.name || W1.phone || '') + (W1.city ? ' · ' + require('./_mail').escH(W1.city) : '') + '</p><p style="font-size:13px;color:#666">' + d.pool + ' כרטיסים השתתפו · 3 ערבובים · בוצע על ידי ' + u.email + '</p>').catch(() => {});
   return { status: 200, draw: W1, roll: ROLL, now: Date.now(), pool: E.map(t => t.serial) };
 }
+/* ===== הגרלות נוספות (חידה, מבצעים): משתתפים לפי טווח מספרים או רשימה מודבקת (עם שם ופרטים), בלי קשר לכרטיסים של המכירה =====
+   auction_xdraw: ההגרלה (שם, פרס, פרס לכל מקום, טווח או רשימה, מספרים מוחרגים, כמה זוכים, norep: מי שזכה לא משתתף בהגרלות נוספות אחרות, live: בצפייה החיה).
+   auction_xent: המשתתפים ברשימה (הפענוח של הטקסט במסד, auction_xload). auction_xwin: הזוכים (קבוע, תיעוד מלא).
+   הגרלה מרשימה במסד (auction_xpick, אקראיות חזקה), מטווח כאן (crypto). הכל קל, לפי מגבלות Cloudflare */
+const XMAX = 1e15;
+function xRanges(t) { /* "1200-1210, 1374" -> [[1200,1210],[1374,1374]] ממוזגים */
+  const R = []; String(t || '').replace(/(\d{1,15})\s*(?:-|–|עד)\s*(\d{1,15})|(\d{1,15})/g, (m, a, b, c) => { const lo = +(a || c), hi = +(b || c); if (lo <= XMAX && hi <= XMAX) R.push([Math.min(lo, hi), Math.max(lo, hi)]); return m; });
+  R.sort((x, y) => x[0] - y[0]); const M = []; for (const r of R) { const l = M[M.length - 1]; if (l && r[0] <= l[1] + 1) l[1] = Math.max(l[1], r[1]); else M.push(r.slice()); } return M.slice(0, 2000);
+}
+const xIn = (R, n) => { let lo = 0, hi = R.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (n < R[m][0]) hi = m - 1; else if (n > R[m][1]) lo = m + 1; else return true; } return false; };
+async function xWinsOf(s, x) { /* המספרים שאסור להגריל שוב: זוכי ההגרלה הזאת, ואם norep גם של שאר ההגרלות הנוספות */
+  return ((await db('auction_xwin?sale_id=eq.' + s.id + (x.norep ? '' : '&xdraw_id=eq.' + x.id) + '&select=num,xdraw_id&limit=5000').catch(() => [])) || []).map(w => +w.num);
+}
+async function xStat(s, x) {
+  const R = xRanges(x.excl);
+  if (x.mode === 'list') { const r = await db('rpc/auction_xpick', { method: 'POST', body: JSON.stringify({ p_x: x.id, p_lo: R.map(r => r[0]), p_hi: R.map(r => r[1]), p_norep: !!x.norep, p_cnt: true }) }).catch(() => null); const v = Array.isArray(r) ? r[0] : r; return { total: +(v && v.total) || 0, pool: +(v && v.pool) || 0 }; }
+  const f = +x.r_from, t = +x.r_to; if (!(t >= f)) return { total: 0, pool: 0 };
+  let ex = 0; for (const [a, b] of R) { const lo = Math.max(a, f), hi = Math.min(b, t); if (hi >= lo) ex += hi - lo + 1; }
+  const W = new Set((await xWinsOf(s, x)).filter(n => n >= f && n <= t && !xIn(R, n)));
+  return { total: t - f + 1, pool: Math.max(0, t - f + 1 - ex - W.size) };
+}
+async function xPick(s, x) {
+  const R = xRanges(x.excl);
+  if (x.mode === 'list') { const r = await db('rpc/auction_xpick', { method: 'POST', body: JSON.stringify({ p_x: x.id, p_lo: R.map(r => r[0]), p_hi: R.map(r => r[1]), p_norep: !!x.norep, p_cnt: false }) }); const v = Array.isArray(r) ? r[0] : r; return v && v.num != null ? { num: +v.num, name: v.name || '', info: v.info || '', pool: +v.pool || 0 } : null; }
+  const f = +x.r_from, t = +x.r_to, size = t - f + 1; if (!(size > 0)) return null;
+  const W = new Set(await xWinsOf(s, x)), ok = n => !xIn(R, n) && !W.has(n), rnd = () => f + (size <= 281474976710655 ? crypto.randomInt(0, size) : Math.floor(Math.random() * size));
+  for (let i = 0; i < 3000; i++) { const n = rnd(); if (ok(n)) return { num: n, name: '', info: '', pool: null }; }
+  if (size > 300000) return null; /* כמעט הכל מוחרג בטווח ענק: לא מגרילים */
+  const L = []; for (let n = f; n <= t; n++) if (ok(n)) L.push(n); return L.length ? { num: L[crypto.randomInt(0, L.length)], name: '', info: '', pool: L.length } : null;
+}
 /* ===== מצב ההגרלה החיה (לדף הצפייה): אותו מצב לכל הצופים, ולכן נשמר בזיכרון לשנייה וחצי ומתפרסם גם כקובץ ב-R2 ===== */
 const LIVEC = new Map();
 async function liveData(s, now) {
@@ -705,10 +735,24 @@ async function liveData(s, now) {
   const cnt = {}; shown.forEach(w => { cnt[w.product_id] = (cnt[w.product_id] || 0) + 1; });
   const pv = id => { const p = pm.get(id) || {}; return { num: p.num, name: p.name || '', img: p.img || '', draws: +p.draws || 1 }; };
   /* sv: זמן השינוי האחרון במצב (הגרלה שהתחילה או זוכה שנחשף). הדף משווה אותו בין הקובץ לשרת, כדי לא לחזור למצב ישן */
-  const sv = W0.reduce((m, w) => { const t = Date.parse(w.created_at); return Math.max(m, t + ROLL <= now ? t + ROLL : t); }, 0);
+  let sv = W0.reduce((m, w) => { const t = Date.parse(w.created_at); return Math.max(m, t + ROLL <= now ? t + ROLL : t); }, 0);
+  /* הגרלות נוספות שסומנו "בצפייה החיה": מוצגות כמו הגרלה רגילה (שם ההגרלה במקום מוצר, הפרס, ומספר האישור במקום מספר הכרטיס). בלי שם הזוכה */
+  const XD = (await db('auction_xdraw?sale_id=eq.' + s.id + '&live=is.true&select=id,name,prize,prizes,mode,r_from,r_to&limit=50').catch(() => [])) || [];
+  let xres = [], xroll = null;
+  if (XD.length) {
+    const xm = new Map(XD.map(x => [x.id, x])), XW = ((await db('auction_xwin?sale_id=eq.' + s.id + '&select=id,xdraw_id,place,num,created_at&order=created_at.desc&limit=60').catch(() => [])) || []).filter(w => xm.has(w.xdraw_id));
+    const xp = w => { const x = xm.get(w.xdraw_id); return { num: x.name, name: (x.prizes || [])[w.place - 1] || x.prize, img: '', draws: 1 }; };
+    XW.forEach(w => { const t = Date.parse(w.created_at); sv = Math.max(sv, t + ROLL <= now ? t + ROLL : t); });
+    xres = XW.filter(w => Date.parse(w.created_at) + ROLL <= now).map(w => ({ id: 'x' + w.id, product: xp(w), round: w.place, serial: +w.num, name: '', city: '', at: Date.parse(w.created_at) }));
+    const xr = XW.filter(w => Date.parse(w.created_at) + ROLL > now)[0];
+    if (xr && !rolling) { const x = xm.get(xr.xdraw_id); let pool = [];
+      if (x.mode === 'range') { const f = +x.r_from, n = +x.r_to - f + 1; for (let i = 0; i < Math.min(60, n); i++) pool.push(f + Math.floor(Math.random() * n)); }
+      else pool = (((await db('auction_xent?xdraw_id=eq.' + x.id + '&select=num&limit=60').catch(() => [])) || []).map(e => +e.num));
+      xroll = { pool, n: pool.length, id: 'x' + xr.id, product: xp(xr), round: xr.place, at: Date.parse(xr.created_at), revealAt: Date.parse(xr.created_at) + ROLL }; }
+  }
   return { sv, title: c.title, logo: c.logo, color: c.color, conf: c.live.conf, box: c.live.box, camDefault: !!(c.cine && c.cine.on && !c.cine.cam), now, roll: ROLL, open: isOpen(s),
-    rolling: rolling ? { pool: rpool ? rpool.pool : [], n: rpool ? rpool.n : 0, id: rolling.id, product: pv(rolling.product_id), round: rolling.round, at: Date.parse(rolling.created_at), revealAt: Date.parse(rolling.created_at) + ROLL } : null,
-    results: shown.slice(0, 60).map(w => ({ id: w.id, product: pv(w.product_id), round: w.round, serial: w.serial, name: nm(cu.get(w.customer_id)), city: c.winCity ? (cu.get(w.customer_id) || {}).city || '' : '', at: Date.parse(w.created_at) })),
+    rolling: !rolling && xroll ? xroll : rolling ? { pool: rpool ? rpool.pool : [], n: rpool ? rpool.n : 0, id: rolling.id, product: pv(rolling.product_id), round: rolling.round, at: Date.parse(rolling.created_at), revealAt: Date.parse(rolling.created_at) + ROLL } : null,
+    results: shown.slice(0, 60).map(w => ({ id: w.id, product: pv(w.product_id), round: w.round, serial: w.serial, name: nm(cu.get(w.customer_id)), city: c.winCity ? (cu.get(w.customer_id) || {}).city || '' : '', at: Date.parse(w.created_at) })).concat(xres).sort((a, b) => b.at - a.at).slice(0, 60),
     products: drawSort(s, s.products.filter(p => p.active !== false)).map(p => ({ ...pv(p.id), done: cnt[p.id] || 0 })) };
 }
 /* פרסום המצב כקובץ ב-R2 (live/<מכירה>.js בדלי המדיה הציבורי): הצופים קוראים אותו ישירות, בלי בקשה לשרת, כך שמספר הצופים לא נספר במכסת הבקשות.
@@ -1132,6 +1176,50 @@ module.exports = async (req, res) => {
       const T = await all('auction_ticket?sale_id=eq.' + s.id + '&void=is.false&select=serial,product_id,customer_id,order_id,pkg&order=serial.asc'), CU = await all('auction_customer?sale_id=eq.' + s.id + '&select=id,name,phone,city,addr'), OA = await all('auction_order?sale_id=eq.' + s.id + '&status=eq.paid&select=id,p2:answers->>phone2');
       const cu = new Map(CU.map(c => [c.id, c])), pn = new Map(s.products.map(p => [p.id, p])), p2 = new Map(OA.filter(o => o.p2).map(o => [o.id, o.p2]));
       return json(res, 200, { tickets: T.map(t => { const c = cu.get(t.customer_id) || {}, p = pn.get(t.product_id) || {}; return { serial: t.serial, num: p.num, product: p.name, name: c.name || '', phone: c.phone || '', city: c.city || '', addr: c.addr || '', phone2: p2.get(t.order_id) || '', order: t.order_id.slice(2, 10), pkg: t.pkg }; }) });
+    }
+    /* ===== הגרלות נוספות ===== */
+    if (a === 'xList') {
+      const X = (await db('auction_xdraw?sale_id=eq.' + s.id + '&select=*&order=sort.asc,id.asc&limit=100')) || [], W = (await db('auction_xwin?sale_id=eq.' + s.id + '&select=*&order=xdraw_id.asc,place.asc&limit=5000')) || [];
+      const out = []; for (const x of X) out.push({ ...x, stat: await xStat(s, x), wins: W.filter(w => w.xdraw_id === x.id) });
+      return json(res, 200, { x: out });
+    }
+    if (a === 'xSave') {
+      const v = b.x || {}, name = String(v.name || '').trim().slice(0, 80), prize = String(v.prize || '').trim().slice(0, 120);
+      if (!name) return json(res, 400, { error: 'name', message: 'חסר שם להגרלה' }); if (!prize) return json(res, 400, { error: 'prize', message: 'חסר במה זוכים' });
+      const mode = v.mode === 'list' ? 'list' : 'range', row = { sale_id: s.id, name, prize, prizes: (Array.isArray(v.prizes) ? v.prizes : String(v.prizes || '').split('\n')).map(x => String(x).trim().slice(0, 120)).slice(0, 50), mode,
+        r_from: mode === 'range' ? Math.max(0, Math.min(XMAX, Math.round(+v.from) || 0)) : null, r_to: mode === 'range' ? Math.max(0, Math.min(XMAX, Math.round(+v.to) || 0)) : null,
+        excl: String(v.excl || '').slice(0, 20000), cnt: Math.max(1, Math.min(50, Math.round(+v.cnt) || 1)), norep: v.norep !== false, live: !!v.live, updated_at: new Date().toISOString() };
+      if (mode === 'range' && !(row.r_to >= row.r_from && row.r_to > 0)) return json(res, 400, { error: 'range', message: 'הטווח לא תקין: צריך מספר התחלה ומספר סיום' });
+      if (mode === 'list' && v.list != null && String(v.list).length > 3e6) return json(res, 400, { error: 'big', message: 'הרשימה גדולה מדי' });
+      let id = +v.id || 0;
+      if (id) {
+        const cur = ((await db('auction_xdraw?id=eq.' + id + '&sale_id=eq.' + s.id + '&select=id,mode,r_from,r_to&limit=1')) || [])[0]; if (!cur) return json(res, 404, { error: 'nf' });
+        const hasW = ((await db('auction_xwin?xdraw_id=eq.' + id + '&select=id&limit=1')) || []).length;
+        if (hasW && (cur.mode !== mode || (mode === 'list' && v.list != null) || (mode === 'range' && (+cur.r_from !== row.r_from || +cur.r_to !== row.r_to)))) return json(res, 409, { error: 'locked', message: 'כבר הוגרלו זוכים: אי אפשר לשנות את המשתתפים (אפשר לשנות שם, פרס, מוחרגים וכמות זוכים)' });
+        await db('auction_xdraw?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) });
+      } else { const r = await db('auction_xdraw', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(row) }); id = r[0].id; }
+      let loaded = null; if (mode === 'list' && v.list != null) { const r = await db('rpc/auction_xload', { method: 'POST', body: JSON.stringify({ p_x: id, p_text: String(v.list) }) }); loaded = +(Array.isArray(r) ? r[0] : r) || 0; }
+      if (mode === 'range') await db('auction_xent?xdraw_id=eq.' + id, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }).catch(() => {});
+      return json(res, 200, { ok: true, id, loaded });
+    }
+    if (a === 'xDel') {
+      const id = +b.id || 0; if (((await db('auction_xwin?xdraw_id=eq.' + id + '&select=id&limit=1')) || []).length) return json(res, 409, { error: 'locked', message: 'בהגרלה הזאת כבר יש זוכים, ולכן היא לא נמחקת (תיעוד)' });
+      await db('auction_xdraw?id=eq.' + id + '&sale_id=eq.' + s.id, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); return json(res, 200, { ok: true });
+    }
+    if (a === 'xDraw') {
+      const x = ((await db('auction_xdraw?id=eq.' + (+b.id || 0) + '&sale_id=eq.' + s.id + '&select=*&limit=1')) || [])[0]; if (!x) return json(res, 404, { error: 'nf' });
+      const W = (await db('auction_xwin?xdraw_id=eq.' + x.id + '&select=place&order=place.desc&limit=1')) || [], place = (W[0] ? +W[0].place : 0) + 1;
+      if (place > x.cnt) return json(res, 409, { error: 'done', message: 'כבר הוגרלו כל ' + x.cnt + ' הזוכים בהגרלה הזאת' });
+      const p = await xPick(s, x); if (!p) return json(res, 409, { error: 'empty', message: 'אין משתתפים להגרלה (אחרי המוחרגים והזוכים הקודמים)' });
+      const row = { xdraw_id: x.id, sale_id: s.id, place, num: p.num, name: p.name || null, info: p.info || null, by_email: (u && u.email) || null };
+      const r = await db('auction_xwin', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(row) }).catch(e => ({ err: e }));
+      if (!Array.isArray(r)) return json(res, 409, { error: 'retry', message: 'ההגרלה התנגשה עם הגרלה אחרת באותו רגע. נסו שוב' });
+      if (x.live && cfgOf(s).live.on) { livePubBg(s); livePubBg(s, ROLL + 400); }
+      return json(res, 200, { ok: true, win: r[0], prize: (x.prizes || [])[place - 1] || x.prize, roll: ROLL });
+    }
+    if (a === 'xWinEdit') {
+      const v = { wname: String(b.wname || '').trim().slice(0, 80) || null, wphone: String(b.wphone || '').replace(/[^\d+]/g, '').slice(0, 15) || null };
+      await db('auction_xwin?id=eq.' + (+b.id || 0) + '&sale_id=eq.' + s.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(v) }); return json(res, 200, { ok: true });
     }
     if (a === 'draw') { const r = await doDraw(s, u, b); return json(res, r.status, r); }
     if (a === 'livePub') { const ok = await livePub(s).catch(() => false); return json(res, 200, { ok }); } /* מהניהול, בסוף הערבוב: עדכון הקובץ של הצפייה החיה עם הזוכה */
