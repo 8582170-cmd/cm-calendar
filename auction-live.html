@@ -34,6 +34,7 @@ h2{font-size:26px;margin-bottom:10px}
 .res small{display:block;color:var(--mute)}.res b{display:block}
 .pl{display:flex;flex-wrap:wrap;gap:8px}.pl span{border:1px solid rgb(255 255 255 / .22);border-radius:999px;padding:5px 14px;font-size:15px}.pl .ok{background:rgb(59 206 172 / .2);border-color:#3BCEAC}
 .msg{color:var(--mute);text-align:center;padding:30px}
+.aud{position:fixed;inset-inline-start:14px;bottom:14px;z-index:50;display:flex;align-items:center;gap:8px;background:rgba(15,23,42,.92);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:8px 14px;font:600 15px/1.2 inherit;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.3)}.aud:focus-visible{outline:3px solid #F5C451;outline-offset:2px}.aud .dot{width:9px;height:9px;border-radius:50%;background:#ef4444}.aud.on .dot{animation:audp 1.2s infinite}@keyframes audp{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.aud.on .dot{animation:none}}.ytw{position:fixed;inset-inline-start:14px;bottom:66px;z-index:50;width:356px;max-width:calc(100vw - 28px);height:200px;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 6px 20px rgba(0,0,0,.35)}.ytw iframe{width:100%;height:100%;border:0;display:block}
 </style>
 </head>
 <body>
@@ -81,7 +82,29 @@ function poll(){
   if(!PUB||Date.now()-lastSrv>120000)srv();else file();
 }
 function next(ms){clearTimeout(timer);timer=setTimeout(poll,ms)}
-function draw(j){
+/* נגן השידור הקולי (cfg.live.audio): כפתור קבוע בפינה. הדפדפן מנגן רק אחרי לחיצה */
+var AU=null,AUurl='';
+/* קישור יוטיוב: נגן גלוי 356x200 (המינימום של יוטיוב הוא 200x200) שנפתח רק בלחיצה */
+function ytId(u){var m=u.match(/^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|live\/|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/);if(m)return{v:m[1]};
+  m=u.match(/^https:\/\/(?:www\.)?youtube\.com\/channel\/(UC[\w-]{22})/);return m?{ch:m[1]}:null}
+function audio(url){
+  if(url===AUurl)return;AUurl=url;var ow=document.getElementById('ytw');if(ow)ow.remove();var old=document.getElementById('aud');if(old){old.remove();if(AU){AU.pause();AU=null}}
+  if(!url)return;var b=document.createElement('button');b.type='button';b.id='aud';b.className='aud';b.innerHTML='<span class="dot" aria-hidden="true"></span><span>האזנה לשידור החי</span>';document.body.appendChild(b);
+  var yt=ytId(url);
+  b.onclick=function(){
+    if(yt){var w=document.getElementById('ytw');if(w){w.remove();b.classList.remove('on');b.lastChild.textContent='האזנה לשידור החי';return}
+      w=document.createElement('div');w.id='ytw';w.className='ytw';
+      w.innerHTML='<iframe title="שידור חי" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube.com/embed/'+(yt.ch?'live_stream?channel='+yt.ch+'&':yt.v+'?')+'autoplay=1&playsinline=1&rel=0&origin='+encodeURIComponent(location.origin)+'"></iframe>';
+      document.body.appendChild(w);b.classList.add('on');b.lastChild.textContent='בשידור · לסגירה לחצו';return}
+    if(AU&&!AU.paused){AU.pause();AU.src='';AU=null;b.classList.remove('on');b.lastChild.textContent='האזנה לשידור החי';return}
+    AU=new Audio(url+(url.indexOf('?')<0?'?':'&')+'t='+Date.now());AU.preload='none';
+    b.lastChild.textContent='מתחבר…';
+    AU.addEventListener('playing',function(){b.classList.add('on');b.lastChild.textContent='בשידור · לעצירה לחצו'});
+    AU.addEventListener('error',function(){b.classList.remove('on');b.lastChild.textContent='השידור לא זמין כרגע, נסו שוב';AU=null});
+    AU.play().catch(function(){b.lastChild.textContent='השידור לא זמין כרגע, נסו שוב';AU=null});
+  };
+}
+function draw(j){if(j&&j.audio!==undefined)audio(j.audio||'');
   if(!$('hd').innerHTML){$('hd').innerHTML=(j.logo?'<img src="'+esc(j.logo)+'" alt="">':'')+'<h1>'+esc(j.title)+'</h1><span class="live"><i></i> ההגרלה בשידור חי</span>';document.title='ההגרלה בשידור חי · '+j.title;if(j.color&&/^#[0-9a-f]{6}$/i.test(j.color))document.documentElement.style.setProperty('--navy',j.color)}
   var R=j.results;
   /* בכניסה לדף: מסמנים את מה שכבר הוגרל, בלי להציג אותו כחגיגה */

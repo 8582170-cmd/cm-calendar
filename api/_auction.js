@@ -750,7 +750,7 @@ async function liveData(s, now) {
       else pool = (((await db('auction_xent?xdraw_id=eq.' + x.id + '&select=num&limit=60').catch(() => [])) || []).map(e => +e.num));
       xroll = { pool, n: pool.length, id: 'x' + xr.id, product: xp(xr), round: xr.place, at: Date.parse(xr.created_at), revealAt: Date.parse(xr.created_at) + ROLL }; }
   }
-  return { sv, title: c.title, logo: c.logo, color: c.color, conf: c.live.conf, box: c.live.box, camDefault: !!(c.cine && c.cine.on && !c.cine.cam), now, roll: ROLL, open: isOpen(s),
+  return { sv, title: c.title, logo: c.logo, color: c.color, conf: c.live.conf, box: c.live.box, audio: c.live.audio || '', camDefault: !!(c.cine && c.cine.on && !c.cine.cam), now, roll: ROLL, open: isOpen(s),
     rolling: !rolling && xroll ? xroll : rolling ? { pool: rpool ? rpool.pool : [], n: rpool ? rpool.n : 0, id: rolling.id, product: pv(rolling.product_id), round: rolling.round, at: Date.parse(rolling.created_at), revealAt: Date.parse(rolling.created_at) + ROLL } : null,
     results: shown.slice(0, 60).map(w => ({ id: w.id, product: pv(w.product_id), round: w.round, serial: w.serial, name: nm(cu.get(w.customer_id)), city: c.winCity ? (cu.get(w.customer_id) || {}).city || '' : '', at: Date.parse(w.created_at) })).concat(xres).sort((a, b) => b.at - a.at).slice(0, 60),
     products: drawSort(s, s.products.filter(p => p.active !== false)).map(p => ({ ...pv(p.id), done: cnt[p.id] || 0 })) };
