@@ -779,7 +779,7 @@ function repReplay(s, R, ans, ph, known, drafts) {
   /* לפני אישור התשלום במזומן: שאלה על כרטיס בונוס (פעם אחת לכל מחיר), ואז אישור הסכום */
   const goCash = () => { const Q = recalc(); if (Q.error) { st.msg.push(T(Q.message || 'לא נבחרו כרטיסים')); st.phase = 'redit'; return; }
     const g = (Q.bgroups || []).find(x => x.n > x.picked && !(st.bpSaid || {})[x.price]); if (g) { st.bpSaid = { ...(st.bpSaid || {}), [g.price]: 1 }; st.bpG = { pr: g.price, n: g.n - g.picked }; st.phase = 'rbon'; return; }
-    if (st.fund === undefined) { st.phase = 'fund'; return; } /* מוקד: לרשום על שם מתרים? */
+    if (st.fund === undefined && perm(st.rep) !== 'off') { st.phase = 'fund'; return; } /* מוקד: לרשום על שם מתרים? */
     st.phase = 'cashok'; };
   /* אחרי הזנת מוצרים בחבילה: בחבילה חופשית שנותרו בה כרטיסים - שאלה אם להמשיך; אחרת לאישור */
   /* אחרי כל הזנה: חבילה חופשית שנותרו בה כרטיסים - "להוסיף או לסיים"; חבילה חופשית מלאה בלי כרטיסים נוספים - "להוסיף כרטיסים בודדים או לסיים"; אחרת - אישור */
@@ -799,10 +799,10 @@ function repReplay(s, R, ans, ph, known, drafts) {
     (F.extra || []).forEach(x => { if (x.ph && x.ph.m && KA[x.id] == null && !KA['rec_' + x.id]) out.push({ key: x.id, label: x.label, ph: x.ph, req: !!x.req, type: x.type, opts: x.opts }); });
     return out;
   };
-  const jobOf = () => {
+  const jobOf = card => {
     const D = st.D || {}, o = { bp: st.bp.slice(), items: st.cur.items, pkg: st.cur.pkg ? st.cur.pkg.id : null, pkgs: (st.cur.pks || []).length > 1 ? st.cur.pks.map(k => k.id) : null, bonus: (st.cur.pks || []).length > 1 ? { ...(st.cur.bonusBy || {}) } : st.cur.bonus || '', phone: st.buyer.phone, name: D.name || (st.how === 'self' ? st.rep.name || '' : ''), quote: st.cur.quote, lines: st.cur.lines, city: D.city || '', addr: D.addr || '', fx: D.fx || {} };
     o.from = st.resumed ? st.resChain : null; st.resumed = null; st.resChain = []; st.open = false;
-    o.fund = st.fund || 0; st.fund = undefined; st.jobs.push(o); st.cur = null; st.D = null; st.steps = null; st.bp = []; st.bpSaid = {}; st.fromEdit = 0; st.phase = 'done';
+    o.fund = st.fund || 0; o.card = !!card; st.fund = undefined; st.jobs.push(o); st.cur = null; st.D = null; st.steps = null; st.bp = []; st.bpSaid = {}; st.fromEdit = 0; st.phase = 'done';
   };
   const nextStep = () => { st.si++; st.pend = null; if (st.si >= st.steps.length) goCash(); else { const S1 = st.steps[st.si]; st.sub = S1.req || (S1.ph.m === 'kbd' && S1.type === 'text') ? 'in' : 'gate'; } }; /* שדה רשות בהקשת אותיות: ישר להקשה, ודילוג בסיום בלי אותיות */
   const startData = (phone) => {
@@ -826,7 +826,7 @@ function repReplay(s, R, ans, ph, known, drafts) {
   const RBACK = { pin: 'code', menu: 'bye', rdraft: 'menu', pksel: () => st.addPkg ? (st.addPkg = 0, 'confirm') : 'menu', pkbon: 'pksel', pkhow: () => bonOpts(st.pkg).length ? 'pkbon' : 'pksel', ehow: () => st.acc.length ? (afterEntry(), st.phase) : st.pkg ? (st.pkg.kind === 'fixed' ? 'pkhow' : (bonOpts(st.pkg).length ? 'pkbon' : 'pksel')) : 'menu',
     items: () => st.fixing ? (st.fixing = 0, afterEntry(), st.phase) : 'ehow', gprod: () => st.g.length ? 'gmore' : 'ehow', gqty: 'gprod', gmore: 'gprod', pkleft: 'ehow', pkmore: 'ehow', confirm: 'ehow', cashok: 'confirm', fund: 'confirm', fundok: 'fund', redit: 'cashok', rq: 'redit', rqn: 'rq', rdel: 'redit', rbon: 'confirm', rbin: 'rbon', rbpick: 'rbon', phone: 'confirm', phok: 'phone', data: 'confirm', cph: 'menu', cok: 'cph', adone: 'menu', done: 'menu' };
   for (const v0 of ans) {
-    const raw = String(v0 == null ? '' : v0).trim(), v = raw.replace(/\D/g, ''); st.msg = []; st.fail = ''; st.hearR = 0;
+    const raw = String(v0 == null ? '' : v0).trim(), v = raw.replace(/\D/g, ''); st.msg = []; st.fail = ''; st.hearR = 0; st.payNow = null;
     if (raw === 'None' && st.phase !== 'data') { st.msg.push(T('לא התקבלה הקשה')); continue; } /* לא הוקש כלום (הזמן נגמר): שואלים שוב באותו שלב */
     { const r0 = raw.replace(/#/g, ''), KK = (st.phase === 'items' || st.phase === 'data' ? r0 === '*' : raw.includes('*')) ? '*' : r0 === '0' ? '0' : '', ka = KK && !(st.phase === 'data' && st.sub === 'in' && KK === '0') ? RKEYS[KK] : null;
       if (ka && ka.a === 'goto' && ka.to) { st.goto = ka.to; st.phase = 'goto'; break; }
@@ -837,7 +837,7 @@ function repReplay(s, R, ans, ph, known, drafts) {
       const pv = v.length >= 9 ? A().phoneN(v) : '', r = v ? R.find(x => String(x.code) === String(+v) || String(x.code) === v || (pv && (x.phone === pv || x.phone2 === pv))) : null;
       if (!r) { st.msg.push(M(s, 'ph_9a8a13')); st.fail = 'code'; if (++st.tries >= 3) st.phase = 'bye'; continue; }
       st.rep = r; st.tries = 0;
-      if (perm(r) === 'off') { st.msg.push(M(s, 'ph_d2ad42')); st.phase = 'bye'; continue; }
+      if (perm(r) === 'off' && !ccOnOf(s)) { st.msg.push(M(s, 'ph_d2ad42')); st.phase = 'bye'; continue; } /* מתרים: רק אשראי (אם הסליקה בטלפון פעילה) */
       if (!r.pin) { st.msg.push(M(s, 'ph_846d30')); st.phase = 'bye'; continue; }
       st.phase = 'pin'; continue;
     }
@@ -976,7 +976,8 @@ function repReplay(s, R, ans, ph, known, drafts) {
       st.fundC = fr; st.phase = 'fundok'; continue;
     }
     if (st.phase === 'fundok') { if (v === '1') { st.fund = st.fundC.id; goCash(); } else if (v === '2') st.phase = 'fund'; else st.msg.push(M(s, 'ph_fbcd01')); continue; }
-    if (st.phase === 'cashok') { if (v === '1') jobOf(); else if (v === '2') st.phase = 'redit'; else st.msg.push(M(s, 'ph_fbcd01')); continue; }
+    if (st.phase === 'cashok') { const cashY = perm(st.rep) !== 'off', cardY = ccOnOf(s) && (!cashY || c.repCard);
+      if (v === '1' && cashY) jobOf(); else if ((v === '1' && !cashY) || (v === '3' && cashY && cardY)) { jobOf(true); st.payNow = st.jobs.length - 1; } else if (v === '2') st.phase = 'redit'; else st.msg.push(M(s, 'ph_fbcd01')); continue; }
     if (st.phase === 'redit') {
       if (v === '1') { st.hearR = 1; continue; }
       if (v === '2') st.phase = 'rq'; else if (v === '3') st.phase = 'rdel'; else if (v === '4') { st.fromEdit = 1; st.phase = 'ehow'; } else if (v === '5') goCash(); else st.msg.push(M(s, 'ph_fbcd01'));
@@ -1012,7 +1013,7 @@ function repReplay(s, R, ans, ph, known, drafts) {
       if (e === 'say') { st.pend = txt; st.sub = 'echo'; continue; }
       store(S, S.key, txt); nextStep(); continue;
     }
-    if (st.phase === 'done') { if (v === '1') { st.phase = 'menu'; st.g = []; resetPkg(); } else if (v === '2') st.phase = 'bye'; else st.msg.push(M(s, 'ph_fbcd01')); continue; }
+    if (st.phase === 'done') { if (v === '3' && st.jobs.length && st.jobs[st.jobs.length - 1].card) { st.payNow = st.jobs.length - 1; continue; } /* ניסיון חוזר בתשלום שלא עבר */ if (v === '1') { st.phase = 'menu'; st.g = []; resetPkg(); } else if (v === '2') st.phase = 'bye'; else st.msg.push(M(s, 'ph_fbcd01')); continue; }
   }
   st.perm = st.rep ? perm(st.rep) : 'off';
   /* רכישה שבאמצע (לשמירה, למקרה של ניתוק): החבילה, הבונוס והכרטיסים שהוקשו */
@@ -1093,11 +1094,30 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
     if (!o) {
       const r = await A().makeOrder(s, { pkg: j.pkg || null, pkgs: j.pkgs || null, bonus: j.bonus || '', items: j.items, bpick: j.bp || [], repId: j.fund || st.rep.id, repSrc: 'rep', phone: j.phone, name: j.name || '', city: j.city || '', addr: j.addr || '', fx: recFx(j, call, i, s) }, 'rep', null, id);
       if (r.error) return bye(pre.concat(T(r.message || 'לא הצלחנו לרשום את ההזמנה')));
-      o = r.order; const cb = { byRep: st.rep.id, method: 'מזומן', note: 'נרשם בטלפון' };
+      o = r.order; const cb = j.card ? { byRep: st.rep.id, method: 'אשראי', note: 'נרשם בטלפון, תשלום באשראי' } : { byRep: st.rep.id, method: 'מזומן', note: 'נרשם בטלפון' };
       await db('auction_order?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: cb, ...(j.fund ? { center_id: st.rep.id } : {}) }) }).catch(() => {});
-      if (st.perm === 'paid') await A().markPaid(id, { txn: 'rep:' + st.rep.code + ':מזומן', callback: cb }).catch(e => console.error('rep phone paid', e.message));
+      if (st.perm === 'paid' && !j.card) await A().markPaid(id, { txn: 'rep:' + st.rep.code + ':מזומן', callback: cb }).catch(e => console.error('rep phone paid', e.message));
     }
     last = { o, j, id };
+  }
+  /* תשלום באשראי לרכישה שנרשמה (מתרים, או מוקד שבחר אשראי): מעבר לסליקה של ימות, וחזרה עם CreditCard_CODE */
+  if (st.payNow != null) {
+    const pid = 'au' + crypto.createHash('sha256').update(call + ':' + s.slug + ':rp' + st.payNow).digest('hex').slice(0, 22);
+    const o = (await db('auction_order?id=eq.' + pid + '&select=id,amount,status,callback,no&limit=1').catch(() => []))[0];
+    const tixSay = async oid => { const L = ((await db('auction_ticket?order_id=eq.' + oid + '&void=is.false&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => x.serial); return L.length === 1 ? [M(s, 'ph_533194'), 'n-' + L[0]] : L.length ? [M(s, 'ph_422f5e'), 'n-' + L[0], M(s, 'ph_344c1d'), 'n-' + L[L.length - 1]] : []; };
+    if (o && q.CreditCard_CODE != null) {
+      const cc = ((s.cfg || {}).ivr || {}).cc || {}, code = String(q.CreditCard_CODE).trim(), okL = String(cc.okCodes || '000,OK').toLowerCase().split(',').filter(Boolean);
+      const rec = { ...(o.callback || {}), phonecc: { code, all: String(q.CreditCard_All || '').slice(0, 500), at: new Date().toISOString() } };
+      if (o.status === 'paid') return rd([T('התשלום באשראי התקבל')].concat(await tixSay(o.id), M(s, 'ph_b9e878')), 1, 1, '1.2');
+      if (okL.includes(code.toLowerCase())) {
+        const r = await A().autoPaid(o.id, s.id, { txn: 'YM-' + (code + '-' + call).slice(0, 60), callback: rec });
+        if (r && r.late) return rd([T('התשלום התקבל, אבל המכירה כבר נסגרה, ולכן לא הונפקו כרטיסים. מנהל המכירה יטפל בזה'), M(s, 'ph_b9e878')], 1, 1, '1.2');
+        return rd([T('התשלום באשראי התקבל, והרכישה נרשמה')].concat(await tixSay(o.id), M(s, 'ph_b9e878')), 1, 1, '1.2');
+      }
+      await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'failed', callback: rec }) }).catch(() => {});
+      return rd([T(code === 'GoBack' ? 'התשלום בוטל' : 'התשלום לא אושר'), T('לניסיון חוזר בתשלום באשראי הקישו 3'), M(s, 'ph_b9e878')], 1, 1, '1.2.3');
+    }
+    if (o && o.status !== 'paid') return out('id_list_message=' + pre.concat(M(s, 'toPay', { 'סכום': nis(o.amount) })).filter(Boolean).join('.') + '&credit_card=' + ccArgs(s, o.amount));
   }
   let lastAp = null;
   for (const a of st.approves) {
@@ -1166,7 +1186,9 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
     case 'fundok': return rd([T('הרכישה תירשם על שם המתרים ' + (st.fundC.name || st.fundC.code) + '. לאישור הקישו 1, להקשת קוד אחר הקישו 2')], 1, 1, '1.2');
     case 'cashok': { const Q = st.cur && st.cur.quote; if (!Q) return rd([T('אין כרטיסים ברכישה')], 1, 1, '2');
       const lead = T('סך הכל ' + (Q.count === 1 ? 'כרטיס אחד' : Q.count + ' כרטיסים') + (Q.bonus ? ', כולל ' + (Q.bonus === 1 ? 'כרטיס בונוס אחד' : Q.bonus + ' כרטיסי בונוס') + ' במתנה' : ''));
-      return rd([lead, M(s, 'repCash', { 'סכום': nis(Q.amount) })], 1, 1, '1.2'); }
+      const cashY = st.perm !== 'off', cardY = ccOnOf(s) && (!cashY || A().cfgOf(s).repCard);
+      if (!cashY) return rd([lead, T('הסכום לתשלום ' + nis(Q.amount) + '. לתשלום באשראי הקישו 1. אם הסכום אינו תואם הקישו 2 לעריכת הכרטיסים מחדש')], 1, 1, '1.2');
+      return rd([lead, M(s, 'repCash', { 'סכום': nis(Q.amount) })].concat(cardY ? [T('לתשלום באשראי הקישו 3')] : []), 1, 1, cardY ? '1.2.3' : '1.2'); }
     case 'redit': { const said = []; if (st.hearR && st.cur && st.cur.quote && !st.cur.quote.error) { const Q = st.cur.quote;
         if (st.pkg) said.push(T('חבילת ' + st.pkg.name + ', ' + nis(Q.pkgPrice)));
         (Q.lines || []).forEach(L => { const p = s.products.find(y => String(y.id) === String(L.p)); if (!p) return; const paid = L.n - (L.pkg || 0) - (L.bonus || 0);
@@ -1179,8 +1201,10 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
     case 'phone': return rd([M(s, 'ph_aef1f4', { 'מקש': BW })], 10, 1);
     case 'phok': return rd([M(s, 'repPhoneEcho', { 'מספר': { d: st.pend } })], 1, 1, '1.2');
     case 'done': {
-      const said = [T(st.perm === 'paid' ? 'ההזמנה נרשמה ושולמה' : 'ההזמנה נרשמה וממתינה לאישור מנהל המכירה')];
-      if (st.perm === 'paid' && last) { const L = ((await db('auction_ticket?order_id=eq.' + last.id + '&void=is.false&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => x.serial); if (L.length === 1) said.push(M(s, 'ph_533194'), 'n-' + L[0]); else if (L.length) said.push(M(s, 'ph_422f5e'), 'n-' + L[0], M(s, 'ph_344c1d'), 'n-' + L[L.length - 1]); }
+      if (last && last.j.card) { const o2 = (await db('auction_order?id=eq.' + last.id + '&select=status&limit=1').catch(() => []))[0] || {};
+        if (o2.status !== 'paid') return rd([T('התשלום באשראי לא הושלם. לניסיון חוזר הקישו 3'), M(s, 'ph_b9e878')], 1, 1, '1.2.3'); }
+      const said = [T(last && last.j.card ? 'התשלום באשראי התקבל, והרכישה נרשמה' : st.perm === 'paid' ? 'ההזמנה נרשמה ושולמה' : 'ההזמנה נרשמה וממתינה לאישור מנהל המכירה')];
+      if ((st.perm === 'paid' || (last && last.j.card)) && last) { const L = ((await db('auction_ticket?order_id=eq.' + last.id + '&void=is.false&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => x.serial); if (L.length === 1) said.push(M(s, 'ph_533194'), 'n-' + L[0]); else if (L.length) said.push(M(s, 'ph_422f5e'), 'n-' + L[0], M(s, 'ph_344c1d'), 'n-' + L[L.length - 1]); }
       said.push(M(s, 'ph_b9e878')); return rd(said, 1, 1, '1.2');
     }
   }
@@ -1450,18 +1474,7 @@ module.exports = async (req, res) => {
         }
         if (payLater) { await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { ...(o.callback || {}), later: true } }) }).catch(() => {}); }
         if (payLater) return bye(preP.concat(M(s, 'later', { 'סכום': nis(o.amount) })));
-        if (cc.on && cc.type) {
-          const sum = Number.isInteger(+o.amount) ? String(+o.amount) : (+o.amount).toFixed(2);
-          const P = (s.cfg || {}).pay || {}, K = P.kesher || {};
-          /* נדרים פלוס: מספר המוסד בשדה המסוף. קשר: שם המשתמש בשדה המסוף, הסיסמה, ומספר הפרויקט בשדה החנות (לפי התיעוד של ימות) */
-          const f = cc.type === 'nedarim_plus' ? { term: cc.terminal || P.mosad || '', pass: cc.password || '', reg: cc.register || '', user: cc.user || '' }
-            : cc.type === 'kesherhk' ? { term: cc.terminal || K.userName || '', pass: cc.password || K.password || '', reg: cc.register || '', user: cc.user || '' }
-            : { term: cc.terminal || '', pass: cc.password || '', reg: cc.register || '', user: cc.user || '' };
-          /* ערך 4: מקסימום תשלומים (ברירת מחדל 12, המתקשר בוחר), ערך 5: מינימום, ערך 6: עסקת תשלומים רגילה (לפי התיעוד של ימות, חובה כשמאפשרים תשלומים) */
-          const mxP = Math.max(1, Math.min(36, Math.floor(+cc.maxPay || 12))), mnP = Math.max(1, Math.min(mxP, Math.floor(+cc.minPay || 1)));
-          const v = [cc.type, sum, f.reg, String(mxP), String(mnP), mxP > 1 ? 'DebitPaymntsType' : '', f.user, f.term, f.pass, 'all', '', '', '', '', 'GoBack'].map(x => String(x).replace(/[,&=]/g, ''));
-          return out('id_list_message=' + preP.concat(M(s, 'toPay', { 'סכום': nis(o.amount) })).filter(Boolean).join('.') + '&credit_card=' + v.join(','));
-        }
+        if (cc.on && cc.type) return out('id_list_message=' + preP.concat(M(s, 'toPay', { 'סכום': nis(o.amount) })).filter(Boolean).join('.') + '&credit_card=' + ccArgs(s, o.amount));
         /* מעבר לשלוחת סליקה של הארגון (אם הוגדרה). אחרת ההזמנה נשארת ממתינה, ומנהל המכירה משלים אותה */
         if (iv.payPath) return out('id_list_message=' + preP.concat(T('ההזמנה נרשמה, הסכום לתשלום, ' + nis(o.amount) + ' מעבירים אתכם לתשלום מאובטח')).join('.') + '&go_to_folder=/' + iv.payPath);
         return bye(pre.concat(M(s, 'pending', { 'סכום': nis(o.amount) })));
@@ -1470,6 +1483,19 @@ module.exports = async (req, res) => {
     return bye(M(s, 'ph_e4cb65'));
   } catch (e) { console.error('auction ivr', e.message); return bye(M(s, 'ph_1b0073')); }
 };
+/* פרמטרי הסליקה של ימות (credit_card=...) לסכום מסוים: משותף לקו הרוכשים ולנציגים */
+function ccArgs(s, amount) {
+  const cc = (((s.cfg || {}).ivr || {}).cc) || {}, sum = Number.isInteger(+amount) ? String(+amount) : (+amount).toFixed(2);
+  const P = (s.cfg || {}).pay || {}, K = P.kesher || {};
+  /* נדרים פלוס: מספר המוסד בשדה המסוף. קשר: שם המשתמש בשדה המסוף, הסיסמה, ומספר הפרויקט בשדה החנות (לפי התיעוד של ימות) */
+  const f = cc.type === 'nedarim_plus' ? { term: cc.terminal || P.mosad || '', pass: cc.password || '', reg: cc.register || '', user: cc.user || '' }
+    : cc.type === 'kesherhk' ? { term: cc.terminal || K.userName || '', pass: cc.password || K.password || '', reg: cc.register || '', user: cc.user || '' }
+    : { term: cc.terminal || '', pass: cc.password || '', reg: cc.register || '', user: cc.user || '' };
+  /* ערך 4: מקסימום תשלומים (ברירת מחדל 12, המתקשר בוחר), ערך 5: מינימום, ערך 6: עסקת תשלומים רגילה (לפי התיעוד של ימות, חובה כשמאפשרים תשלומים) */
+  const mxP = Math.max(1, Math.min(36, Math.floor(+cc.maxPay || 12))), mnP = Math.max(1, Math.min(mxP, Math.floor(+cc.minPay || 1)));
+  return [cc.type, sum, f.reg, String(mxP), String(mnP), mxP > 1 ? 'DebitPaymntsType' : '', f.user, f.term, f.pass, 'all', '', '', '', '', 'GoBack'].map(x => String(x).replace(/[,&=]/g, '')).join(',');
+}
+const ccOnOf = s => { const cc = (((s.cfg || {}).ivr || {}).cc) || {}; return !!(cc.on && cc.type); };
 /* ===== שלוחות נוספות ===== */
 const rdOf = (out, ans, off = 0) => (parts, max, min, ok) => out('read=' + [].concat(parts).filter(Boolean).join('.') + '=' + ['X' + (off + ans.length + 1), 'no', max, min, 12, 'NO', 'no', 'no', '', ok ? ok + '.0' : '', '', '', '', '', 'no'].join(','));
 const tkS = n => +n === 1 ? 'כרטיס אחד' : n + ' כרטיסים';
@@ -1636,11 +1662,11 @@ async function repMeFlow(s, ans, ph, out, bye, off = 0, q = {}, call = '') {
     return L.slice(0, 3).map(([, a], i) => T('במקום ' + ord[i] + ', ' + nis(Math.round(a)))).concat(T(me < 0 ? 'לכם עדיין אין רכישות במכירה' : 'אתם במקום ' + (me + 1) + ' מתוך ' + L.length + ' מגייסים'));
   };
   /* רישום רכישה במזומן מאותה שלוחה: רק לנציג שיש לו הרשאה (לפי הנציג, או לפי ברירת המחדל של המכירה) */
-  const cashOk = A().permOf(s, r, c) !== 'off'; /* רק מוקד */
+  const cashOk = A().permOf(s, r, c) !== 'off' || ccOnOf(s); /* מוקד: מזומן (ואשראי אם הופעל). מתרים: רק אשראי, אם הסליקה בטלפון פעילה */
   const goalOn = ((s.cfg || {}).ivr || {}).repGoal !== false, catOn = !!((s.cfg || {}).ivr || {}).repCat, saleOn = ((s.cfg || {}).ivr || {}).repSale !== false; /* קביעת יעד ודיווח קטלוגים בטלפון (הגדרות בניהול) */
   /* מקשי תפריט הנציגים: 1 דיווח קטלוגים, 2 רישום רכישה, 3 ההתקדמות שלי, 4 מצב המכירה, 5 דירוג, 6 קביעת יעד, 9 יציאה. אפשרות כבויה לא מושמעת והמקש שלה לא פעיל */
   const KY = { cat: '1', cash: '2', mine: '3', sale: '4', board: '5', goal: '6' };
-  const MI = [[catOn, 'cat', 'לדיווח על חלוקת קטלוגים'], [cashOk, 'cash', 'לרישום רכישה של לקוח'], [true, 'mine', 'לשמיעת קוד הנציג שלכם ומצב ההתקדמות'], [saleOn, 'sale', 'למצב המכירה כולה'], [true, 'board', 'לדירוג המגייסים'], [goalOn, 'goal', 'לקביעת יעד']].filter(x => x[0]);
+  const MI = [[catOn, 'cat', 'לדיווח על חלוקת קטלוגים'], [cashOk, 'cash', A().permOf(s, r, c) !== 'off' ? 'לרישום רכישה של לקוח' : 'לרישום רכישה של לקוח באשראי'], [true, 'mine', 'לשמיעת קוד הנציג שלכם ומצב ההתקדמות'], [saleOn, 'sale', 'למצב המכירה כולה'], [true, 'board', 'לדירוג המגייסים'], [goalOn, 'goal', 'לקביעת יעד']].filter(x => x[0]);
   const MENU = T(MI.map(x => x[2] + ' הקישו ' + KY[x[1]]).concat('ליציאה הקישו 9').join(', '));
   const catSay = n => n === 1 ? 'קטלוג אחד' : n + ' קטלוגים';
   const codeSay = () => r.code ? [M(s, 'repCode', { 'מספר': { d: String(r.code) } })] : [];
