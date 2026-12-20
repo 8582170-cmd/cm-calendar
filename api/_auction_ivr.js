@@ -1121,7 +1121,7 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
     }
     case 'adone': {
       const said = [T(st.perm === 'paid' ? 'ההזמנה אושרה ושולמה' : 'האישור נרשם וממתין לאישור מנהל המכירה')];
-      if (st.perm === 'paid' && lastAp) { const L = ((await db('auction_ticket?order_id=eq.' + lastAp + '&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => x.serial); if (L.length === 1) said.push(M(s, 'ph_533194'), 'n-' + L[0]); else if (L.length) said.push(M(s, 'ph_422f5e'), 'n-' + L[0], M(s, 'ph_344c1d'), 'n-' + L[L.length - 1]); }
+      if (st.perm === 'paid' && lastAp) { const L = ((await db('auction_ticket?order_id=eq.' + lastAp + '&void=is.false&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => x.serial); if (L.length === 1) said.push(M(s, 'ph_533194'), 'n-' + L[0]); else if (L.length) said.push(M(s, 'ph_422f5e'), 'n-' + L[0], M(s, 'ph_344c1d'), 'n-' + L[L.length - 1]); }
       said.push(M(s, 'ph_5c6d89')); return rd(said, 1, 1, '1.2');
     }
     case 'gprod': return rd([T(st.g.length ? 'הקישו מספר מוצר נוסף וסולמית' : 'הקישו מספר מוצר וסולמית. לחזרה הקישו ' + BW)], 5, 1);
@@ -1169,7 +1169,7 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
     case 'phok': return rd([M(s, 'repPhoneEcho', { 'מספר': { d: st.pend } })], 1, 1, '1.2');
     case 'done': {
       const said = [T(st.perm === 'paid' ? 'ההזמנה נרשמה ושולמה' : 'ההזמנה נרשמה וממתינה לאישור מנהל המכירה')];
-      if (st.perm === 'paid' && last) { const L = ((await db('auction_ticket?order_id=eq.' + last.id + '&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => x.serial); if (L.length === 1) said.push(M(s, 'ph_533194'), 'n-' + L[0]); else if (L.length) said.push(M(s, 'ph_422f5e'), 'n-' + L[0], M(s, 'ph_344c1d'), 'n-' + L[L.length - 1]); }
+      if (st.perm === 'paid' && last) { const L = ((await db('auction_ticket?order_id=eq.' + last.id + '&void=is.false&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => x.serial); if (L.length === 1) said.push(M(s, 'ph_533194'), 'n-' + L[0]); else if (L.length) said.push(M(s, 'ph_422f5e'), 'n-' + L[0], M(s, 'ph_344c1d'), 'n-' + L[L.length - 1]); }
       said.push(M(s, 'ph_b9e878')); return rd(said, 1, 1, '1.2');
     }
   }
@@ -1335,7 +1335,7 @@ module.exports = async (req, res) => {
         }
         const noSay = n => +n > 0 ? [M(s, 'orderNo', { 'מספר': { d: String(+n) } })] : [];
         const said = o2 => { const L = o2.serials || []; return !L.length ? [] : L.length === 1 ? [M(s, 'ph_bde230'), 'n-' + L[0]] : [M(s, 'ph_577fcc'), 'n-' + L[0], M(s, 'ph_344c1d'), 'n-' + L[L.length - 1]]; };
-        const serials = async () => ((await db('auction_ticket?order_id=eq.' + o.id + '&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => x.serial);
+        const serials = async () => ((await db('auction_ticket?order_id=eq.' + o.id + '&void=is.false&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => x.serial);
         /* קוד נציג אחרי התשלום (cfg.repAfterPhone): למי שלא הקיש קוד לפני. נשאל במשתנה RA (ניסיון שני RA2), כדי לא להזיז את מספור ההקשות */
         /* פרטי הרוכש אחרי התשלום (cfg.ivr.after: [{k: name/addr/city, m, ok}]).
            m: stt = הקלטה עם זיהוי דיבור (מנוע ההקלטות של ימות), rec = הקלטה בלי זיהוי, kb = הקלדה באותיות, crec / cstt = תפריט: הקלטה (רגילה / עם זיהוי) או הקלדה. ok = להשמיע ולבקש אישור.
@@ -1420,7 +1420,8 @@ module.exports = async (req, res) => {
             if (cartOn) { await saveCart(s, ph, call + ':f', null, { cart: o.items || [], pkg: o.pkg_id ? { id: o.pkg_id } : null }).catch(() => {}); return bye(M(s, 'payCancel')); }
             return bye(M(s, 'ph_4855de')); }
           if (okL.includes(code.toLowerCase())) {
-            const r = await A().markPaid(o.id, { txn: 'YM-' + (code + '-' + call).slice(0, 60), callback: rec }), no = (r && r.order && r.order.no) || o.no;
+            const r = await A().autoPaid(o.id, s.id, { txn: 'YM-' + (code + '-' + call).slice(0, 60), callback: rec }), no = (r && r.order && r.order.no) || o.no;
+            if (r && r.late) return bye(T('התשלום התקבל, אבל המכירה כבר נסגרה, ולכן עוד לא הונפקו כרטיסים. מנהל המכירה יחזור אליכם'));
             await A().nedHookApply(s, o.id).catch(e => console.error('ned hook apply', e.message)); /* השם שימות קלטו, אם עדכון נדרים כבר הגיע */
             const P1 = [M(s, 'paidOk')].concat(noSay(no), said({ serials: await serials() }));
             return c.repAfterPhone && !o.rep_id ? askRQ(P1) : fin(P1);
@@ -1468,7 +1469,7 @@ const dateSay = d => { const x = new Date(d); if (isNaN(x)) return ''; const z =
 async function prevSay(s, L) {
   const out = [];
   for (const o of (L || []).slice(0, 5)) {
-    const n = (o.lines || []).reduce((t, x) => t + (+x.n || 0), 0), S = ((await db('auction_ticket?order_id=eq.' + o.id + '&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => +x.serial).filter(x => x > 0);
+    const n = (o.lines || []).reduce((t, x) => t + (+x.n || 0), 0), S = ((await db('auction_ticket?order_id=eq.' + o.id + '&void=is.false&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => +x.serial).filter(x => x > 0);
     out.push(+o.no > 0 ? M(s, 'prevHead', { 'מספר': { d: String(+o.no) } }) : '', T('בסך ' + nis(o.amount) + ', ' + (n === 1 ? 'כרטיס אחד' : n + ' כרטיסים')));
     if (S.length === 1) out.push(M(s, 'ph_bde230'), 'n-' + S[0]);
     else if (S.length) { const R = []; let a = S[0], b = S[0]; for (const x of S.slice(1).concat([null])) { if (x === b + 1) { b = x; continue; } R.push([a, b]); if (x != null) { a = x; b = x; } }
@@ -1489,7 +1490,7 @@ async function ordersFlow(s, ans, ph, out, bye) {
     const lines = (o.lines || []).length > 12 && k ? [M(s, 'ph_4a1b0b')] : (o.lines || []).map(x => { const p = byId(x.p); return p ? T('מוצר ' + p.num + ' ' + p.name + ' ' + tkS(x.n)) : ''; });
     return [head].concat(+o.no > 0 ? [M(s, 'orderNo', { 'מספר': { d: String(+o.no) } })] : [], lines, +o.don ? [T('תרומה ' + nis(o.don))] : []); };
   /* (ordersFlow) מספרי הכרטיסים של הזמנה ששולמה (מקש 4): טווחים רצופים, למשל "1200 עד 1203, 1250" */
-  const tix = async o => { const S = ((await db('auction_ticket?order_id=eq.' + o.id + '&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => +x.serial).filter(x => x > 0);
+  const tix = async o => { const S = ((await db('auction_ticket?order_id=eq.' + o.id + '&void=is.false&select=serial&order=serial.asc&limit=5000').catch(() => [])) || []).map(x => +x.serial).filter(x => x > 0);
     if (!S.length) return [M(s, 'ordNoTix')]; if (S.length === 1) return [M(s, 'ph_bde230'), 'n-' + S[0]];
     const R = []; let a = S[0], b = S[0]; for (const x of S.slice(1).concat([null])) { if (x === b + 1) { b = x; continue; } R.push([a, b]); if (x != null) { a = x; b = x; } }
     if (R.length > 15) return [M(s, 'ordManyTix', { 'מספר': S.length })];

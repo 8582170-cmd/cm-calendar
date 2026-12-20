@@ -289,6 +289,25 @@ async function nedHookApply(s, oid, tid) {
     } catch (e) { console.error('ned join name', e.message); } }
   return { ok: true, name: !!nm };
 }
+/* תשלום שהגיע אחרי סגירת המכירה: עד 15 דקות (cfg.lateMin) אחרי הסגירה מתקבל כרגיל.
+   אחר כך, או אחרי שההגרלה הראשונה התחילה: הכסף נרשם, אבל בלי כרטיסים (מצב late), והמנהל מחליט בניהול */
+async function lateCheck(saleId) {
+  const L = await db('auction_sale?id=eq.' + saleId + '&select=*&limit=1'), s = L && L[0]; if (!s || isOpen(s)) return null;
+  const c = s.cfg || {}, t = Date.now(); if (s.status === 'open' && c.openAt && Date.parse(c.openAt) > t) return null;
+  const D = await db('auction_draw?sale_id=eq.' + saleId + '&select=id&limit=1').catch(() => []); if (D && D[0]) return { s, why: 'draw' };
+  let at = 0; const ca = c.closeAt ? Date.parse(c.closeAt) : 0, cl = c.closedAt ? Date.parse(c.closedAt) : 0;
+  if (ca && ca <= t) at = ca; if (s.status !== 'open' && cl && (!at || cl < at)) at = cl;
+  const grace = Math.max(0, Math.min(240, c.lateMin != null ? +c.lateMin : 15)) * 60000;
+  if (at && t <= at + grace) return null; return { s, why: 'late' };
+}
+async function autoPaid(id, saleId, extra) {
+  const L = await lateCheck(saleId).catch(e => { console.error('lateCheck', e.message); return null; }); if (!L) return markPaid(id, extra);
+  const U = await db('auction_order?id=eq.' + enc(id) + '&status=not.in.(paid,late)', { method: 'PATCH', body: JSON.stringify({ ...(extra || {}), status: 'late', paid_at: new Date().toISOString(), callback: { ...((extra || {}).callback || {}), late: { why: L.why, at: new Date().toISOString() } } }) });
+  const o = U && U[0]; if (!o) return { already: true };
+  try { const s = await load(L.s.slug); const { escH } = require('./_mail');
+    if (s) await notify(s, 'תשלום הגיע אחרי סגירת המכירה', '<p>הזמנה ' + o.id.slice(2, 10) + ' (' + escH(o.name || o.phone || o.email || '') + ', ' + (+o.amount) + ' ₪) שולמה ' + (L.why === 'draw' ? 'אחרי שההגרלה כבר התחילה' : 'יותר מ־15 דקות אחרי סגירת המכירה') + '. הכסף התקבל, אבל לא הונפקו כרטיסים.</p><p>בניהול, במסך ההזמנות, אפשר להנפיק לה כרטיסים, או לסמן שהכסף הוחזר.</p>'); } catch (e) { console.error('late notify', e.message); }
+  return { late: true, order: o };
+}
 async function nedPaid(p, ip) {
   if (ip) p = { ...p, _ip: ip };
   const id = String(p.Param1 || p.param1 || ''); if (!/^au[0-9a-f]{22}$/.test(id)) return { skipped: 'id' };
@@ -296,28 +315,28 @@ async function nedPaid(p, ip) {
   if (o.status === 'paid') return { already: true };
   const ok = /^(ok|1|true|success)$/i.test(String(p.Status || p.status || '')), paid = Number(p.Amount || p.amount || 0);
   const txn = String(p.TransactionId || p.TransactionID || p.Id || p.ID || '');
-  if (ok && (!paid || paid + 0.001 >= +o.amount)) return markPaid(id, { txn, callback: p });
+  if (ok && (!paid || paid + 0.001 >= +o.amount)) return autoPaid(id, o.sale_id, { txn, callback: p });
   await db('auction_order?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: ok ? 'underpaid' : 'failed', txn, callback: p }) });
   if (ok) notifyBySale(o.sale_id, 'תשלום חלקי במכירה', '<p>התקבל תשלום חלקי (' + (+paid) + ' ₪ מתוך ' + (+o.amount) + ' ₪) בהזמנה ' + id.slice(2, 10) + '. ההזמנה לא סומנה כשולמה.</p>').catch(() => {});
   return { ok: true, failed: true };
 }
 /* המספרים הסידוריים של הכרטיסים בהזמנה, לפי מוצר */
 async function ticketsOf(o, s) {
-  const T = await db('auction_ticket?order_id=eq.' + enc(o.id) + '&select=serial,product_id&order=serial.asc&limit=5000').catch(() => []);
+  const T = await db('auction_ticket?order_id=eq.' + enc(o.id) + '&void=is.false&select=serial,product_id&order=serial.asc&limit=5000').catch(() => []);
   const by = {}; (T || []).forEach(t => { (by[t.product_id] = by[t.product_id] || []).push(t.serial); });
   return (s.products || []).filter(p => by[p.id]).map(p => ({ num: p.num, name: p.name, serials: by[p.id] }));
 }
-async function mailBuyer(o) {
+async function mailBuyer(o, upd) {
   if (!o.email) return; const S = await db('auction_sale?id=eq.' + o.sale_id + '&select=slug&limit=1'); const s = S && S[0] && await load(S[0].slug); if (!s) return;
   const { sendMail, frame, escH } = require('./_mail'), c = cfgOf(s), T = await ticketsOf(o, s);
   const rows = T.map(t => '<tr><td style="padding:6px 10px;border-bottom:1px solid #eee"><b>' + t.num + '</b> · ' + escH(t.name) + '</td><td style="padding:6px 10px;border-bottom:1px solid #eee;direction:ltr;text-align:left">' + t.serials.join(', ') + '</td></tr>').join('');
   const th = ((c.txt || {}).thanks) || 'תודה על רכישת אוצרות, תזכו למצוות ולאוצרות מלאים כל טוב!', don = +o.don || 0, paidTk = T.length > 0;
-  const body = '<p><b>' + escH(th) + '</b></p><p>תודה רבה על ההשתתפות במכירה הסינית של ' + escH(c.title) + '.</p><p>סכום ששולם: <b>' + (+o.amount) + ' ₪</b>' + (don && paidTk ? ' (מתוכו תרומה ' + don + ' ₪)' : '') + ' · מספר רכישה: <b>' + (o.no || o.id.slice(2, 10)) + '</b></p>'
+  const body = (upd ? '<p style="background:#fff7e0;padding:8px 12px;border-radius:8px"><b>רשימת הכרטיסים שלכם עודכנה.</b> זו הרשימה המעודכנת.</p>' : '') + '<p><b>' + escH(th) + '</b></p><p>תודה רבה על ההשתתפות במכירה הסינית של ' + escH(c.title) + '.</p><p>סכום ששולם: <b>' + (+o.amount) + ' ₪</b>' + (don && paidTk ? ' (מתוכו תרומה ' + don + ' ₪)' : '') + ' · מספר רכישה: <b>' + (o.no || o.id.slice(2, 10)) + '</b></p>'
     + (paidTk ? '<p style="margin:14px 0 6px"><b>מספרי הכרטיסים שלכם:</b></p><table style="border-collapse:collapse;width:100%;font-size:15px">' + rows + '</table>' : '')
     + (don && !paidTk ? '<p>התקבלה תרומה בסך <b>' + don + ' ₪</b>, ללא השתתפות בהגרלה. יישר כוח!</p>' : '')
     + (paidTk && c.drawAt ? '<p style="margin-top:14px">ההגרלה: ' + escH(c.drawAt) + '. בהצלחה!</p>' : paidTk ? '<p style="margin-top:14px">בהצלחה בהגרלה!</p>' : '');
   const mn = senderName(s, ''), rt = notifyList(s)[0];
-  await sendMail({ to: o.email, subject: (paidTk ? 'הכרטיסים שלכם במכירה הסינית של ' : 'תודה על תרומתכם למכירה הסינית של ') + c.title, html: frame({ title: paidTk ? 'הכרטיסים שלכם' : 'תודה על תרומתכם', body, button: 'לדף המכירה', url: SITE() + '/auction?s=' + s.slug, brand: mn || undefined }), ...(mn ? { fromName: mn } : {}), ...(mn && rt ? { replyTo: rt } : {}) }, 'auction');
+  await sendMail({ to: o.email, subject: (upd ? 'עדכון: ' : '') + (paidTk ? 'הכרטיסים שלכם במכירה הסינית של ' : 'תודה על תרומתכם למכירה הסינית של ') + c.title, html: frame({ title: paidTk ? 'הכרטיסים שלכם' : 'תודה על תרומתכם', body, button: 'לדף המכירה', url: SITE() + '/auction?s=' + s.slug, brand: mn || undefined }), ...(mn ? { fromName: mn } : {}), ...(mn && rt ? { replyTo: rt } : {}) }, 'auction');
 }
 
 /* ===== התראות למנהלי המכירה (עד 4 כתובות בהגדרות) ===== */
@@ -343,14 +362,14 @@ async function notifyPaid(o) {
 async function kesherPaid(s, id, num) {
   const L = await db('auction_order?id=eq.' + enc(id) + '&sale_id=eq.' + s.id + '&select=id,amount,status,callback&limit=1'), o = L && L[0];
   if (!o) return { status: 404, error: 'no order' };
-  if (o.status === 'paid') return { status: 200, already: true };
+  if (o.status === 'paid' || o.status === 'late') return { status: 200, already: true };
   num = String(num || '').replace(/\D/g, ''); if (!num) return { status: 400, error: 'num', message: 'חסר מספר עסקה' };
   const used = await db('auction_order?txn=eq.K-' + num + '&select=id&limit=1').catch(() => []);
   if (used && used[0] && used[0].id !== o.id) return { status: 409, error: 'used', message: 'העסקה הזאת כבר שויכה להזמנה אחרת' };
   const r = await PAY.kesherCheck(s, num);
   if (!r.ok) return { status: 402, error: 'notpaid', message: r.msg || 'העסקה לא אושרה בקשר' };
   if (r.amount + 0.01 < +o.amount) return { status: 402, error: 'amount', message: 'הסכום בעסקה (' + r.amount + ' ₪) קטן מסכום ההזמנה' };
-  const m = await markPaid(o.id, { txn: 'K-' + r.num, callback: { ...(o.callback || {}), kesher: r.raw } });
+  const m = await autoPaid(o.id, s.id, { txn: 'K-' + r.num, callback: { ...(o.callback || {}), kesher: r.raw } });
   return { status: 200, ok: true, ...m };
 }
 
@@ -1052,7 +1071,7 @@ module.exports = async (req, res) => {
       return json(res, 200, { views: (L || []).map(v => ({ id: v.id, name: v.name, tok: v.tok, pin: !!v.pin_hash, at: v.created_at, by: v.created_by, last: v.last_at })) });
     }
     if (a === 'orgmsgDel') { await require('./_orgpages').del('auction', s, b.id); return json(res, 200, await require('./_orgpages').list('auction', s)); }
-    if (a === 'get') { const S = await site(), g = (s.cfg || {}).give; let gs = null; if (g && g.slug) gs = await gsum(g.slug).catch(() => null); return json(res, 200, { ...mgrView(s, S), amAdmin: isAdmin(u), giveSum: gs, ...(isAdmin(u) ? { admin: (s.cfg || {}).admin || {} } : {}) }); }
+    if (a === 'get') { const S = await site(), g = (s.cfg || {}).give; let gs = null; if (g && g.slug) gs = await gsum(g.slug).catch(() => null); return json(res, 200, { ...mgrView(s, S), amAdmin: isAdmin(u), amOwner: s.user_id === u.id || isAdmin(u), giveSum: gs, ...(isAdmin(u) ? { admin: (s.cfg || {}).admin || {} } : {}) }); }
     /* בעל האתר: הגדרות למכירה מסוימת (התרמה במקביל, דמי שימוש) */
     if (a === 'adminSet') {
       if (!isAdmin(u)) return json(res, 403, { error: 'admin' });
@@ -1096,7 +1115,8 @@ module.exports = async (req, res) => {
     if (a === 'open' || a === 'close') {
       if (a === 'open' && !isAdmin(u)) { const N = require('./_openfee').need(s, await site()); if (N.choose) return json(res, 402, { error: 'feeplan', message: 'לפני הפתיחה לציבור צריך לבחור מסלול דמי שימוש' }); if (N.required) return json(res, 402, { error: 'openfee', amount: N.amount, message: 'לפני פתיחת המכירה לציבור צריך לשלם דמי פתיחה: ' + N.amount.toLocaleString('he-IL') + ' ₪' }); }
       if (a === 'open') { const S = await site(); if (!PAY.provs(s, S).length && !cfgOf(s).allowUnpaid && cfgOf(s).repOrders === 'off' && !b.force) return json(res, 409, { error: 'pay', message: 'לפני הפתיחה צריך להגדיר סליקה, או לאפשר הזמנה בלי תשלום' }); if (!s.products.some(p => p.active !== false)) return json(res, 409, { error: 'products', message: 'אין מוצרים במכירה' }); }
-      await db('auction_sale?id=eq.' + s.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: a === 'open' ? 'open' : 'closed', updated_at: new Date().toISOString() }) }); drop(s.slug);
+      const F0 = await db('auction_sale?id=eq.' + s.id + '&select=cfg&limit=1'), cf = { ...((F0 && F0[0] && F0[0].cfg) || s.cfg || {}) }; if (a === 'close') cf.closedAt = new Date().toISOString(); else delete cf.closedAt; /* שעת הסגירה: ל־15 דקות החסד לתשלומים שהיו באמצע */
+      await db('auction_sale?id=eq.' + s.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: a === 'open' ? 'open' : 'closed', cfg: cf, updated_at: new Date().toISOString() }) }); drop(s.slug);
       notify(s, a === 'open' ? 'המכירה נפתחה' : 'המכירה נסגרה', '<p>' + (a === 'open' ? 'המכירה נפתחה לרכישה' : 'המכירה נסגרה. אי אפשר לרכוש, ורשימת הכרטיסים נעולה להגרלה') + ' (על ידי ' + u.email + ').</p>').catch(() => {});
       if (cfgOf(s).live.on) { const s2 = await load(s.slug, true).catch(() => null); if (s2) livePubBg(s2); } /* פתוחה/סגורה מוצג בצפייה החיה */
       return json(res, 200, { status: a === 'open' ? 'open' : 'closed' });
@@ -1142,7 +1162,7 @@ module.exports = async (req, res) => {
     }
     if (a === 'orders') {
       if (((s.cfg || {}).pay || {}).apiKey) await nedPull(s).catch(e => console.error('ned pull', e.message)); /* שמות מנדרים לתשלומים בטלפון (לכל היותר פעם ב-4 דקות) */
-      const st = ['paid', 'pending', 'failed', 'refunded', 'underpaid'].includes(b.status) ? '&status=eq.' + b.status : '';
+      const st = ['paid', 'pending', 'failed', 'refunded', 'underpaid', 'late'].includes(b.status) ? '&status=eq.' + b.status : '';
       /* בלי callback המלא (תשובות ספק התשלום) ובלי ua: רק שלושת השדות מ-callback שהמסך מציג */
       const lim = '&order=created_at.desc&limit=' + Math.min(2000, Math.max(1, +b.limit || 500));
       const O = await db('auction_order?sale_id=eq.' + s.id + st + '&select=id,sale_id,customer_id,rep_id,rep_src,channel,pkg_id,items,lines,pkg_left,amount,status,txn,name,phone,email,ip,ip_geo,created_at,paid_at,answers,don,no,pkgs,cbl:callback->later,cbm:callback->>method,cbn:callback->>note&order=created_at.desc&limit=' + Math.min(2000, Math.max(1, +b.limit || 500))).catch(e => { console.error('orders select', e.message); return db('auction_order?sale_id=eq.' + s.id + st + '&select=*' + lim).then(L => (L || []).map(o => { const cb = o.callback || {}, { callback, ua, ...x } = o; return { ...x, cbl: cb.later, cbm: cb.method, cbn: cb.note }; })); }); /* גיבוי: כמו קודם */
@@ -1151,7 +1171,44 @@ module.exports = async (req, res) => {
     if (a === 'order') {
       const id = String(b.id || ''); if (!/^au[0-9a-f]{22}$/.test(id)) return json(res, 400, { error: 'id' });
       const L = await db('auction_order?id=eq.' + id + '&sale_id=eq.' + s.id + '&select=*&limit=1'), o = L && L[0]; if (!o) return json(res, 404, { error: 'no' });
-      if (b.do === 'paid') { if (o.status === 'paid') return json(res, 409, { error: 'already' }); const r = await markPaid(id, { txn: 'manual:' + clean(b.note, 80), callback: { manual: true, by: u.email, note: clean(b.note, 300) } }); drop(s.slug); return json(res, 200, r); }
+      if (b.do === 'paid') { if (o.status === 'paid') return json(res, 409, { error: 'already' });
+        /* תשלום שהגיע אחרי הסגירה: הנפקת כרטיסים בלי לדרוס את פרטי העסקה */
+        const r = o.status === 'late' ? await markPaid(id, { callback: { ...(o.callback || {}), lateIssued: { by: u.email, at: new Date().toISOString(), note: clean(b.note, 300) } } }) : await markPaid(id, { txn: 'manual:' + clean(b.note, 80), callback: { manual: true, by: u.email, note: clean(b.note, 300) } }); drop(s.slug); return json(res, 200, r); }
+      /* עריכת כרטיסים בהזמנה ששולמה (רק בעל המכירה): ביטול כרטיסים בודדים, או הוספת כרטיסים. כל שינוי נרשם ב-callback.edits */
+      if (b.do === 'tkInfo' || b.do === 'tkVoid' || b.do === 'tkAdd') {
+        if (!(s.user_id === u.id || isAdmin(u))) return json(res, 403, { error: 'owner', message: 'רק בעל המכירה יכול לשנות כרטיסים' });
+        if (o.status !== 'paid') return json(res, 409, { error: 'state', message: 'אפשר לשנות כרטיסים רק בהזמנה ששולמה' });
+        const T = (await db('auction_ticket?order_id=eq.' + id + '&void=is.false&select=id,serial,product_id,pkg&order=serial.asc&limit=5000')) || [];
+        const D = (await db('auction_draw?sale_id=eq.' + s.id + '&select=ticket_id,product_id&limit=10000')) || [], won = new Set(D.map(d => d.ticket_id)), drawn = new Set(D.map(d => d.product_id));
+        if (b.do === 'tkInfo') return json(res, 200, { tickets: T.map(t => ({ serial: t.serial, p: t.product_id, pkg: !!t.pkg, won: won.has(t.id), drawn: drawn.has(t.product_id) })), amount: +o.amount, email: o.email || '', edits: ((o.callback || {}).edits) || [] });
+        const ed = { by: u.email, at: new Date().toISOString(), note: clean(b.note, 300) }; let lines = (o.lines || []).map(L => ({ ...L })), amount = +o.amount;
+        if (b.do === 'tkVoid') {
+          const want = new Set((Array.isArray(b.serials) ? b.serials : []).map(Number)), V = T.filter(t => want.has(+t.serial));
+          if (!V.length) return json(res, 400, { error: 'none', message: 'לא סומנו כרטיסים' });
+          if (V.some(t => won.has(t.id))) return json(res, 409, { error: 'won', message: 'אחד הכרטיסים המסומנים כבר זכה בהגרלה' });
+          const ref = Math.max(0, Math.min(amount, Math.round((+b.refund || 0) * 100) / 100));
+          await db('auction_ticket?id=in.(' + V.map(t => t.id).join(',') + ')', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ void: true }) });
+          V.forEach(t => { const L = lines.find(x => String(x.p) === String(t.product_id)); if (L) { L.n = Math.max(0, (+L.n || 0) - 1); if (t.pkg && +L.pkg > 0) L.pkg = +L.pkg - 1; if (+L.bonus > L.n) L.bonus = L.n; } });
+          lines = lines.filter(L => +L.n > 0); amount = Math.round((amount - ref) * 100) / 100; Object.assign(ed, { t: 'void', serials: V.map(t => t.serial), refund: ref });
+        } else {
+          const p = s.products.find(x => String(x.id) === String(b.p)), n = Math.floor(+b.n || 0);
+          if (!p) return json(res, 400, { error: 'p', message: 'המוצר לא נמצא' }); if (!(n >= 1 && n <= 500)) return json(res, 400, { error: 'n', message: 'כמות לא תקינה (1 עד 500)' });
+          if (drawn.has(p.id)) return json(res, 409, { error: 'drawn', message: 'במוצר הזה כבר בוצעה הגרלה' });
+          const extra = Math.max(0, Math.min(1000000, Math.round((+b.extra || 0) * 100) / 100));
+          let first = await db('rpc/auction_serials', { method: 'POST', body: JSON.stringify({ p_sale: s.id, p_n: n }) }); first = +(Array.isArray(first) ? first[0] : first); if (!(first > 0)) throw new Error('serials');
+          const NT = []; for (let i = 0; i < n; i++) NT.push({ sale_id: s.id, serial: first + i, product_id: p.id, order_id: o.id, customer_id: o.customer_id, pkg: false });
+          await db('auction_ticket', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(NT) });
+          const L = lines.find(x => String(x.p) === String(p.id)); if (L) L.n = (+L.n || 0) + n; else lines.push({ p: p.id, n, pkg: 0 });
+          amount = Math.round((amount + extra) * 100) / 100; Object.assign(ed, { t: 'add', p: p.num, n, serials: NT.map(x => x.serial), extra, how: clean(b.how, 60) });
+        }
+        const cb = { ...(o.callback || {}), edits: [...(((o.callback || {}).edits) || []), ed].slice(-50) };
+        const U = await db('auction_order?id=eq.' + id, { method: 'PATCH', body: JSON.stringify({ lines, amount, callback: cb }) }), o2 = (U && U[0]) || { ...o, lines, amount };
+        let mailed = false; if (b.mail && o2.email) { await mailBuyer(o2, true).then(() => { mailed = true; }).catch(e => console.error('edit mail', e.message)); }
+        drop(s.slug); return json(res, 200, { ok: true, amount, ed, mailed });
+      }
+      if (b.do === 'lateRef') { if (o.status !== 'late') return json(res, 409, { error: 'state' });
+        await db('auction_order?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'refunded', callback: { ...(o.callback || {}), refund: { by: u.email, at: new Date().toISOString(), note: clean(b.note, 300), late: true } } }) });
+        return json(res, 200, { ok: true }); }
       if (b.do === 'kcheck') { try { const r = await kesherPaid(s, id, b.tn); return json(res, r.status, r); } catch (e) { return json(res, 502, { error: 'kesher', message: String(e.message).slice(0, 160) }); } }
       if (b.do === 'refund') { if (o.status !== 'paid') return json(res, 409, { error: 'not paid' });
         if (!((await site()).cancel && (s.cfg || {}).allowCancel === true)) return json(res, 403, { error: 'nocancel', message: 'ביטול הזמנות לא מאופשר במכירה הזאת' });
@@ -1476,3 +1533,4 @@ async function ymUpload(token, path, buf) {
 module.exports.pkgIdsOf = pkgIdsOf; module.exports._hundred = { hpOf, drawSort, hundredGrant }; module.exports.silN = silN; module.exports.silUpload = silUpload;
 module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.nedHook = nedHook; module.exports.nedHookApply = nedHookApply; module.exports.nedPull = nedPull; module.exports.noteLive = PG.noteLive; module.exports.markPaid = markPaid; module.exports.phoneN = phoneN;; module.exports.drop = drop; module.exports.nedPaid = nedPaid; module.exports.notify = notify; module.exports.load = load; module.exports.tbOf = tbOf; module.exports.makeOrder = makeOrder; module.exports.cfgOf = cfgOf; module.exports.isOpen = isOpen; module.exports.repBy = repBy; module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.markPaid = markPaid; module.exports.pkgLive = pkgLive;
 module.exports._live = { livePub, liveData };
+module.exports.autoPaid = autoPaid;
