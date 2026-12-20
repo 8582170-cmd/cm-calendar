@@ -1158,7 +1158,7 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
     }
     case 'gprod': return rd([T(st.g.length ? 'הקישו מספר מוצר נוסף וסולמית' : 'הקישו מספר מוצר וסולמית. לחזרה הקישו ' + BW)], 5, 1);
     case 'gqty': return rd([T('מוצר ' + st.gp.num + ' ' + st.gp.name), M(s, 'ph_b91c1c')], 3, 1);
-    case 'gmore': { const lf = st.pkg && st.pkg.kind === 'free' ? C.price(s.products, st.pkg, st.acc.concat(st.g.map(x => ({ p: x.p, n: x.n })))) : null; return rd(st.g.map(lineSay).concat(lf && lf.left && !lf.error ? T(tkLeft(lf.left.tickets)) : '', M(s, 'ph_af93dd')), 1, 1, '1.2.3'); }
+    case 'gmore': { st.longW = st.g.length; const lf = st.pkg && st.pkg.kind === 'free' ? C.price(s.products, st.pkg, st.acc.concat(st.g.map(x => ({ p: x.p, n: x.n })))) : null; return rd(st.g.map(lineSay).concat(lf && lf.left && !lf.error ? T(tkLeft(lf.left.tickets)) : '', M(s, 'ph_af93dd')), 1, 1, '1.2.3'); }
     case 'data': {
       const S = st.steps[st.si], m = S.ph.m, e = S.ph.e, lab = S.label, raw = parts => out('read=' + pre.concat(parts).filter(Boolean).join('.') + '=' + parts.__p.join(','));
       const mk = (parts, p) => { parts = parts.slice(); parts.__p = p; return raw(parts); };
@@ -1181,6 +1181,7 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
         return rd([T('חבילות ' + KS.map(x => x.name).join(', ') + ', ' + inP + ' כרטיסים מהחבילות' + (paid ? ' ועוד ' + paid + ' כרטיסים בתשלום נפרד' : '') + '. סך הכל ' + nis(Q.amount) + '. לאישור הקישו 1. להקשה מחדש הקישו 2' + ADD + '. לשמיעת פירוט הכרטיסים הקישו 4')], 1, 1, ADD ? '1.2.3.4' : '1.2.4'); }
       if (k) { const inP = Q.lines.reduce((a, L) => a + (L.pkg || 0), 0), paid = Q.lines.reduce((a, L) => a + L.n - (L.pkg || 0) - (L.bonus || 0), 0);
         return rd([T('חבילת ' + k.name + (st.cur.bonus ? ' עם בונוס ' + st.cur.bonus : '') + ', ' + inP + ' כרטיסים מהחבילה' + (paid ? ' ועוד ' + paid + ' כרטיסים בתשלום נפרד' : '') + '. סך הכל ' + nis(Q.amount) + '. לאישור הקישו 1. להקשה מחדש הקישו 2' + ADD + '. לשמיעת פירוט הכרטיסים הקישו 4')], 1, 1, ADD ? '1.2.3.4' : '1.2.4'); }
+      st.longW = st.cur.lines.length; /* הקראת כל המוצרים בסיכום: זמן המתנה לפי כמות המוצרים */
       return rd(st.cur.lines.map(lineSay).concat(T('סך הכל ' + Q.count + ' כרטיסים' + (Q.bonus ? ', כולל ' + (Q.bonus === 1 ? 'כרטיס בונוס אחד' : Q.bonus + ' כרטיסי בונוס') + ' במתנה' : '') + ', ' + nis(Q.amount) + '. לאישור הקישו 1. להקשה מחדש הקישו 2' + ADD)), 1, 1, ADD ? '1.2.3' : '1.2'); }
     case 'rbon': { const G = st.bpG || { pr: 0, n: 1 }; return rd([M(s, 'repBonusAsk', { 'כרטיסים': G.n === 1 ? 'כרטיס בונוס' : G.n + ' כרטיסי בונוס', 'סכום': nis(G.pr) })], 1, 0, '1.2'); }
     case 'rbin': return rd([M(s, 'repBonusWhere')], 5, 1);
