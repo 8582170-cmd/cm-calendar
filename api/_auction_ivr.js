@@ -1254,18 +1254,19 @@ module.exports = async (req, res) => {
     const ans = []; for (let i = 1; i <= 1500 && q['X' + i] != null; i++) ans.push(q['X' + i]);
     /* שלוחת נציגים (rep / repme): מתקשר שהמספר שלו לא רשום כנציג, כשההרשמה העצמאית בטלפון פעילה, יכול להירשם מיד או להמשיך עם קוד נציג */
     if (q.mode === 'reps') q.mode = 'repme'; /* שלוחה אחת לנציגים: התקדמות, יעד, דירוג, רישום מזומן והרשמה */
-    if (q.mode === 'repinfo') return await repInfoFlow(s, ans, ph, out, bye); /* רק קוד הנציג וההתקדמות */
-    if (q.mode === 'rep' || q.mode === 'repme') {
+    if (q.mode === 'rep' || q.mode === 'repme' || q.mode === 'repinfo') { /* repinfo: רק קוד הנציג וההתקדמות */
       const me = await repByPhone(s, A().phoneN(ph));
       /* נציג שמזוהה לפי מספר הטלפון: לא מקיש קוד נציג, רק את קוד הכניסה שבחר. הקוד נוסף כאילו הוקש (off = -1 שומר על מספור ההקשות) */
-      if (me && me.active !== false && me.pin) { const a2 = [String(me.code)].concat(ans); return q.mode === 'rep' ? await repFlow(s, q, a2, call, ph, out, bye, -1) : await repMeFlow(s, a2, ph, out, bye, -1, q, call); }
+      if (me && me.active !== false && me.pin) { const a2 = [String(me.code)].concat(ans); return q.mode === 'rep' ? await repFlow(s, q, a2, call, ph, out, bye, -1) : q.mode === 'repinfo' ? await repInfoFlow(s, ans, ph, out, bye, 0, me.id) : await repMeFlow(s, a2, ph, out, bye, -1, q, call); }
       if (!me && ((s.cfg || {}).ivr || {}).repJoin && A().phoneN(ph)) {
         if (!ans.length) return rdOf(out, ans)([M(s, 'ph_8b5ba8'), M(s, 'ph_7695fb'), M(s, 'ph_fb8770')], 1, 1, '1.2');
         if (ans[0] === '1') return await joinFlow(s, ans, ph, out, bye, call); /* ה-1 שהוקש כאן משמש גם כ"להרשמה הקישו 1" של זרימת ההרשמה, כך שלא שואלים פעמיים */
         if (q.mode === 'rep') return await repFlow(s, q, ans.slice(1), call, ph, out, bye, 1);
+        if (q.mode === 'repinfo') return await repInfoFlow(s, ans.slice(1), ph, out, bye, 1);
         return await repMeFlow(s, ans.slice(1), ph, out, bye, 1, q, call);
       }
     }
+    if (q.mode === 'repinfo') return await repInfoFlow(s, ans, ph, out, bye);
     if (q.mode === 'rep') return await repFlow(s, q, ans, call, ph, out, bye);
     if (q.mode === 'orders') return await ordersFlow(s, ans, ph, out, bye);
     if (q.mode === 'join') return await joinFlow(s, ans, ph, out, bye, call);
@@ -1640,21 +1641,20 @@ async function joinFlow(s, ans, ph, out, bye, call, off = 0) {
 }
 
 /* mode=repme: כניסת נציג: ההתקדמות שלי, קביעת יעד, מצב המכירה כולה */
-/* mode=repinfo: קוד הנציג וההתקדמות בלבד. מזוהה לפי הטלפון (בלי קוד כניסה); ממספר אחר: קוד נציג וקוד כניסה */
-async function repInfoFlow(s, ans, ph, out, bye) {
-  const rd = rdOf(out, ans), me = await repByPhone(s, A().phoneN(ph)); let id = null, rest = ans;
-  if (me && me.active !== false) id = me.id;
-  else {
-    const v = ans.map(a => String(a || '').replace(/\D/g, '')), bk = badKey(s, ph), bd = BAD.get(bk);
-    if (bd && bd.n >= 8 && Date.now() - bd.at < 30 * 60e3) return bye(M(s, 'ph_079b42'));
-    if (!v.length) return rd([M(s, 'ph_f2fd5e')], 10, 1);
-    if (v.length === 1) return rd([M(s, 'ph_95ee4e')], 6, 1);
-    const p0 = v[0].length >= 9 ? A().phoneN(v[0]) : '', r0 = (await db('auction_rep?sale_id=eq.' + s.id + '&' + (p0 ? 'or=(phone.eq.' + p0 + ',phone2.eq.' + p0 + ')' : 'code=eq.' + encodeURIComponent(v[0])) + '&active=is.true&select=id,pin&limit=1').catch(() => []))[0];
-    if (!r0 || !r0.pin || r0.pin !== v[1]) { BAD.set(bk, { n: ((bd && Date.now() - bd.at < 30 * 60e3) ? bd.n : 0) + 1, at: Date.now() }); return bye(M(s, 'ph_3d798f')); }
-    BAD.delete(bk); id = r0.id; rest = ans.slice(2);
-  }
-  if (rest.length && String(rest[rest.length - 1]) !== '1') return bye(M(s, 'ph_3175b9')); /* לא ביקשו שמיעה חוזרת: סיום */
+/* mode=repinfo: קוד הנציג וההתקדמות בלבד. מזוהה לפי הטלפון: בלי קוד כניסה; ממספר אחר: קוד נציג וקוד כניסה. מי שלא רשום: הרשמה (כמו בשלוחת הנציגים) */
+async function repInfoFlow(s, ans, ph, out, bye, off = 0, meId = null) {
+  const rd = rdOf(out, ans, off), v = ans.map(a => String(a || '').replace(/\D/g, '')), bk = badKey(s, ph), bd = BAD.get(bk);
+  if (meId) return repInfoSay(s, meId, ans, rd, bye); /* מזוהה לפי הטלפון: בלי קוד כניסה */
+  if (bd && bd.n >= 8 && Date.now() - bd.at < 30 * 60e3) return bye(M(s, 'ph_079b42'));
+  if (!v.length) return rd([M(s, 'ph_f2fd5e')], 10, 1);
+  if (v.length === 1) return rd([M(s, 'ph_95ee4e')], 6, 1);
+  const p0 = v[0].length >= 9 ? A().phoneN(v[0]) : '', r = (await db('auction_rep?sale_id=eq.' + s.id + '&' + (p0 ? 'or=(phone.eq.' + p0 + ',phone2.eq.' + p0 + ')' : 'code=eq.' + encodeURIComponent(v[0])) + '&active=is.true&select=id,code,goal,pin&limit=1').catch(() => []))[0];
+  if (!r || !r.pin || r.pin !== v[1]) { BAD.set(bk, { n: ((bd && Date.now() - bd.at < 30 * 60e3) ? bd.n : 0) + 1, at: Date.now() }); return bye(M(s, 'ph_3d798f')); }
+  BAD.delete(bk); return repInfoSay(s, r.id, ans.slice(2), rd, bye);
+}
+async function repInfoSay(s, id, rest, rd, bye) {
   const r = (await db('auction_rep?id=eq.' + id + '&select=id,code,goal&limit=1').catch(() => []))[0]; if (!r) return bye(M(s, 'ph_3175b9'));
+  if (rest.length && String(rest[rest.length - 1]) !== '1') return bye(M(s, 'ph_3175b9')); /* לא ביקשו שמיעה חוזרת: סיום */
   const O = (await db('auction_order?rep_id=eq.' + r.id + '&status=eq.paid&select=amount,lines&limit=10000').catch(() => [])) || [], amt = Math.round(O.reduce((t, o) => t + +o.amount, 0)), tk = O.reduce((t, o) => t + (o.lines || []).reduce((x, L) => x + +L.n, 0), 0);
   const say = [M(s, 'repCode', { 'מספר': { d: String(r.code) } }), T('גייסתם ' + nis(amt) + ' ב ' + (O.length === 1 ? 'הזמנה אחת' : O.length + ' הזמנות') + ', ' + tkS(tk))]
     .concat(+r.goal > 0 ? [T('היעד שלכם ' + nis(r.goal) + ', השגתם ' + Math.floor(amt / r.goal * 100) + ' אחוז' + (amt < r.goal ? ', נותרו ' + nis(r.goal - amt) : ''))] : []);
