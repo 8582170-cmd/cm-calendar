@@ -129,6 +129,10 @@ const pubPkg = k => ({ id: k.id, name: k.name, descr: k.descr || '', kind: k.kin
 const pkgLive = k => k.active !== false && (!(k.cfg || {}).until || (k.cfg.until + 'T23:59:59+02:00') >= new Date().toISOString());
 
 /* נציג לפי קוד נציג (2 עד 8 ספרות) או לפי מספר טלפון רשום, ראשי או נוסף (9 עד 10 ספרות) */
+/* מוקד או מתרים: רק מוקד רושם רכישות (מזומן וכו'). kind = center / fund ידנית בניהול; בלי סימון - מוקד אם הטלפון שלו ברשימת "מוקדי המכירה" שבאתר */
+const centerPhones = s => { const t = String((((s && s.cfg) || {}).cine || {}).centers || ''); return new Set(t.split('\n').map(l => phoneN(String(l.split('|')[2] || '').replace(/\D/g, ''))).filter(Boolean)); };
+const isCenter = (s, r, P) => { if (!r) return false; if (r.kind === 'center') return true; if (r.kind === 'fund') return false; P = P || centerPhones(s); return !!((r.phone && P.has(phoneN(r.phone))) || (r.phone2 && P.has(phoneN(r.phone2)))); };
+const permOf = (s, r, c) => !isCenter(s, r) ? 'off' : (['off', 'pending', 'paid'].includes(r.perm) ? r.perm : (c || cfgOf(s)).repOrders);
 const repQ = code => { code = String(code || '').replace(/\D/g, ''); if (!code) return ''; if (code.length >= 9) { const p = phoneN(code); return p ? 'or=(phone.eq.' + p + ',phone2.eq.' + p + ')' : ''; } return 'code=eq.' + code; };
 async function repBy(saleId, code) { const f = repQ(code); if (!f) return null; const L = await db('auction_rep?sale_id=eq.' + saleId + '&' + f + '&active=is.true&select=id,code,name,grp&limit=1').catch(() => []); return (L && L[0]) || null; }
 /* מי מקבל את הרכישה: מי שהגיע מקישור של מגייס, הרכישה שלו בכל מקרה (אי אפשר להחליף בקוד אחר). אחרת: הקוד שהוקש */
@@ -571,7 +575,7 @@ const mkRep = x => {
   const pin = String(x.pin || '').replace(/\D/g, '');
   if (pin && (pin.length < 4 || pin.length > 6)) return { error: 'קוד כניסה של נציג: 4 עד 6 ספרות' };
   return { code, name: clean(x.name, 80) || null, phone: phoneN(x.phone) || null, phone2: phoneN(x.phone2) || null, catalogs: Math.max(0, Math.min(1e6, Math.floor(+x.catalogs || 0))), email: mailN(x.email) || null, grp: clean(x.grp, 60) || null, city: clean(x.city, 60) || null, addr: clean(x.addr, 120) || null, pub: x.pub === true, goal: Math.max(0, +x.goal || 0), active: x.active !== false,
-    perm: ['off', 'pending', 'paid'].includes(x.perm) ? x.perm : null,
+    perm: ['off', 'pending', 'paid'].includes(x.perm) ? x.perm : null, kind: ['center', 'fund'].includes(x.kind) ? x.kind : null,
     ...(pin ? { pin } : x.id ? {} : { pin: String(1000 + crypto.randomBytes(2).readUInt16BE(0) % 9000) }), ...(x.id ? {} : { token: crypto.randomBytes(12).toString('hex') }) };
 };
 
@@ -585,7 +589,7 @@ const DAYF = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }); /
 async function reportC(s) { const C = REPC.get(s.id); if (C && Date.now() - C.t < 30000) return C.p; const p = report(s); REPC.set(s.id, { t: Date.now(), p }); p.catch(() => REPC.delete(s.id)); return p; }
 async function report(s) {
   const [O, TS, R, CU] = await Promise.all([
-    all('auction_order?sale_id=eq.' + s.id + '&select=id,customer_id,rep_id,channel,pkg_id,pkgs,lines,pkg_left,amount,don,status,created_at,paid_at,txn,cbm:callback->>method,cbr:callback->>byRep,cbl:callback->>later,cbv:callback->>via,pcc:callback->phonecc->>all,tash:callback->>Tashloumim&order=created_at.asc'),
+    all('auction_order?sale_id=eq.' + s.id + '&select=id,customer_id,rep_id,center_id,channel,pkg_id,pkgs,lines,pkg_left,amount,don,status,created_at,paid_at,txn,cbm:callback->>method,cbr:callback->>byRep,cbl:callback->>later,cbv:callback->>via,pcc:callback->phonecc->>all,tash:callback->>Tashloumim&order=created_at.asc'),
     tStats(s),
     db('auction_rep?sale_id=eq.' + s.id + '&select=id,code,name,grp,goal,active&order=code.asc&limit=2000'),
     all('auction_customer?sale_id=eq.' + s.id + '&select=id,city')]);
@@ -613,7 +617,7 @@ async function report(s) {
     const c = ch[o.channel] = ch[o.channel] || { channel: o.channel, orders: 0, amount: 0 }; c.orders++; c.amount += +o.amount;
     { const m = payOf(o), M = pm[m] = pm[m] || { method: m, orders: 0, amount: 0 }; M.orders++; M.amount += +o.amount + o.don;
       if (/^אשראי/.test(m)) { const I = instOf(o); if (I.n > 1) { inst.orders++; inst.amount += +o.amount + o.don; inst.first += I.p || 0; } }
-      if (/^אצל נציג/.test(m)) { const rr = reps[o.rep_id] || reps[+o.cbr] || {}, key = (rr.code || '') + '|' + m, Q = pmRep[key] = pmRep[key] || { code: rr.code || '', name: rr.name || '', method: m.replace('אצל נציג: ', ''), orders: 0, amount: 0 }; Q.orders++; Q.amount += +o.amount + o.don; } }
+      if (/^אצל נציג/.test(m)) { const rr = reps[+o.cbr] || reps[o.center_id] || reps[o.rep_id] || {}, key = (rr.code || '') + '|' + m, Q = pmRep[key] = pmRep[key] || { code: rr.code || '', name: rr.name || '', method: m.replace('אצל נציג: ', ''), orders: 0, amount: 0 }; Q.orders++; Q.amount += +o.amount + o.don; } }
     const d = DAYF.format(new Date(o.paid_at || o.created_at)); const D = day[d] = day[d] || { day: d, orders: 0, amount: 0 }; D.orders++; D.amount += +o.amount;
     const ci = city.get(o.customer_id) || 'לא ידוע'; const Ci = cities[ci] = cities[ci] || { city: ci, orders: 0, amount: 0, buyers: new Set() }; Ci.orders++; Ci.amount += +o.amount; if (o.customer_id) Ci.buyers.add(o.customer_id);
   });
@@ -992,16 +996,19 @@ module.exports = async (req, res) => {
     if (a === 'rep' || a === 'repOrder') {
       res.setHeader('Cache-Control', 'private, no-store');
       const s = await load(b.s, a === 'repOrder'); const t = String(b.t || ''); if (!s || !/^[0-9a-f]{24}$/.test(t)) return json(res, 404, { error: 'no' });
-      const L = await db('auction_rep?sale_id=eq.' + s.id + '&token=eq.' + t + '&active=is.true&select=id,code,name,grp,goal,perm,pin&limit=1'), r = L && L[0]; if (!r) return json(res, 404, { error: 'no' });
-      const c = cfgOf(s), perm = ['off', 'pending', 'paid'].includes(r.perm) ? r.perm : c.repOrders;
+      const L = await db('auction_rep?sale_id=eq.' + s.id + '&token=eq.' + t + '&active=is.true&select=id,code,name,grp,goal,perm,pin,phone,phone2,kind&limit=1'), r = L && L[0]; if (!r) return json(res, 404, { error: 'no' });
+      const c = cfgOf(s), perm = permOf(s, r, c);
       /* נציג רושם הזמנה עבור רוכש שמשלם לו במזומן / צ'ק (אם מנהל המכירה איפשר) */
       if (a === 'repOrder') {
         if (req.method !== 'POST') return json(res, 405, {});
         if (perm === 'off') return json(res, 403, { error: 'off', message: 'אין לך הרשאה לרשום הזמנות במכירה הזאת' });
         if (r.pin && String(b.pin || '').replace(/\D/g, '') !== r.pin) return json(res, 403, { error: 'pin', message: 'קוד הכניסה שגוי' });
         if (!clean(b.name, 80) || !(phoneN(b.phone) || mailN(b.email))) return json(res, 400, { error: 'details', message: 'צריך שם, וטלפון או מייל של הרוכש' });
-        const R = await makeOrder(s, { ...b, rep: '', link: '', repId: r.id, repSrc: 'rep' }, 'rep', reqMeta(req)); if (R.error) return json(res, 400, R);
-        const how = clean(b.method, 30) || 'מזומן', note = clean(b.note, 300);
+        /* מוקד שרושם רכישה על שם מתרים: הרכישה נספרת למתרים (rep_id), והמוקד נשמר ב-center_id */
+        let fund = null; const fc = String(b.fund || '').replace(/\D/g, ''); if (fc) { const FL = repQ(fc) ? await db('auction_rep?sale_id=eq.' + s.id + '&' + repQ(fc) + '&active=is.true&select=id,code,name&limit=1').catch(() => []) : []; fund = FL && FL[0]; if (!fund) return json(res, 400, { error: 'fund', message: 'קוד המתרים לא נמצא' }); if (fund.id === r.id) fund = null; }
+        const R = await makeOrder(s, { ...b, rep: '', link: '', repId: fund ? fund.id : r.id, repSrc: 'rep' }, 'rep', reqMeta(req)); if (R.error) return json(res, 400, R);
+        if (fund) await db('auction_order?id=eq.' + R.order.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ center_id: r.id }) }).catch(() => {});
+        const how = 'מזומן', note = clean(b.note, 300); /* אצל מוקד: רק מזומן (צ'ק, העברה ואחר בוטלו) */
         await db('auction_order?id=eq.' + R.order.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { byRep: r.id, method: how, note } }) }).catch(() => {});
         let tickets = [];
         if (perm === 'paid') { await markPaid(R.order.id, { txn: 'rep:' + r.code + ':' + how, callback: { byRep: r.id, method: how, note } }); tickets = await ticketsOf(R.order, s); }
@@ -1009,11 +1016,11 @@ module.exports = async (req, res) => {
         return json(res, 200, { id: R.order.id, amount: R.order.amount, count: R.price.count, paid: perm === 'paid', tickets });
       }
       const O = await all('auction_order?rep_id=eq.' + r.id + '&status=eq.paid&select=amount,lines,channel,name,paid_at&order=paid_at.desc');
-      const mine = perm !== 'off' ? await db('auction_order?rep_id=eq.' + r.id + '&channel=eq.rep&select=id,name,phone,amount,status,lines,created_at,callback&order=created_at.desc&limit=200').catch(() => []) : [];
+      const mine = perm !== 'off' ? await db('auction_order?or=(rep_id.eq.' + r.id + ',center_id.eq.' + r.id + ')&channel=eq.rep&select=id,name,phone,amount,status,lines,created_at,callback,rep_id&order=created_at.desc&limit=200').catch(() => []) : [];
       return json(res, 200, { sale: { title: c.title, slug: s.slug, phoneLine: c.phoneLine, open: isOpen(s) }, rep: { name: r.name || '', code: r.code, grp: r.grp || '', goal: +r.goal || 0 },
         amount: r2(O.reduce((t, o) => t + +o.amount, 0)), orders: O.length, tickets: O.reduce((t, o) => t + (o.lines || []).reduce((x, L) => x + +L.n, 0), 0),
         recent: O.slice(0, 20).map(o => ({ name: String(o.name || '').split(' ')[0] || 'רוכש', amount: +o.amount, channel: o.channel, at: o.paid_at })), link: SITE() + '/auction?s=' + s.slug + '&m=' + r.code,
-        canOrder: perm, needPin: !!r.pin, products: perm !== 'off' ? s.products.filter(p => p.active !== false).map(pubProd) : [], pkgs: perm !== 'off' ? s.pkgs.filter(pkgLive).map(pubPkg) : [],
+        canOrder: perm, center: perm !== 'off', needPin: !!r.pin, products: perm !== 'off' ? s.products.filter(p => p.active !== false).map(pubProd) : [], pkgs: perm !== 'off' ? s.pkgs.filter(pkgLive).map(pubPkg) : [],
         pending: r2((mine || []).filter(o => o.status === 'pending').reduce((x, o) => x + +o.amount, 0)),
         mine: (mine || []).map(o => ({ id: o.id.slice(2, 10), name: o.name || '', phone: o.phone || '', amount: +o.amount, status: o.status, n: (o.lines || []).reduce((x, L) => x + +L.n, 0), method: (o.callback || {}).method || '', at: o.created_at })) });
     }
@@ -1130,7 +1137,7 @@ module.exports = async (req, res) => {
       for (const r of (L || []).filter(r => !r.pin)) { r.pin = String(1000 + crypto.randomBytes(2).readUInt16BE(0) % 9000); await db('auction_rep?id=eq.' + r.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ pin: r.pin }) }).catch(() => {}); }
       /* רכישות בטלפון שלא הסתיימו (ניתוק באמצע), לפי נציג: 24 השעות האחרונות, בלי אלה שהמשיכו אותן בשיחה אחרת */
       const DRC = {}; try { const DL = (await db('auction_rep_draft?sale_id=eq.' + s.id + '&done_at=is.null&updated_at=gt.' + new Date(Date.now() - 24 * 3600e3).toISOString() + '&select=id,rep_id,data&limit=2000')) || [], hid = new Set(); DL.forEach(d => ((d.data || {}).chain || []).forEach(x => hid.add(x))); DL.filter(d => !hid.has(d.id)).forEach(d => { DRC[d.rep_id] = (DRC[d.rep_id] || 0) + 1; }); } catch (e) { }
-      return json(res, 200, { reps: (L || []).map(r => ({ ...r, drafts: DRC[r.id] || 0, link: SITE() + '/auction?s=' + s.slug + '&m=' + r.code, page: SITE() + '/auction?s=' + s.slug + '&rep=' + r.token })) });
+      const CP = centerPhones(s); return json(res, 200, { reps: (L || []).map(r => ({ ...r, ctr: isCenter(s, r, CP), drafts: DRC[r.id] || 0, link: SITE() + '/auction?s=' + s.slug + '&m=' + r.code, page: SITE() + '/auction?s=' + s.slug + '&rep=' + r.token })) });
     }
     if (a === 'customers') {
       const [CU, O] = await Promise.all([all('auction_customer?sale_id=eq.' + s.id + '&select=*&order=id.desc'), all('auction_order?sale_id=eq.' + s.id + '&select=customer_id,rep_id,channel,amount,status,lines')]);
@@ -1165,7 +1172,7 @@ module.exports = async (req, res) => {
       const st = ['paid', 'pending', 'failed', 'refunded', 'underpaid', 'late'].includes(b.status) ? '&status=eq.' + b.status : '';
       /* בלי callback המלא (תשובות ספק התשלום) ובלי ua: רק שלושת השדות מ-callback שהמסך מציג */
       const lim = '&order=created_at.desc&limit=' + Math.min(2000, Math.max(1, +b.limit || 500));
-      const O = await db('auction_order?sale_id=eq.' + s.id + st + '&select=id,sale_id,customer_id,rep_id,rep_src,channel,pkg_id,items,lines,pkg_left,amount,status,txn,name,phone,email,ip,ip_geo,created_at,paid_at,answers,don,no,pkgs,cbl:callback->later,cbm:callback->>method,cbn:callback->>note&order=created_at.desc&limit=' + Math.min(2000, Math.max(1, +b.limit || 500))).catch(e => { console.error('orders select', e.message); return db('auction_order?sale_id=eq.' + s.id + st + '&select=*' + lim).then(L => (L || []).map(o => { const cb = o.callback || {}, { callback, ua, ...x } = o; return { ...x, cbl: cb.later, cbm: cb.method, cbn: cb.note }; })); }); /* גיבוי: כמו קודם */
+      const O = await db('auction_order?sale_id=eq.' + s.id + st + '&select=id,sale_id,customer_id,rep_id,center_id,rep_src,channel,pkg_id,items,lines,pkg_left,amount,status,txn,name,phone,email,ip,ip_geo,created_at,paid_at,answers,don,no,pkgs,cbl:callback->later,cbm:callback->>method,cbn:callback->>note&order=created_at.desc&limit=' + Math.min(2000, Math.max(1, +b.limit || 500))).catch(e => { console.error('orders select', e.message); return db('auction_order?sale_id=eq.' + s.id + st + '&select=*' + lim).then(L => (L || []).map(o => { const cb = o.callback || {}, { callback, ua, ...x } = o; return { ...x, cbl: cb.later, cbm: cb.method, cbn: cb.note }; })); }); /* גיבוי: כמו קודם */
       return json(res, 200, { orders: (O || []).map(o => { const { cbl, cbm, cbn, ...x } = o; x.callback = { later: !!cbl, method: cbm || '', note: cbn || '' }; return x; }) });
     }
     if (a === 'order') {
@@ -1534,3 +1541,4 @@ module.exports.pkgIdsOf = pkgIdsOf; module.exports._hundred = { hpOf, drawSort, 
 module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.nedHook = nedHook; module.exports.nedHookApply = nedHookApply; module.exports.nedPull = nedPull; module.exports.noteLive = PG.noteLive; module.exports.markPaid = markPaid; module.exports.phoneN = phoneN;; module.exports.drop = drop; module.exports.nedPaid = nedPaid; module.exports.notify = notify; module.exports.load = load; module.exports.tbOf = tbOf; module.exports.makeOrder = makeOrder; module.exports.cfgOf = cfgOf; module.exports.isOpen = isOpen; module.exports.repBy = repBy; module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.markPaid = markPaid; module.exports.pkgLive = pkgLive;
 module.exports._live = { livePub, liveData };
 module.exports.autoPaid = autoPaid;
+module.exports.isCenter = isCenter; module.exports.permOf = permOf; module.exports.centerPhones = centerPhones;
