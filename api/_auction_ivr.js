@@ -828,7 +828,7 @@ function repReplay(s, R, ans, ph, known, drafts) {
   const RBACK = { pin: 'code', menu: 'bye', rdraft: 'menu', pksel: () => st.addPkg ? (st.addPkg = 0, 'confirm') : 'menu', pkbon: 'pksel', pkhow: () => bonOpts(st.pkg).length ? 'pkbon' : 'pksel', ehow: () => st.acc.length ? (afterEntry(), st.phase) : st.pkg ? (st.pkg.kind === 'fixed' ? 'pkhow' : (bonOpts(st.pkg).length ? 'pkbon' : 'pksel')) : 'menu',
     items: () => st.fixing ? (st.fixing = 0, afterEntry(), st.phase) : 'ehow', gprod: () => st.g.length ? 'gmore' : 'ehow', gqty: 'gprod', gmore: 'gprod', pkleft: 'ehow', pkmore: 'ehow', confirm: 'ehow', cashok: 'confirm', fund: 'confirm', fundok: 'fund', redit: 'cashok', rq: 'redit', rqn: 'rq', rdel: 'redit', rbon: 'confirm', rbin: 'rbon', rbpick: 'rbon', phone: 'confirm', phok: 'phone', data: 'confirm', cph: 'menu', cok: 'cph', adone: 'menu', done: 'menu' };
   for (const v0 of ans) {
-    const raw = String(v0 == null ? '' : v0).trim(), v = raw.replace(/\D/g, ''); st.msg = []; st.fail = ''; st.hearR = 0; st.payNow = null;
+    const raw = String(v0 == null ? '' : v0).trim(), v = raw.replace(/\D/g, ''); st.msg = []; st.fail = ''; st.hearR = 0; st.payNow = null; st.longW = 0;
     if (raw === 'None' && st.phase !== 'data') { st.msg.push(T('לא התקבלה הקשה')); continue; } /* לא הוקש כלום (הזמן נגמר): שואלים שוב באותו שלב */
     { const r0 = raw.replace(/#/g, ''), KK = (st.phase === 'items' || st.phase === 'data' ? r0 === '*' : raw.includes('*')) ? '*' : r0 === '0' ? '0' : '', ka = KK && !(st.phase === 'data' && st.sub === 'in' && KK === '0') ? RKEYS[KK] : null;
       if (ka && ka.a === 'goto' && ka.to) { st.goto = ka.to; st.phase = 'goto'; break; }
@@ -903,7 +903,7 @@ function repReplay(s, R, ans, ph, known, drafts) {
     }
     if (st.phase === 'pkleft' || st.phase === 'pkmore') {
       if (v === '1') st.phase = 'ehow';
-      else if (v === '4') st.msg.push(...(st.accL.length ? [T('פירוט הכרטיסים')].concat(st.accL.map(lineSay)) : [T('לא נקלטו כרטיסים')])); /* פירוט הכרטיסים ("אנא המתינו" לפני הודעה ארוכה נוסף אוטומטית ב-out) */
+      else if (v === '4') { st.msg.push(...(st.accL.length ? [T('פירוט הכרטיסים')].concat(st.accL.map(lineSay)) : [T('לא נקלטו כרטיסים')])); st.longW = st.accL.length; } /* פירוט הכרטיסים ("אנא המתינו" לפני הודעה ארוכה נוסף אוטומטית ב-out) */
       else if (v === '2') { if (st.phase === 'pkleft') st.leftOk = true; else st.moreOk = true; st.phase = 'confirm'; } else st.msg.push(M(s, 'ph_fbcd01'));
       continue;
     }
@@ -948,7 +948,7 @@ function repReplay(s, R, ans, ph, known, drafts) {
     }
     if (st.phase === 'confirm') {
       if (v === '3' && PK.length) { st.addPkg = 1; st.phase = 'pksel'; continue; }
-      if (v === '4' && st.cur && (st.cur.pkg || (st.cur.pks || []).length)) { const L = st.cur.lines || []; st.msg.push(...(L.length ? [T('פירוט הכרטיסים')].concat(L.map(lineSay)) : [T('לא נבחרו כרטיסים בודדים')])); continue; }
+      if (v === '4' && st.cur && (st.cur.pkg || (st.cur.pks || []).length)) { const L = st.cur.lines || []; st.msg.push(...(L.length ? [T('פירוט הכרטיסים')].concat(L.map(lineSay)) : [T('לא נבחרו כרטיסים בודדים')])); st.longW = L.length; continue; }
       if (v === '1') { if (st.fromEdit && st.buyer) { st.fromEdit = 0; goCash(); } else selfOrPhone(); } else if (v === '2') { st.bp = []; st.bpSaid = {}; st.cur = null; st.g = []; st.acc = []; st.accL = []; st.leftOk = false; st.moreOk = false; st.phase = st.pkg ? pkStart() : 'ehow'; } else st.msg.push(M(s, 'ph_fbcd01'));
       continue;
     }
@@ -1087,7 +1087,7 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
   if (st.fail) BAD.set(bk, { n: ((bd && Date.now() - bd.at < 30 * 60e3) ? bd.n : 0) + 1, at: Date.now() });
   else if (st.phase !== 'code' && st.phase !== 'pin' && st.rep) BAD.delete(bk);
   const next = 'X' + (off + ans.length + 1), pre = st.msg.filter(Boolean); /* off: תשובות שכבר נענו לפני הזרימה הזאת (תפריט ההרשמה) */
-  const rd = (parts, max, min, ok, kb) => out('read=' + pre.concat(parts).filter(Boolean).join('.') + '=' + [next, 'no', max, min, kb ? 30 : max >= 100 ? 60 : max >= 9 ? 30 : 20, kb || 'NO', 'no', 'no', '', kb ? '' : ok ? ok + '.0.*' : '', kb ? '' : '2', kb ? '' : 'Ok', kb ? '' : 'None', '', 'no'].join(',')); /* בלי הקשה: ימות שואלת שוב פעמיים, ואז שולחת None והשרת שואל שוב (לא ניתוק) */
+  const rd = (parts, max, min, ok, kb) => out('read=' + pre.concat(parts).filter(Boolean).join('.') + '=' + [next, 'no', max, min, kb ? 30 : st.longW ? Math.min(300, Math.max(20, st.longW * 4)) : max >= 100 ? 60 : max >= 9 ? 30 : 20, kb || 'NO', 'no', 'no', '', kb ? '' : ok ? ok + '.0.*' : '', kb ? '' : '2', kb ? '' : 'Ok', kb ? '' : 'None', '', 'no'].join(',')); /* בלי הקשה: ימות שואלת שוב פעמיים, ואז שולחת None והשרת שואל שוב (לא ניתוק) */
   const BW = backWord(s), BWn = BW === 'אפס' ? 'אפס וסולמית' : BW; /* מילת החזרה במסכי הקשת מספר */
   /* רישום ההזמנות שהושלמו (פעם אחת לכל הזמנה) */
   let last = null;
