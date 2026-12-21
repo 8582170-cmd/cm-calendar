@@ -49,6 +49,8 @@ const MSG = {
   shabbat: ['בשבת ובחג', 'המכירה סגורה בשבת ובחג'],
   repAsk: ['בקשת קוד נציג', 'אם יש בידכם קוד נציג, או מספר הטלפון של הנציג, הקישו אותו וסולמית'],
   repSkip: ['דילוג על קוד נציג', 'לדילוג הקישו אפס וסולמית'],
+  paidOne: ['לפני הסל השמור, למי שיש גם רכישה אחת ששולמה', 'יש לכם רכישה אחת ששולמה, ובנוסף'],
+  paidMany: ['לפני הסל השמור, למי שיש גם כמה רכישות ששולמו', 'יש לכם {מספר} רכישות ששולמו, ובנוסף'],
   savedHead: ['למי שיש סל שמור', 'יש לכם סל שמור מההתקשרות הקודמת'],
   swapAsk: ['שלוחה של חבילה, כשבסל השמור חבילה אחרת', 'בסל השמור שלכם יש {טקסט}. להחלפה ל{חבילה} הקישו 1, להמשך עם החבילה שבסל הקישו 2'],
   savedMenu: ['תפריט הסל השמור', 'להמשך עם הסל, להוספה ולתשלום הקישו 1, לשמיעת הסל הקישו 2, לריקון הסל ולהתחלה מחדש הקישו 3'],
@@ -734,6 +736,14 @@ async function saveCart(s, ph, call, row, st) {
   const base = row ? (row.call_id === call ? row.base : { pkg_id: row.pkg_id, pkgs: row.pkgs, items: row.items }) : null;
   await db('auction_cart', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ sale_id: s.id, phone: ph, pkg_id: st.pkg ? st.pkg.id : null, pkgs: st.pks && st.pks.length > 1 ? st.pks.map(k => k.id) : null, items: st.cart, base, call_id: call, updated_at: new Date().toISOString() }) });
 }
+/* הזמנות ששולמו של מספר הטלפון במכירה (since: רק מאז). אין קשר מוגדר בין הטבלאות, ולכן שתי פניות קטנות */
+async function paidOf(s, ph, since) {
+  const pn = A().phoneN(ph); if (!pn) return [];
+  const C = (await db('auction_customer?sale_id=eq.' + s.id + '&phone=eq.' + pn + '&select=id&limit=20').catch(() => [])) || []; if (!C.length) return [];
+  return (await db('auction_order?sale_id=eq.' + s.id + '&customer_id=in.(' + C.map(c => c.id).join(',') + ')&status=eq.paid' + (since ? '&paid_at=gte.' + encodeURIComponent(since) : '') + '&select=id&limit=200').catch(() => [])) || [];
+}
+/* לפני "יש לכם סל שמור": כמה רכישות כבר שולמו, כדי שהלקוח לא יחשוב שהתשלום הקודם נכשל */
+async function paidHead(s, ph) { const n = (await paidOf(s, ph)).length; return n === 1 ? M(s, 'paidOne') : n > 1 ? M(s, 'paidMany', { 'מספר': String(n) }) : ''; }
 async function dropCart(s, ph) { if (ph) CROW.delete(s.id + ':' + ph); if (ph) await db('auction_cart?sale_id=eq.' + s.id + '&phone=eq.' + ph, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }).catch(() => {}); }
 
 
@@ -1253,6 +1263,8 @@ module.exports = async (req, res) => {
       if (((s.cfg || {}).pay || {}).apiKey) { const oH = (await db('auction_order?id=eq.' + orderId + '&select=id,status,channel,callback&limit=1').catch(() => []))[0]; if (oH && oH.status === 'paid' && oH.channel === 'phone' && !(oH.callback || {}).ned) await A().nedPhone(s, oH.id).catch(e => console.error('ned hangup', e.message));  if (oH && oH.status === 'paid' && oH.channel === 'phone') await A().nedPull(s).catch(e => console.error('ned pull', e.message)); }
       const ans0 = []; for (let i = 1; i <= 1500 && q['X' + i] != null; i++) ans0.push(q['X' + i]);
       if (cartOn && ph && ans0.length) { const o0 = (await db('auction_order?id=eq.' + orderId + '&select=id&limit=1').catch(() => []))[0];
+        /* לקוח ששילם בדרך אחרת (למשל באתר) באמצע השיחה ואז ניתק: לא שומרים סל, שלא ישמע בהתקשרות הבאה שיש לו רכישה פתוחה */
+        if (!o0 && (await paidOf(s, ph, new Date(Date.now() - 15 * 60e3).toISOString())).length) return out('');
         if (!o0) { const st0 = replay(s, await reps(s), ans0, saved, q.mode, [], '', q.pk); await saveCart(s, ph, call, row, st0).catch(e => console.error('cart save', e.message)); } }
       return out('');
     }
@@ -1318,8 +1330,8 @@ module.exports = async (req, res) => {
       case 'exit': { if (cartOn && ph && (st.cart.length || st.pkg)) await saveCart(s, ph, call, row, st).catch(e => console.error('cart save', e.message)); return out('go_to_folder=/'); }
       case 'repA': case 'repB': return rd([M(s, 'repAsk')].concat(c.repSkip ? [M(s, 'repSkip')] : []), 10, 1);
       case 'swap': { const old = st.pkg, on = String(old.name || '').replace(/^\s*חביל[הת]\s+/, ''), nk = st.swapTo, nn = String(nk.name || '').replace(/^\s*חביל[הת]\s+/, '');
-        return rd([M(s, 'savedHead'), M(s, 'swapAsk', { 'טקסט': 'חבילת ' + on, 'חבילה': pkgNameRaw(s, nk) ? { raw: pkgNameRaw(s, nk) } : nn })], 1, 1, '1.2'); }
-      case 'saved': { /* הסל השמור לא מוקרא מיד: רק החבילה (אם יש), והתפריט (2 לשמיעת הסל) */ const H = st.pkg && !st.savedSeen ? st.hearPkg() : []; return rd([st.savedSeen || st.noSavedHead ? '' : M(s, 'savedHead')].concat(H, M(s, 'savedMenu'), M(s, 'ph_68cd37')), 1, 1, '1.2.3.4'); }
+        return rd([await paidHead(s, ph), M(s, 'savedHead'), M(s, 'swapAsk', { 'טקסט': 'חבילת ' + on, 'חבילה': pkgNameRaw(s, nk) ? { raw: pkgNameRaw(s, nk) } : nn })], 1, 1, '1.2'); }
+      case 'saved': { /* הסל השמור לא מוקרא מיד: רק החבילה (אם יש), והתפריט (2 לשמיעת הסל) */ const H = st.pkg && !st.savedSeen ? st.hearPkg() : []; return rd((st.savedSeen || st.noSavedHead ? [''] : [await paidHead(s, ph), M(s, 'savedHead')]).concat(H, M(s, 'savedMenu'), M(s, 'ph_68cd37')), 1, 1, '1.2.3.4'); }
       case 'store': await saveCart(s, ph, call, row, st); return bye(pre.concat(M(s, 'stored')));
       case 'payhow': { const o = st.payOpts(), k = [o.includes('pay') ? '1' : null, o.includes('later') ? '2' : null, o.includes('rep') ? '3' : null].filter(Boolean); return rd([M(s, 'payhow')].concat(o.includes('rep') ? [M(s, 'payhowRep')] : []), 1, 1, k.join('.')); }
       case 'repinfo': return st.PUB.length ? rd([M(s, 'repinfo')], 1, 1, '1.2') : rd([M(s, 'repinfo')], 1, 1, '2');
