@@ -1576,7 +1576,9 @@ async function joinFlow(s, ans, ph, out, bye, call, off = 0, codeFrom = 0, joinA
   (Array.isArray(J.fields) ? J.fields : []).forEach(f => { if (f && f.label) steps.push({ k: 'x', f, lab: f.label, short: f.label, req: !!f.req, type: f.type === 'text' ? 'txt' : 'cf', ft: f.type }); });
   if (J.phone2 !== '') steps.push({ k: 'phone2', type: 'tel2' }); /* טלפון נוסף, למי שמתקשר משני מספרים (אפשר לדלג) */
   /* קוד כניסה רק למוקד (הטלפון ברשימת המוקדים, ובשלוחה בלי joinAs=fund). מתרים נכנס רק מהטלפון הרשום, בלי קוד */
-  const asFund = String(joinAs || '') === 'fund', ctrJoin = !asFund && A().isCenter(s, { phone: pn });
+  /* joinAs: fund = מתרים. center = מוקד עם הרשאה רגילה. centerWait = מוקד שהרכישות שלו ממתינות לאישור. centerKey = מוקד רק עם קוד הצטרפות (נקבע בניהול). בלי: לפי רשימת המוקדים */
+  const ja = String(joinAs || ''), asFund = ja === 'fund', asCtr = ['center', 'centerWait', 'centerKey'].includes(ja), ctrJoin = asCtr || (!asFund && A().isCenter(s, { phone: pn }));
+  if (ja === 'centerKey') { if (!/^\d{4,8}$/.test(String(iv.centerKey || ''))) return bye(T('ההרשמה כמוקד אינה פעילה כרגע')); steps.unshift({ k: 'jkey', type: 'jkey' }); }
   if (ctrJoin) steps.push({ k: 'pin', type: 'pin' }); if (iv.repGoal !== false) steps.push({ k: 'goal', type: 'goal' }); /* שאלת היעד בהרשמה רק כשקביעת יעד מופעלת */
   const st = { at: -1, sub: '', mth: '', pend: '', d: {}, msg: [], bye: false };
   const go = () => { st.at++; const S = steps[st.at]; st.sub = S && S.type === 'txt' ? (how === 'both' ? 'how' : 'in') : 'in'; st.mth = how === 'both' ? '' : how; };
@@ -1609,6 +1611,7 @@ async function joinFlow(s, ans, ph, out, bye, call, off = 0, codeFrom = 0, joinA
     }
     if (S.type === 'grp') { const n = +v; if (n >= 1 && n <= G.length) { st.d.grp = G[n - 1]; go(); } else if (v === '0' && !S.req) go(); else st.msg.push(M(s, 'ph_fbcd01')); continue; }
     if (S.type === 'tel2') { if (!v || /^0+$/.test(v)) { go(); continue; } const p2 = A().phoneN(v); if (!p2 || p2 === pn) { st.msg.push(T(p2 === pn ? 'זה המספר שממנו אתם מתקשרים, הקישו מספר אחר או אפס לדילוג' : 'מספר הטלפון לא תקין')); continue; } st.d.phone2 = p2; go(); continue; }
+    if (S.type === 'jkey') { if (v === String(iv.centerKey)) go(); else { st.msg.push(T('קוד ההצטרפות שגוי')); if ((st.jk = (st.jk || 0) + 1) >= 3) { st.bye = true; break; } } continue; }
     if (S.type === 'pin') { if (/^\d{4}$/.test(v)) { st.d.pin = v; go(); } else st.msg.push(M(s, 'ph_2d15e7')); continue; }
     if (S.type === 'goal') { st.d.goal = Math.max(0, Math.min(1e7, Math.floor(+v || 0))); go(); continue; }
   }
@@ -1636,6 +1639,7 @@ async function joinFlow(s, ans, ph, out, bye, call, off = 0, codeFrom = 0, joinA
     }
     if (S.type === 'grp') return rd([M(s, 'ph_b5ff0e')].concat(G.map((g, i) => T('ל' + g + ' הקישו ' + (i + 1))), S.req ? [] : [M(s, 'ph_4b6839')]), 1, 1, G.map((g, i) => i + 1).join('.'));
     if (S.type === 'tel2') return rd([M(s, 'ph_28faa7')], 10, 1);
+    if (S.type === 'jkey') return rd([T('נא להקיש את קוד ההצטרפות למוקדים, שקיבלתם ממנהל המכירה, ובסיום סולמית')], 8, 4);
     if (S.type === 'pin') return rd([M(s, 'ph_70a752')], 4, 4);
     if (S.type === 'goal') return rd([M(s, 'ph_6b1597')], 7, 1);
   }
@@ -1644,7 +1648,7 @@ async function joinFlow(s, ans, ph, out, bye, call, off = 0, codeFrom = 0, joinA
   const cf = Math.floor(+codeFrom || 0), base = cf >= 2000 && cf <= 9000000 ? cf : 0, Rn = R.map(r => +r.code).filter(n => n > 0 && n < 1e7);
   const inR = base ? Rn.filter(n => n > base && n < base + 1000) : Rn.filter(n => n < 2000);
   let code = String(Math.max(base || 100, ...inR) + 1); if (+code >= (base ? base + 1000 : 2000)) code = String(Math.max(100, ...Rn) + 1); const d = st.d;
-  const row = { sale_id: s.id, code, name: d.name || 'נציג טלפוני ' + pn.slice(-4), phone: pn, ...(d.phone2 ? { phone2: d.phone2 } : {}), goal: d.goal || 0, pin: d.pin, token: crypto.randomBytes(12).toString('hex'), active: true, ...(d.city ? { city: d.city } : {}), ...(d.addr ? { addr: d.addr } : {}), ...(d.grp ? { grp: d.grp } : {}), ...(d.extra ? { extra: d.extra } : {}), ...(asFund ? { kind: 'fund' } : {}) };
+  const row = { sale_id: s.id, code, name: d.name || 'נציג טלפוני ' + pn.slice(-4), phone: pn, ...(d.phone2 ? { phone2: d.phone2 } : {}), goal: d.goal || 0, pin: d.pin, token: crypto.randomBytes(12).toString('hex'), active: true, ...(d.city ? { city: d.city } : {}), ...(d.addr ? { addr: d.addr } : {}), ...(d.grp ? { grp: d.grp } : {}), ...(d.extra ? { extra: d.extra } : {}), ...(asFund ? { kind: 'fund' } : asCtr ? { kind: 'center' } : {}), ...(ja === 'centerWait' ? { perm: 'pending' } : {}) };
   /* כמה נרשמים באותו רגע יכולים לקבל אותו קוד: הקוד ייחודי במסד, ולכן במקרה כזה מנסים את הקוד הבא */
   let ok = false;
   for (let t = 0; t < 6 && !ok; t++) {
