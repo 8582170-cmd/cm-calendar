@@ -588,7 +588,25 @@ const REPC = new Map();
    g = [מוצר, ערוץ, מחבילה, כמות] בהזמנות ששולמו, b = רוכשים שונים לכל מוצר, a = כל הכרטיסים התקפים לכל מוצר (בכל סטטוס). null אם נכשל */
 async function tStats(s) { try { const r = await db('rpc/auction_ticket_stats', { method: 'POST', body: JSON.stringify({ p_sale: s.id }) }); const v = Array.isArray(r) ? r[0] : r; return v && Array.isArray(v.g) ? v : null; } catch (e) { console.error('ticket stats', e.message); return null; } }
 const DAYF = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }); /* פורמט תאריך אחד לכל הבקשות: toLocaleDateString לכל הזמנה בונה פורמט חדש בכל פעם, וזה היה רוב זמן העיבוד של הדוח */
-async function reportC(s) { const C = REPC.get(s.id); if (C && Date.now() - C.t < 30000) return C.p; const p = report(s); REPC.set(s.id, { t: Date.now(), p }); p.catch(() => REPC.delete(s.id)); return p; }
+/* דוח רזה לדף ההתקדמות ולחצי הקופה: רק סכום, תרומה, רוכש ונציג של הזמנות ששולמו, ואת הכרטיסים לכל מוצר סופר המסד.
+   בלי רשימות המוצרים ופרטי התשלום של כל הזמנה (משיכה מלאה של כל ההזמנות כל 30 שניות חרגה ממכסת התעבורה של Supabase). אם הספירה במסד נכשלה: הדוח המלא */
+async function pubReport(s) {
+  const [O, TS, R] = await Promise.all([
+    all('auction_order?sale_id=eq.' + s.id + '&status=eq.paid&select=customer_id,rep_id,amount,don'), tStats(s),
+    db('auction_rep?sale_id=eq.' + s.id + '&select=id,code,name,grp,goal,active&order=code.asc&limit=2000')]);
+  if (!TS) return report(s);
+  const reps = {}; (R || []).forEach(r => { reps[r.id] = { ...r, amount: 0, orders: 0 }; });
+  let amount = 0, don = 0, tickets = 0; const buyers = new Set();
+  O.forEach(o => { const d = +o.don || 0, a = (+o.amount || 0) - d; amount += a; don += d; if (o.customer_id) buyers.add(o.customer_id); const r = reps[o.rep_id]; if (r) { r.amount += a; r.orders++; } });
+  const P = {}; s.products.forEach(p => { P[p.id] = { id: p.id, num: p.num, name: p.name, price: +p.price, tickets: 0 }; });
+  TS.g.forEach(([pid, , , n]) => { n = +n || 0; tickets += n; if (P[pid]) P[pid].tickets += n; });
+  const groups = {}; Object.values(reps).forEach(r => { const g = r.grp || 'ללא קבוצה', G = groups[g] = groups[g] || { grp: g, amount: 0 }; G.amount += r.amount; });
+  const fx = o => { Object.keys(o).forEach(k => { if (typeof o[k] === 'number') o[k] = r2(o[k]); }); return o; };
+  return { totals: { amount: r2(amount), don: r2(don), orders: O.length, tickets, buyers: buyers.size },
+    products: Object.values(P), reps: Object.values(reps).map(fx).sort((a, b) => b.amount - a.amount), groups: Object.values(groups).map(fx).sort((a, b) => b.amount - a.amount) };
+}
+/* נשמר חצי שעה בכל מופע של השרת: מתעדכן בכניסה לדף אחרי חצי שעה, לא כל הזמן */
+async function reportC(s) { const C = REPC.get(s.id); if (C && Date.now() - C.t < 1800000) return C.p; const p = pubReport(s); REPC.set(s.id, { t: Date.now(), p }); p.catch(() => REPC.delete(s.id)); return p; }
 async function report(s) {
   const [O, TS, R, CU] = await Promise.all([
     all('auction_order?sale_id=eq.' + s.id + '&select=id,customer_id,rep_id,center_id,channel,pkg_id,pkgs,lines,pkg_left,amount,don,status,created_at,paid_at,txn,cbm:callback->>method,cbr:callback->>byRep,cbl:callback->>later,cbv:callback->>via,pcc:callback->phonecc->>all,tash:callback->>Tashloumim&order=created_at.asc'),

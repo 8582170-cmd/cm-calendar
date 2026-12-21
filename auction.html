@@ -1048,7 +1048,7 @@ function progView(){
       +lb('המוצרים המבוקשים',j.products.map(function(p){p._v=p.tickets;return p}),function(p){return p.num+' · '+p.name},function(p){return p.tickets+' כרטיסים'})
       +'</div><p class="msg">הדף מתעדכן אוטומטית.</p></main>';cdRun();
   }).catch(function(){})}
-  load();setInterval(load,30000);
+  load();
 }
 
 /* ההתרמה לארגון שרצה במקביל למכירה: חלון התקדמות או כפתור בלבד */
