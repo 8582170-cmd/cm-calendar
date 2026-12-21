@@ -990,8 +990,11 @@ module.exports = async (req, res) => {
       if (req.method !== 'POST') return json(res, 405, {});
       const s = await load(b.s); if (!s) return json(res, 404, { error: 'no sale' });
       const code = String(b.code || '').replace(/\D/g, ''), pin = String(b.pin || '').replace(/\D/g, '');
-      const L = code && pin && repQ(code) ? await db('auction_rep?sale_id=eq.' + s.id + '&' + repQ(code) + '&active=is.true&select=token,pin&limit=1').catch(() => []) : [];
-      const r = L && L[0]; if (!r || !r.pin || r.pin !== pin) return json(res, 403, { error: 'bad', message: 'קוד הנציג או קוד הכניסה שגויים' });
+      const L = code && pin && repQ(code) ? await db('auction_rep?sale_id=eq.' + s.id + '&' + repQ(code) + '&active=is.true&select=token,pin,phone,phone2,kind&limit=1').catch(() => []) : [];
+      const r = L && L[0];
+      /* מתרים (לא מוקד): קוד הנציג + הטלפון הרשום, בלי קוד כניסה. רק כשבשדה הראשון קוד נציג ולא טלפון */
+      const byPh = r && pin.length >= 9 && code.length < 9 && !isCenter(s, r) && [r.phone, r.phone2].filter(Boolean).includes(phoneN(pin));
+      if (!r || (!byPh && (!r.pin || r.pin !== pin))) return json(res, 403, { error: 'bad', message: 'הפרטים שגויים. מוקד: קוד נציג וקוד כניסה. מתרים: קוד נציג ומספר הטלפון הרשום' });
       return json(res, 200, { t: r.token });
     }
     if (a === 'rep' || a === 'repOrder') {
