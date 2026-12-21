@@ -1268,7 +1268,14 @@ module.exports = async (req, res) => {
       /* נציג שמזוהה לפי מספר הטלפון: לא מקיש קוד נציג, רק את קוד הכניסה שבחר. הקוד נוסף כאילו הוקש (off = -1 שומר על מספור ההקשות) */
       /* מתרים (לא מוקד) שמתקשר מהטלפון הרשום: נכנס בלי קוד כניסה. קוד הנציג וקוד הכניסה נוספים כאילו הוקשו (off = -2) */
       if (me && me.active !== false && !A().isCenter(s, me)) { const a3 = [String(me.code), String(me.pin || '')].concat(ans); return q.mode === 'rep' ? await repFlow(s, q, a3, call, ph, out, bye, -2) : q.mode === 'repinfo' ? await repInfoFlow(s, ans, ph, out, bye, 0, me.id) : await repMeFlow(s, a3, ph, out, bye, -2, q, call); }
-      if (me && me.active !== false && me.pin) { const a2 = [String(me.code)].concat(ans); return q.mode === 'rep' ? await repFlow(s, q, a2, call, ph, out, bye, -1) : q.mode === 'repinfo' ? await repInfoFlow(s, ans, ph, out, bye, 0, me.id) : await repMeFlow(s, a2, ph, out, bye, -1, q, call); }
+      /* מוקד בלי קוד כניסה (למשל מתרים שהפך למוקד): בכניסה הראשונה מהטלפון הרשום בוחר קוד כניסה. ההקשה הראשונה היא הקוד, ואז ממשיכים כרגיל */
+      if (me && me.active !== false && !me.pin && q.mode !== 'repinfo') {
+        if (!ans.length) return rdOf(out, ans)([T('אתם מוגדרים כמוקד, ולכן מעכשיו נדרש קוד כניסה. בחרו קוד כניסה אישי בן 4 ספרות, לכניסה לשלוחה בלבד. שימו לב, זה לא קוד הנציג שמוסרים לתורמים. הקישו אותו עכשיו')], 4, 4);
+        const np = String(ans[0] || '').replace(/\D/g, ''); if (!/^\d{4}$/.test(np)) return bye(M(s, 'ph_2d15e7'));
+        await db('auction_rep?id=eq.' + me.id + '&pin=is.null', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ pin: np }) }).catch(e => console.error('set pin', e.message));
+        me.pin = np;
+      }
+      if (me && me.active !== false && (me.pin || q.mode === 'repinfo')) { const a2 = [String(me.code)].concat(ans); return q.mode === 'rep' ? await repFlow(s, q, a2, call, ph, out, bye, -1) : q.mode === 'repinfo' ? await repInfoFlow(s, ans, ph, out, bye, 0, me.id) : await repMeFlow(s, a2, ph, out, bye, -1, q, call); }
       if (!me && ((s.cfg || {}).ivr || {}).repJoin && A().phoneN(ph)) {
         if (!ans.length) return rdOf(out, ans)([M(s, 'ph_8b5ba8'), M(s, 'repOnlyPh'), M(s, 'ph_7695fb'), M(s, 'ph_fb8770')], 1, 1, '1.2');
         if (ans[0] === '1') return await joinFlow(s, ans, ph, out, bye, call, 0, q.codeFrom, q.joinAs); /* ה-1 שהוקש כאן משמש גם כ"להרשמה הקישו 1" של זרימת ההרשמה, כך שלא שואלים פעמיים */
