@@ -1,6 +1,7 @@
 /* משימות תחזוקה שמופעלות מבחוץ (GitHub Actions, .github/workflows/ops.yml):
    a=keep  : פנייה קטנה למסד (ולמסד השני אם הוגדרו SUPABASE_URL_2 ו-SUPABASE_SERVICE_ROLE_KEY_2) כדי ש-Supabase (בתוכנית החינמית) לא ישהה את הפרויקט אחרי שבוע בלי פעילות.
              רצה בימי שני וחמישי. בשבת ובחג לא עושה כלום, ובימי שלישי ושישי משלימה רק אם הפנייה הקודמת לא קרתה (למשל כי היה חג).
+   a=keep גם: אם Brevo לא שלח 14 יום, דוח שימוש קצר דרכו (כדי שהחשבון החינמי לא יימחק).
    a=usage : בדיקת כמות הבקשות היום ב-Cloudflare (המגבלה בתוכנית החינמית: 100,000 ביום). מעל 70% נשלח מייל לבעל האתר, פעם אחת ביום.
              צריך במשתני הסביבה של Cloudflare: CF_API_TOKEN (הרשאת Account Analytics: Read) ו-CF_ACCOUNT_ID. */
 'use strict';
@@ -21,7 +22,27 @@ async function keep(req, res) {
   const u2 = env('SUPABASE_URL_2').replace(/\/$/, ''), k2 = env('SUPABASE_SERVICE_ROLE_KEY_2'); let second = 'none';
   if (u2 && k2) second = await fetch(u2 + '/rest/v1/settings?select=key&limit=1', { headers: { apikey: k2, ...(k2.startsWith('eyJ') ? { Authorization: 'Bearer ' + k2 } : {}) }, signal: AbortSignal.timeout(10000) }).then(r => r.ok ? 'ok' : 'HTTP ' + r.status).catch(e => 'error ' + e.message);
   await saveSetting('opsKeep', { last: new Date().toISOString() });
-  return json(res, 200, { ok: true, second });
+  const brevo = await brevoPing().catch(e => 'error ' + e.message);
+  return json(res, 200, { ok: true, second, brevo });
+}
+/* Brevo משמש כגיבוי וכמעט לא שולח, וחשבון חינמי לא פעיל נמחק. אם עברו 14 יום מאז שליחה מוצלחת דרכו:
+   דוח שימוש קצר לבעל האתר דרך Brevo בלבד. אם Brevo נכשל: התראה דרך שאר הספקים */
+async function brevoPing() {
+  if (!env('BREVO_API_KEY')) return 'none';
+  const to = env('OWNER_EMAIL'); if (!to) return 'noowner';
+  const L = await db('email_log?provider=eq.brevo&ok=eq.true&select=created_at&order=created_at.desc&limit=1').catch(() => []);
+  if (L && L[0] && Date.now() - Date.parse(L[0].created_at) < 14 * 864e5) return 'recent';
+  const m0 = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }).slice(0, 7) + '-01T00:00:00%2B02:00';
+  const R = (await db('email_log?ok=eq.true&created_at=gte.' + m0 + '&select=provider&limit=50000').catch(() => [])) || [], C = {};
+  R.forEach(r => { C[r.provider] = (C[r.provider] || 0) + 1; });
+  const { sendMail, frame } = require('./_mail'), rows = Object.keys(C).sort((a, b) => C[b] - C[a]).map(k => k + ': ' + C[k]).join('<br>') || 'לא נשלחו מיילים החודש';
+  try {
+    await sendMail({ to, subject: 'דוח שימוש במיילים (דו־שבועי)', html: frame({ title: 'דוח שימוש במיילים', body: 'מיילים שנשלחו החודש לפי ספק:<br>' + rows + '<br><br>המייל הזה נשלח דרך Brevo, כדי שהחשבון שם יישאר פעיל (חשבון חינמי שלא בשימוש נמחק).' }) }, 'opsreport', 'brevo');
+    return 'sent';
+  } catch (e) {
+    await sendMail({ to, subject: 'שימו לב: השליחה דרך Brevo נכשלה', html: frame({ title: 'Brevo לא שולח', body: 'ניסיון שליחה של הדוח הדו־שבועי דרך Brevo נכשל: ' + String(e.message || e).replace(/[<>&]/g, ' ').slice(0, 300) + '<br><br>כדאי להיכנס לחשבון ב־Brevo ולבדוק שהוא פעיל ושהמפתח תקין. Brevo משמש כגיבוי, והוא השולח הראשי של ההזמנות הדיגיטליות.' }) }, 'opsalert').catch(() => {});
+    return 'failed';
+  }
 }
 
 async function usage(req, res) {
