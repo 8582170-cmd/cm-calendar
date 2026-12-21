@@ -1,0 +1,45 @@
+# גיבוי מסד הנתונים של MyLuach לקובץ בדלי הפרטי ב-Cloudflare R2 (לא בדלי הציבורי של התמונות)
+# כל 6 שעות, ואפשר גם ידנית (Actions > backup > Run workflow), למשל מיד אחרי ההגרלה.
+# בשבת ובחג לא רץ (השרת עונה על a=holy). שומר 14 ימים אחורה.
+# הסודות (Settings > Secrets and variables > Actions): SUPABASE_DB_URL (מחרוזת ההתחברות של Session pooler, כולל הסיסמה),
+# R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET. בלי הסודות: לא עושה כלום.
+# שחזור: gunzip -c הקובץ | psql "<מחרוזת התחברות למסד חדש>"
+name: backup
+on:
+  schedule:
+    - cron: '41 */6 * * *'
+  workflow_dispatch:
+concurrency: backup
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DB: ${{ secrets.SUPABASE_DB_URL }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+    steps:
+      - name: backup
+        run: |
+          set -euo pipefail
+          if [ -z "$DB" ] || [ -z "$R2_BUCKET" ] || [ -z "$R2_ACCOUNT_ID" ] || [ -z "$AWS_ACCESS_KEY_ID" ]; then echo "חסרים סודות, לא מגבים"; exit 0; fi
+          if [ "${{ github.event_name }}" = "schedule" ] && curl -fsS --max-time 30 'https://www.myluach.org/api/pricing?c=_ops&a=holy' | grep -q '"holy":true'; then echo "שבת או חג"; exit 0; fi
+          sudo apt-get install -y -qq postgresql-common >/dev/null
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          F="myluach-$(date -u +%Y%m%d-%H%M).sql.gz"
+          /usr/lib/postgresql/17/bin/pg_dump "$DB" --schema=public --no-owner --no-privileges | gzip -9 > "$F"
+          SZ=$(stat -c %s "$F"); echo "גודל: $SZ"
+          if [ "$SZ" -lt 20000 ]; then echo "הגיבוי קטן מדי, משהו לא תקין"; exit 1; fi
+          EP="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          aws s3 cp "$F" "s3://$R2_BUCKET/backups/$F" --endpoint-url "$EP" --only-show-errors
+          # מחיקת גיבויים בני יותר מ-14 יום (לפי התאריך שבשם הקובץ)
+          CUT=$(date -u -d '14 days ago' +%Y%m%d)
+          aws s3 ls "s3://$R2_BUCKET/backups/" --endpoint-url "$EP" | awk '{print $4}' | while read -r K; do
+            D=$(echo "$K" | sed -n 's/^myluach-\([0-9]\{8\}\)-.*/\1/p')
+            if [ -n "$D" ] && [ "$D" -lt "$CUT" ]; then aws s3 rm "s3://$R2_BUCKET/backups/$K" --endpoint-url "$EP" --only-show-errors; fi
+          done
+          echo "נשמר: backups/$F"

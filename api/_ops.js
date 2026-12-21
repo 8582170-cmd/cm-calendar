@@ -2,6 +2,7 @@
    a=keep  : פנייה קטנה למסד (ולמסד השני אם הוגדרו SUPABASE_URL_2 ו-SUPABASE_SERVICE_ROLE_KEY_2) כדי ש-Supabase (בתוכנית החינמית) לא ישהה את הפרויקט אחרי שבוע בלי פעילות.
              רצה בימי שני וחמישי. בשבת ובחג לא עושה כלום, ובימי שלישי ושישי משלימה רק אם הפנייה הקודמת לא קרתה (למשל כי היה חג).
    a=keep גם: אם Brevo לא שלח 14 יום, דוח שימוש קצר דרכו (כדי שהחשבון החינמי לא יימחק).
+   a=holy  : האם עכשיו שבת או חג (לגיבוי היומי ב-.github/workflows/backup.yml).
    a=usage : בדיקת כמות הבקשות היום ב-Cloudflare (המגבלה בתוכנית החינמית: 100,000 ביום). מעל 70% נשלח מייל לבעל האתר, פעם אחת ביום.
              צריך במשתני הסביבה של Cloudflare: CF_API_TOKEN (הרשאת Account Analytics: Read) ו-CF_ACCOUNT_ID. */
 'use strict';
@@ -69,6 +70,7 @@ async function usage(req, res) {
 module.exports = async (req, res) => {
   const a = String((req.query || {}).a || '');
   try {
+    if (a === 'holy') return json(res, 200, { holy: !!(await holyNow()) }); /* לגיבוי ב-GitHub (backup.yml): לא רץ בשבת ובחג */
     if (a === 'keep') return await keep(req, res);
     if (a === 'usage') return await usage(req, res);
     return json(res, 404, { error: 'no' });
