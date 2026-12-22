@@ -196,3 +196,22 @@ html.lk-vault.lk-v2 #cnintro .lkv-hero h2 em{margin-top:.04em}}
 .lkv-gem .lkv-sp2{transform-origin:8px 8.8px;animation:lkvTw 2.4s 1.2s ease-in-out infinite}
 @keyframes lkvTw{0%,100%{transform:scale(.4);opacity:.3}50%{transform:scale(1.15);opacity:1}}
 @media(prefers-reduced-motion:reduce){.lkv-gem .lkv-sp,.lkv-gem .lkv-sp2{animation:none}}
+/* היהלום: מסתובב, בוהק ומנצנץ */
+.lkv-gem{overflow:visible}
+.lkv-gem>path,.lkv-gem>g{transform-box:view-box;transform-origin:24px 26px;animation:lkvSpin 5s ease-in-out infinite}
+.lkv-gem .lkv-sp,.lkv-gem .lkv-sp2{animation-name:lkvTw!important}
+.lkv-gem .lkv-shine{animation:lkvShine 3.2s ease-in-out infinite}
+@keyframes lkvSpin{0%,100%{transform:rotateY(0deg)}40%,60%{transform:rotateY(180deg)}}
+@keyframes lkvShine{0%,55%{transform:skewX(-20deg) translateX(0)}85%,100%{transform:skewX(-20deg) translateX(80px)}}
+#v2prog .v2pi,html.lk-vault.lk-v2 dialog.bpdlg .lkv-dgi,html.lk-vault.lk-v2 dialog.bpdlg .upi{animation:lkvGlow 2.6s ease-in-out infinite;perspective:200px}
+@keyframes lkvGlow{0%,100%{box-shadow:0 4px 12px rgba(142,79,87,.18),0 0 0 rgba(240,211,154,0)}50%{box-shadow:0 4px 14px rgba(142,79,87,.22),0 0 22px 6px rgba(240,211,154,.75)}}
+html.lk-vault.lk-v2 dialog.bpdlg .lkv-dgi svg,html.lk-vault.lk-v2 dialog.bpdlg .upi svg{animation:none!important;filter:drop-shadow(0 0 6px rgba(246,226,176,.9))}
+#v2prog .v2pi svg{filter:drop-shadow(0 0 4px rgba(246,226,176,.9))}
+@media(prefers-reduced-motion:reduce){.lkv-gem>path,.lkv-gem>g,.lkv-gem .lkv-shine,#v2prog .v2pi{animation:none!important}}
+/* היהלום בתלת־ממד: בלי עיגול סביבו, רק היהלום עם בוהק */
+#v2prog .v2pi,html.lk-vault.lk-v2 dialog.bpdlg .lkv-dgi,html.lk-vault.lk-v2 dialog.bpdlg .upi{background:none!important;border:0!important;box-shadow:none!important;animation:none!important;border-radius:0!important}
+#v2prog .v2pi{width:42px;height:42px}
+html.lk-vault.lk-v2 dialog.bpdlg .lkv-dgi,html.lk-vault.lk-v2 dialog.bpdlg .upi{width:72px;height:72px}
+.lkv-gem3d{display:block;filter:drop-shadow(0 0 7px rgba(246,214,150,.85)) drop-shadow(0 4px 6px rgba(122,63,72,.25));animation:lkvGlow2 2.6s ease-in-out infinite}
+@keyframes lkvGlow2{0%,100%{filter:drop-shadow(0 0 4px rgba(246,214,150,.6)) drop-shadow(0 4px 6px rgba(122,63,72,.25))}50%{filter:drop-shadow(0 0 12px rgba(250,224,160,1)) drop-shadow(0 4px 6px rgba(122,63,72,.25))}}
+@media(prefers-reduced-motion:reduce){.lkv-gem3d{animation:none}}
