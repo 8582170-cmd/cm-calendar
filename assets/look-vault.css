@@ -637,3 +637,14 @@ html.lk-vault .pkc-c .lkv-rec{top:12px!important;max-width:calc(100% - 24px);whi
 html.lk-vault .cn-top .cn-menu a{padding:6px 11px!important;text-shadow:0 1px 2px rgba(58,42,44,.16)!important}}
 @media(max-width:1360px) and (min-width:1001px){html.lk-vault .cn-top .cn-menu{gap:2px!important}html.lk-vault .cn-top .cn-menu a{padding:6px 7px!important}}
 @media(max-width:1180px) and (min-width:1001px){html.lk-vault .cn-top .cn-menu a{padding:5px 4px!important}}
+html.lk-vault .lkv-foot .lkv-copy{border-top:1px solid rgba(233,211,166,.22);margin-top:22px;padding:14px 16px 4px;text-align:center;font-size:13.5px;color:rgba(243,227,194,.78)}
+html.lk-vault .lkv-foot .lkv-copy a{color:#e7c98d;text-decoration:none;font-weight:700}
+html.lk-vault .lkv-foot .lkv-copy a:hover{text-decoration:underline}
+/* הפתיח נכנס כולו במסך: הרוחב מוגבל לפי גובה המסך (יחס 16:9), במרכז */
+@media(min-width:761px){
+html.lk-vault #cnintro .cn-bnr-m{width:min(100%,calc((100vh - 128px) * 16 / 9))!important;margin:0 auto!important}
+html.lk-vault .lkv-hero .lkv-k{font-size:clamp(16px,min(2vw,3.4vh),36px)!important}
+html.lk-vault .lkv-hero h2{font-size:clamp(36px,min(5.4vw,9.4vh),118px)!important}
+html.lk-vault .lkv-hero .lkv-cd{margin:min(1.2vw,2vh) 0 min(1.6vw,2.6vh)!important}
+}
+@media(min-width:761px){html.lk-vault #cnintro .cn-bnr-m{margin-top:30px!important;width:min(100%,calc((100vh - 150px) * 16 / 9))!important}}
