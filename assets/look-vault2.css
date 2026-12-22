@@ -175,3 +175,15 @@ html.lk-vault.lk-v2 #cnintro .lkv-hero h2{font-size:clamp(30px,min(12.6cqh,6vw),
 html.lk-vault.lk-v2 #cnintro .lkv-hero .lkv-k{font-size:clamp(14px,4.6cqh,40px)!important;text-shadow:0 1px 10px rgba(251,246,238,.9)}
 html.lk-vault.lk-v2 #cnintro .lkv-hero .lkv-cd{margin:1.4cqh 0 0!important}
 }
+/* vault2 מחשב: השעון יורד מהתמונה אל מתחת לכפתורים, ברווח שמעל "איך זה עובד" */
+@media(min-width:761px){
+html.lk-vault.lk-v2 #cnintro .cn-bnr-m .lkv-hero .lkv-cd{display:none!important}
+html.lk-vault.lk-v2 #cnintro .lkv-hm .lkv-cd{display:flex!important;order:2;margin:0!important;gap:10px!important}
+html.lk-vault.lk-v2 #cnintro .lkv-hm .lkv-bt{order:1}
+html.lk-vault.lk-v2 #cnintro .lkv-hm .lkv-tp{order:3}
+html.lk-vault.lk-v2 #cnintro .lkv-hm .lkv-cd span{min-width:62px;padding:7px 10px 6px;font-size:12.5px;border-radius:12px;background:#fff;border:1px solid var(--v-line);box-shadow:var(--v-sh)}
+html.lk-vault.lk-v2 #cnintro .lkv-hm .lkv-cd b{font-size:26px}
+}
+@media(min-width:761px){html.lk-vault.lk-v2 #cnintro .lkv-hm.v2cdabs{position:relative}
+html.lk-vault.lk-v2 #cnintro .lkv-hm.v2cdabs .lkv-cd{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);z-index:2}}
+@media(min-width:761px){html.lk-vault.lk-v2 #cnintro{overflow:visible!important;position:relative;z-index:3}}

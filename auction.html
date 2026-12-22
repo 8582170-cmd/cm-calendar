@@ -645,7 +645,7 @@ function buyView(){
     var m=$('cnmenu');}
   function cineOn(){var k=cnK();return !!(k&&(k.on||k.prods)&&window.MLCine)}
   /* מראה "חדר האוצרות" (cfg.cine.look = 'vault', או ?look=vault לתצוגה מקדימה, ?look=off לכיבוי): רק עיצוב, בקובץ נפרד */
-  function lookApply(){var q=Q.get('look'),k=cnK(),l=q?(q==='vault'||q==='vault2'?'vault':''):(k&&k.look==='vault'?'vault':''),h=document.documentElement;h.classList.toggle('lk-vault',l==='vault');h.classList.toggle('lk-v2',q==='vault2');if(q==='vault2'&&!$('lkcss2')){var l2=document.createElement('link');l2.id='lkcss2';l2.rel='stylesheet';l2.href='/assets/look-vault2.css?v=10';document.head.appendChild(l2)}
+  function lookApply(){var q=Q.get('look'),k=cnK(),l=q?(q==='vault'||q==='vault2'?'vault':''):(k&&k.look==='vault'?'vault':''),h=document.documentElement;h.classList.toggle('lk-vault',l==='vault');h.classList.toggle('lk-v2',q==='vault2');if(q==='vault2'&&!$('lkcss2')){var l2=document.createElement('link');l2.id='lkcss2';l2.rel='stylesheet';l2.href='/assets/look-vault2.css?v=13';document.head.appendChild(l2)}
     if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=29';document.head.appendChild(ln)}}
   function cineInit(c){lookApply();var k=cnK();if(!k||!(k.on||k.prods)||!window.MLCine)return;
     if(cnI()&&$('cnintro'))MLCine.intro($('cnintro'),k,{title:c.title,logo:c.logo});
@@ -795,7 +795,12 @@ function buyView(){
     sec.addEventListener('click',function(e){var s=e.target.closest('.v2nv [data-st]');if(s){hov=true;go((fi-(+s.dataset.st)+n)%n);setTimeout(function(){hov=false},4000);return}
       var b=e.target.closest('[data-add],[data-det]');if(!b||!b.closest('.v2info'))return;var id=b.dataset.add||b.dataset.det;if(b.dataset.det){openDet(id,b);return}
       var o=document.querySelector('#grid .cn-hall:not(.cn-tophall) .prod[data-pid="'+id+'"]'),ad=o&&o.querySelector('.cn-add');if(ad){ad.click();var fim=its[fi]&&its[fi].querySelector('img');if(fim)v2Fly(b,fim);b.textContent='✓ נוסף לסל';setTimeout(function(){b.textContent='הוספה לסל'},1500)}})}
-  function v2Init(){if(!isV2())return;v2AmNote();var t0=Date.now();(function w(){if(window.__lkvV&&$('cnprods')){v2Halls(window.__lkvV);v2Ring();return}if(Date.now()-t0<15000)setTimeout(w,250)})()}
+  /* vault2: השעון שמתחת לכפתורים נכנס לרווח הריק שמעל "איך זה עובד" בלי להזיז אותו, אם יש שם מספיק מקום */
+  function v2CdFit(){var hm=document.querySelector('#cnintro .lkv-hm'),cd=hm&&hm.querySelector('.lkv-cd');if(!cd)return;if(window.innerWidth<761){hm.classList.remove('v2cdabs');return}
+    hm.classList.add('v2cdabs');var hb=hm.getBoundingClientRect().bottom,need=cd.offsetHeight+14,nx=null,w=document.createTreeWalker(document.body,NodeFilter.SHOW_ELEMENT),n;
+    while((n=w.nextNode())){if(hm.contains(n)||n.contains(hm)||n.children.length)continue;var r=n.getBoundingClientRect();if(r.top<hb-1||!r.height||!r.width)continue;var cs=getComputedStyle(n);if(cs.visibility==='hidden'||cs.opacity==='0')continue;if(n.textContent.trim()||/^(IMG|INPUT|BUTTON|svg)$/i.test(n.tagName)){if(nx==null||r.top<nx)nx=r.top}}
+    if(nx==null||nx-hb<need)hm.classList.remove('v2cdabs')}
+  function v2Init(){if(!isV2())return;v2AmNote();setTimeout(v2CdFit,1500);setTimeout(v2CdFit,4000);window.addEventListener('resize',function(){clearTimeout(v2CdFit.t);v2CdFit.t=setTimeout(v2CdFit,300)});var t0=Date.now();(function w(){if(window.__lkvV&&$('cnprods')){v2Halls(window.__lkvV);v2Ring();return}if(Date.now()-t0<15000)setTimeout(w,250)})()}
   /* אוצרות נבחרים (נבנה מחדש כשרשימת "הכי מבוקשים" נטענת, כי היא נטענת בנפרד) */
   function lkvFeat(main,sec){
       /* אוצרות נבחרים: המוצרים שהוגדרו גדולים (גודל במוצר) ואחריהם הכי מבוקשים. כרטיסים גדולים, והכפתורים מפעילים את הכרטיס המקורי (אותו סל) */
