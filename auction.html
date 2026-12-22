@@ -826,9 +826,9 @@ function buyView(){
       anim=rin.animate([{transform:'translate3d(0,0,'+(-R)+'px) rotateY(0deg)'},{transform:'translate3d(0,0,'+(-R)+'px) rotateY(-360deg)'}],{duration:PER,iterations:Infinity});AN=[anim];
       AN.forEach(function(x){x.currentTime=tm});if(!pl&&!(auto&&!hov))AN.forEach(function(x){x.pause()})};
     var setT=function(tm){AN.forEach(function(x){x.currentTime=tm})},pauseAll=function(){AN.forEach(function(x){x.pause()})},playAll=function(){AN.forEach(function(x){x.play()})},rateAll=function(r){AN.forEach(function(x){x.updatePlaybackRate(r)})};
-    /* תנועה בצעדים: הקשת עומדת כ־2 שניות, ואז זזה אוצר אחד בתנועה רכה (אנימציה של הדפדפן עצמו), וחוזר חלילה.
+    /* תנועה בצעדים: הקשת עומדת כ־1.2 שניות, ואז זזה אוצר אחד בתנועה רכה (אנימציה של הדפדפן עצמו), וחוזר חלילה.
        כך רוב הזמן אין תנועה בכלל, והמעבר קצר וחלק גם במחשבים חלשים */
-    var HOLD=2000,SM=900,last=performance.now(),stepA=null,stepT=null;
+    var HOLD=1200,SM=900,last=performance.now(),stepA=null,stepT=null;
     var draw=function(){ang=angOf(stepT!=null?stepT:curT());front()};
     var endStep=function(){if(!stepA)return;var s=stepA;stepA=null;s.onfinish=null;setT(stepT);s.cancel();stepT=null;tw=null};
     var tw=null,tween=function(to,ms,done){endStep();var fr=curT(),d=((to-fr)%PER+PER*1.5)%PER-PER/2;pauseAll();var T=function(tm){return 'translate3d(0,0,'+(-R)+'px) rotateY('+angOf(tm).toFixed(3)+'deg)'};
