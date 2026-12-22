@@ -867,6 +867,7 @@ module.exports = async (req, res) => {
       const S = await site(), later = !!b.later;
       if (later && !cfgOf(s).allowUnpaid) return json(res, 403, { error: 'later', message: 'במכירה הזאת אפשר להזמין רק עם תשלום' });
       if (!later && !PAY.provs(s, S).length) return json(res, 409, { error: 'pay', message: 'התשלום באתר עוד לא הוגדר במכירה הזאת' });
+      /* הגיע דרך קישור של שגריר (מספר רכישה, או טלפון/מייל בקישורים ישנים): נשמר בהזמנה */{ const am = String(b.am || '').trim().slice(0, 60).replace(/[^\w@.+-]/g, ''); if (am) b.fx = Object.assign({}, b.fx, { amb: am }); }
       const r = await makeOrder(s, b, 'web', reqMeta(req)); if (r.error) return json(res, 400, r);
       /* הזמנה בלי תשלום: נשמרת כממתינה. הכרטיסים מקבלים מספרים רק אחרי שמנהל המכירה מסמן שולם */
       if (later) {
