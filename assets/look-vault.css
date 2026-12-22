@@ -670,3 +670,22 @@ html.lk-vault .lkv-hero .lkv-bt button{font-size:clamp(12px,2.8cqh,22px)!importa
 html.lk-vault .lkv-hero .lkv-bt button.s{font-size:clamp(11px,2.4cqh,19px)!important;padding:1.3cqh 3.2cqh!important}
 html.lk-vault .lkv-hero .lkv-tp{font-size:clamp(10px,2.2cqh,17px)!important;padding:1.4cqh 3.4cqh!important;gap:3cqh!important}
 }}
+/* סיום הסרטון: תמונה בלי העיגול, והעיגול בצד */
+html.lk-vault #cnintro .cn-bnr-m .lkv-endimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:2;opacity:0;transition:opacity .5s ease;pointer-events:none}
+html.lk-vault #cnintro .cn-bnr-m .lkv-badge{position:absolute;z-index:4;height:auto;opacity:0;transition:opacity .9s .3s ease;pointer-events:none;filter:drop-shadow(0 6px 14px rgba(40,20,10,.35));transform-origin:50% 50%}
+html.lk-vault #cnintro .cn-bnr-m.lkv-end .lkv-endimg{opacity:1}
+html.lk-vault #cnintro .cn-bnr-m.lkv-end .lkv-badge{opacity:.82;animation:lkvSway 4.2s ease-in-out infinite alternate}
+@keyframes lkvSway{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@media(prefers-reduced-motion:reduce){html.lk-vault #cnintro .cn-bnr-m.lkv-end .lkv-badge{animation:none}}
+/* מחשב: הכפתורים ופס האמון מתחת לתמונה, בשורה מסודרת, שני כפתורים באותו גודל וצבע */
+@media(min-width:761px){
+html.lk-vault #cnintro .cn-bnr-m .lkv-hero .lkv-bt,html.lk-vault #cnintro .cn-bnr-m .lkv-hero .lkv-tp{display:none!important}
+html.lk-vault #cnintro .lkv-hm{display:flex!important;position:relative;flex-direction:column;align-items:center;gap:16px;padding:22px 16px 6px;background:transparent;opacity:1!important;transform:none!important;pointer-events:auto!important}
+html.lk-vault #cnintro .lkv-hm .lkv-k,html.lk-vault #cnintro .lkv-hm h2,html.lk-vault #cnintro .lkv-hm .lkv-cd{display:none!important}
+html.lk-vault #cnintro .lkv-hm .lkv-bt{display:flex!important;flex-direction:row!important;justify-content:center;gap:16px!important}
+html.lk-vault #cnintro .lkv-hm .lkv-bt button,html.lk-vault #cnintro .lkv-hm .lkv-bt button.s{width:300px;box-sizing:border-box;background:linear-gradient(135deg,#8e4f57,#6b3a46)!important;color:#fff!important;border:2px solid #e7c98d!important;border-radius:999px!important;font:800 18px var(--v-body)!important;padding:15px 22px!important;box-shadow:0 10px 24px rgba(142,79,87,.3)!important;transition:transform .2s}
+html.lk-vault #cnintro .lkv-hm .lkv-bt button:hover{transform:translateY(-2px)}
+html.lk-vault #cnintro .lkv-hm .lkv-tp{display:flex!important;flex-direction:row!important;margin:0!important;font-size:15px!important;padding:11px 26px!important;gap:28px!important;border-radius:999px!important;background:#fff!important;box-shadow:0 4px 14px rgba(60,30,40,.08)!important}
+}
+html.lk-vault #cnintro .cn-bnr-m img.lkv-badge{right:auto!important;bottom:auto!important;inset-inline:auto;height:auto!important;object-fit:contain!important}
+@media(max-width:760px){html.lk-vault #cnintro .lkv-hm{background:var(--v-sand)!important}}
