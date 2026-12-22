@@ -261,3 +261,9 @@ html.lk-vault.lk-v2 #lkv-close h2{display:block!important;font-size:clamp(32px,4
 .v2tgw .v2tg{margin:0}
 /* שורת הקפיצה לאולמות לא נצמדת למעלה בגלילה (היא כיסתה את כותרת האולם ואת האוצרות) */
 .v2nav{position:static!important;background:none!important;flex-wrap:wrap;justify-content:center;overflow:visible;padding:4px 0 18px}
+.v2tgw{gap:12px;flex-wrap:wrap}
+/* בסידור לפי מחיר הבחירה של גלריה / תצוגה מהירה כבר מופיעה ליד החיפוש: שם מסתירים את הכפולה */
+html.lk-v2:not(.v2bt) #cntools .cn-vw{display:none!important}
+/* בסידור לפי מחיר: בלי רווח ריק של האולמות המוסתרים, ושורת החיפוש והמחירים לא נצמדת למעלה (רקע שקוף, היא כיסתה את הכרטיסים בגלילה) */
+html.lk-v2:not(.v2bt) #v2halls{display:none!important}
+html.lk-v2 #cntools{position:static!important;padding-top:6px!important}
