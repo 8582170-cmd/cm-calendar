@@ -656,3 +656,17 @@ html.lk-vault #cnintro .cn-bnr-m video,html.lk-vault #cnintro .cn-bnr-m>img{z-in
 html.lk-vault #cnintro .cn-bnr-m .lkv-hero{z-index:3}
 html.lk-vault .lkv-hero h2{font-size:clamp(36px,min(5vw,9.4vh),118px)!important}
 }
+/* כל מה שבתוך הפתיח מתכווץ לפי גובה הפתיח עצמו, כך שהכול נכנס בכל מסך ובכל זום (יחידות cqh) */
+@supports (container-type:size){@media(min-width:761px){
+html.lk-vault #cnintro .cn-bnr-m{container-type:size}
+html.lk-vault .lkv-hero{padding:4cqh 16px 3cqh!important}
+html.lk-vault .lkv-hero .lkv-k{font-size:clamp(13px,4.2cqh,36px)!important;margin-bottom:.8cqh!important}
+html.lk-vault .lkv-hero h2{font-size:clamp(26px,min(11cqh,5vw),118px)!important;line-height:1.08!important}
+html.lk-vault .lkv-hero .lkv-cd{margin:2cqh 0 2.6cqh!important;gap:1.2cqh!important}
+html.lk-vault .lkv-hero .lkv-cd span{min-width:7.6cqh!important;padding:.8cqh 1.1cqh .6cqh!important;font-size:clamp(9px,1.9cqh,14px)!important;border-radius:1.6cqh!important}
+html.lk-vault .lkv-hero .lkv-cd b{font-size:clamp(14px,4.4cqh,34px)!important}
+html.lk-vault .lkv-hero .lkv-bt{gap:1.4cqh!important}
+html.lk-vault .lkv-hero .lkv-bt button{font-size:clamp(12px,2.8cqh,22px)!important;padding:1.8cqh 4.6cqh!important}
+html.lk-vault .lkv-hero .lkv-bt button.s{font-size:clamp(11px,2.4cqh,19px)!important;padding:1.3cqh 3.2cqh!important}
+html.lk-vault .lkv-hero .lkv-tp{font-size:clamp(10px,2.2cqh,17px)!important;padding:1.4cqh 3.4cqh!important;gap:3cqh!important}
+}}
