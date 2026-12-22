@@ -259,3 +259,5 @@ html.lk-vault.lk-v2 #lkv-close h2{display:block!important;font-size:clamp(32px,4
 /* בחירת הסידור במרכז, מתחת לכותרת "המוצרים בהגרלה" */
 .v2tgw{display:flex;justify-content:center;margin:-6px 0 18px}
 .v2tgw .v2tg{margin:0}
+/* שורת הקפיצה לאולמות לא נצמדת למעלה בגלילה (היא כיסתה את כותרת האולם ואת האוצרות) */
+.v2nav{position:static!important;background:none!important;flex-wrap:wrap;justify-content:center;overflow:visible;padding:4px 0 18px}
