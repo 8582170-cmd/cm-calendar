@@ -646,7 +646,7 @@ function buyView(){
   function cineOn(){var k=cnK();return !!(k&&(k.on||k.prods)&&window.MLCine)}
   /* מראה "חדר האוצרות" (cfg.cine.look = 'vault', או ?look=vault לתצוגה מקדימה, ?look=off לכיבוי): רק עיצוב, בקובץ נפרד */
   function lookApply(){var q=Q.get('look'),k=cnK(),l=q?(q==='vault'||q==='vault2'?'vault':''):(k&&k.look==='vault'?'vault':''),h=document.documentElement;h.classList.toggle('lk-vault',l==='vault');h.classList.toggle('lk-v2',q==='vault2');if(q==='vault2'&&!$('lkcss2')){var l2=document.createElement('link');l2.id='lkcss2';l2.rel='stylesheet';l2.href='/assets/look-vault2.css?v=8';document.head.appendChild(l2)}
-    if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=28';document.head.appendChild(ln)}}
+    if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=29';document.head.appendChild(ln)}}
   function cineInit(c){lookApply();var k=cnK();if(!k||!(k.on||k.prods)||!window.MLCine)return;
     if(cnI()&&$('cnintro'))MLCine.intro($('cnintro'),k,{title:c.title,logo:c.logo});
     cnExtra(c,k);var menu=[];if((S.pkgs||[]).length&&$('cnpk'))menu.push({id:'cnpk',t:X('pkgs')});if($('cnprods'))menu.push({id:'cnprods',t:X('prods')});if($('cnpot'))menu.push({id:'cnpot',t:'חצי קופה',more:1});if($('cndon'))menu.push({id:'cndon',t:'תרומה'});if($('cncen'))menu.push({id:'cncen',t:'מוקדי המכירה – לתשלום במזומן',more:1});if(c.terms)menu.push({href:'?s='+SLUG+'&view=terms',t:'תקנון',more:1});
@@ -888,7 +888,7 @@ function buyView(){
     /* אחרי שהסרטון נגמר: תמונת הסיום בלי העיגול, והעיגול עצמו מוצג בנפרד בצד (מתנדנד קצת ושקוף). בזמן הסרטון לא משתנה כלום */
     var endFx=function(){if(bm.querySelector('.lkv-endimg'))return;var base='/assets/auction/'+encodeURIComponent(SLUG)+'/',ei=new Image();ei.className='lkv-endimg';ei.alt='';ei.onload=function(){bm.appendChild(ei);var bd=document.createElement('img');bd.className='lkv-badge';bd.alt='';bd.src=base+'badge.webp';bm.appendChild(bd);
         var pos=function(){var W=bm.clientWidth,H=bm.clientHeight,vw=Math.min(W,H*16/9),side=(W-vw)/2,s=Math.max(70,Math.min(170,H*.2));bd.style.width=s+'px';if(side>=s+30){bd.style.left=(side-s)/2+'px';bd.style.top=(H*.66-s/2)+'px'}else{bd.style.left=(side+vw*.06)+'px';bd.style.top=(H*.72-s/2)+'px'}};pos();window.addEventListener('resize',pos);requestAnimationFrame(function(){bm.classList.add('lkv-end')})};ei.src=base+'vault-end-clean.jpg'};
-    if(SLUG==='otzroteinu'&&v){v.addEventListener('ended',endFx);v.addEventListener('timeupdate',function(){if(v.duration&&v.currentTime>=v.duration-0.08)endFx()})}
+    if(SLUG==='otzroteinu'&&v&&isV2()){v.addEventListener('ended',endFx);v.addEventListener('timeupdate',function(){if(v.duration&&v.currentTime>=v.duration-0.08)endFx()})}
     if(!v||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches))show();else{v.addEventListener('ended',show);v.addEventListener('timeupdate',function(){if(v.duration&&v.currentTime>=v.duration-0.35)show()});setTimeout(show,14000)}}
   /* כניסה עם מנעול (cfg.lockIn): מסך מלא, לחיצה על המנעול פותחת אותו ומגלה ספירה לאחור וסכום שנצבר. פעם אחת למבקר, עם דילוג */
   function lockIntro(c){var L=c.lockIn;if(!L||!L.on||EMB||(c.intro&&c.intro.on)||(c.cine&&c.cine.on))return;var forced=Q.get('lock')==='1';if(!forced&&(Q.get('preview')||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)))return;
