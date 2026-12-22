@@ -242,3 +242,10 @@ html.lk-vault.lk-v2 #lkv-close h2{display:block!important;font-size:clamp(32px,4
 .v2floor{filter:none;background:radial-gradient(ellipse at center,rgba(120,80,50,.22),rgba(120,80,50,0) 72%)}
 .v2it,.v2it.front{box-shadow:0 10px 22px rgba(60,30,40,.18)}
 .v2fog{position:absolute;left:0;right:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse 60% 70% at 50% 45%,#fffaf0 0%,#f4e9d8 55%,#e9dcc6 100%)}
+/* תווית הלוגו בכרטיסי האולמות (לפי סוג אוצר), כמו בתצוגה לפי מחיר */
+.v2c .v2lg{display:flex;position:absolute;bottom:10px;right:10px;left:auto;z-index:3;gap:4px;align-items:center;background:rgba(255,255,255,.95);border-radius:10px;padding:5px 9px;box-shadow:0 2px 10px rgba(58,42,44,.18);max-width:62%}
+.v2c .v2lg[data-k="bl"]{right:auto;left:10px}
+.v2c .v2lg img{position:static!important;width:auto!important;height:26px!important;max-width:100px;object-fit:contain!important;transform:none!important;background:none!important}
+.v2c .v2lg[hidden]{display:flex}
+.v2q{bottom:auto;top:10px}
+@media(max-width:760px){.v2c .v2lg img{height:20px!important;max-width:70px}}
