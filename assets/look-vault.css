@@ -648,3 +648,11 @@ html.lk-vault .lkv-hero h2{font-size:clamp(36px,min(5.4vw,9.4vh),118px)!importan
 html.lk-vault .lkv-hero .lkv-cd{margin:min(1.2vw,2vh) 0 min(1.6vw,2.6vh)!important}
 }
 @media(min-width:761px){html.lk-vault #cnintro .cn-bnr-m{margin-top:30px!important;width:min(100%,calc((100vh - 150px) * 16 / 9))!important}}
+/* פתיח כמעט לכל רוחב המסך וכל התמונה נראית: הסרטון במרכז בלי חיתוך, והצדדים מתמלאים בתמונת החדר מטושטשת */
+@media(min-width:761px){
+html.lk-vault #cnintro .cn-bnr-m{width:calc(100% - 24px)!important;margin:30px auto 0!important;aspect-ratio:auto!important;height:min(calc(100vh - 150px),calc((100vw - 24px) * 9 / 16))!important;background:#d9c7ad}
+html.lk-vault #cnintro .cn-bnr-m::before{content:"";position:absolute;inset:-40px;z-index:0;background:url(/assets/auction/otzroteinu/vault-end.jpg) center/cover no-repeat;filter:blur(26px) brightness(.92) saturate(1.05);transform:scale(1.08)}
+html.lk-vault #cnintro .cn-bnr-m video,html.lk-vault #cnintro .cn-bnr-m>img{z-index:1;object-fit:contain!important}
+html.lk-vault #cnintro .cn-bnr-m .lkv-hero{z-index:3}
+html.lk-vault .lkv-hero h2{font-size:clamp(36px,min(5vw,9.4vh),118px)!important}
+}

@@ -149,3 +149,21 @@ html.lk-v2:not(.lkr-home) #v2ring{display:none}
 @media(max-width:760px){.v2stage{height:300px;perspective:900px}.v2it{left:-85px;width:170px;height:220px;border-radius:85px 85px 14px 14px}.v2floor{top:250px}.v2nv{top:160px}.v2nv button{width:40px;height:40px}}
 @media(prefers-reduced-motion:reduce){.v2dust{display:none}}
 .v2hot{position:absolute;top:22px;left:50%;transform:translateX(-50%);background:#8e4f57;color:#fff;border-radius:999px;padding:4px 12px;font:800 12.5px "Noto Sans Hebrew",system-ui;white-space:nowrap;box-shadow:0 3px 10px rgba(60,30,40,.25)}
+/* ---- חבילות: תשלומים, חיסכון וסיכויים ---- */
+html.lk-v2 .pkc-c .v2pay{margin:-4px 0 4px;font-size:13.5px;color:rgba(243,227,194,.82);font-weight:600}
+html.lk-v2 .pkc-c .v2save{display:inline-block;margin:6px auto 10px;background:linear-gradient(135deg,#f6e2b0,#d4ac62);color:#3a2a2c;border-radius:999px;padding:6px 16px;font-size:14px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.25);font-family:"Noto Sans Hebrew",system-ui,sans-serif}
+html.lk-v2 .pkc-c .v2save b{font-weight:800;color:#5b2e38}
+html.lk-v2 .lkv-chk .v2odds{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;margin-top:6px;text-align:right}
+html.lk-v2 .lkv-chk .v2odds::before{display:none}
+html.lk-v2 .lkv-chk .v2odds span{font-size:12.5px;color:rgba(243,227,194,.8);grid-column:1/-1}
+html.lk-v2 .lkv-chk .v2odds i{display:block;height:8px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}
+html.lk-v2 .lkv-chk .v2odds s{display:block;height:100%;min-width:8%;border-radius:9px;background:linear-gradient(90deg,#e7c98d,#f6e2b0)}
+html.lk-v2 .lkv-chk .v2odds b{color:#f6e2b0;font-size:15px}
+html.lk-v2 .pkc-c .lkv-chk{min-height:9.4em}
+@media(max-width:760px){html.lk-v2 .pkc-c .v2save{font-size:12.5px;padding:5px 10px}}
+/* מתנות בחבילה: מעבר עכבר (או נגיעה) מגדיל את המתנה */
+html.lk-v2 .pkc-bi .bnt{position:relative;z-index:1;transition:z-index 0s .25s}
+html.lk-v2 .pkc-bi .bnt img{transition:transform .25s ease,box-shadow .25s ease;transform-origin:50% 85%;cursor:zoom-in;position:relative}
+html.lk-v2 .pkc-bi .bnt:hover{z-index:6;transition:z-index 0s}
+html.lk-v2 .pkc-bi .bnt:hover img{transform:scale(2.1);box-shadow:0 14px 34px rgba(30,10,15,.45);border-radius:12px;background:#fff}
+@media(prefers-reduced-motion:reduce){html.lk-v2 .pkc-bi .bnt img{transition:none}}

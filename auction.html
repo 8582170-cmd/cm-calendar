@@ -645,8 +645,8 @@ function buyView(){
     var m=$('cnmenu');}
   function cineOn(){var k=cnK();return !!(k&&(k.on||k.prods)&&window.MLCine)}
   /* מראה "חדר האוצרות" (cfg.cine.look = 'vault', או ?look=vault לתצוגה מקדימה, ?look=off לכיבוי): רק עיצוב, בקובץ נפרד */
-  function lookApply(){var q=Q.get('look'),k=cnK(),l=q?(q==='vault'||q==='vault2'?'vault':''):(k&&k.look==='vault'?'vault':''),h=document.documentElement;h.classList.toggle('lk-vault',l==='vault');h.classList.toggle('lk-v2',q==='vault2');if(q==='vault2'&&!$('lkcss2')){var l2=document.createElement('link');l2.id='lkcss2';l2.rel='stylesheet';l2.href='/assets/look-vault2.css?v=4';document.head.appendChild(l2)}
-    if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=24';document.head.appendChild(ln)}}
+  function lookApply(){var q=Q.get('look'),k=cnK(),l=q?(q==='vault'||q==='vault2'?'vault':''):(k&&k.look==='vault'?'vault':''),h=document.documentElement;h.classList.toggle('lk-vault',l==='vault');h.classList.toggle('lk-v2',q==='vault2');if(q==='vault2'&&!$('lkcss2')){var l2=document.createElement('link');l2.id='lkcss2';l2.rel='stylesheet';l2.href='/assets/look-vault2.css?v=7';document.head.appendChild(l2)}
+    if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=25';document.head.appendChild(ln)}}
   function cineInit(c){lookApply();var k=cnK();if(!k||!(k.on||k.prods)||!window.MLCine)return;
     if(cnI()&&$('cnintro'))MLCine.intro($('cnintro'),k,{title:c.title,logo:c.logo});
     cnExtra(c,k);var menu=[];if((S.pkgs||[]).length&&$('cnpk'))menu.push({id:'cnpk',t:X('pkgs')});if($('cnprods'))menu.push({id:'cnprods',t:X('prods')});if($('cnpot'))menu.push({id:'cnpot',t:'חצי קופה',more:1});if($('cndon'))menu.push({id:'cndon',t:'תרומה'});if($('cncen'))menu.push({id:'cncen',t:'מוקדי המכירה – לתשלום במזומן',more:1});if(c.terms)menu.push({href:'?s='+SLUG+'&view=terms',t:'תקנון',more:1});
@@ -667,7 +667,12 @@ function buyView(){
       var all=!k.products||!k.products.length,q=+k.qty||1,pp=cd.querySelector('.pkc-p');
       if(pp){pp.insertAdjacentHTML('beforebegin','<h4 class="lkv-pn">'+esc(k.name)+'</h4>');if(all)pp.insertAdjacentHTML('afterend','<div class="lkv-was">במקום <s>'+nis(sum*q)+'</s></div><ul class="lkv-chk"><li><b>'+(n*q).toLocaleString('he-IL')+' כרטיסים</b></li><li>'+(q>1?q+' כרטיסים':'כרטיס')+' בהגרלה של כל אוצר</li></ul>')}
       var bt=cd.querySelector('.pkc-bt');if(bt)bt.textContent='ובנוסף – מתנה'+(k.bonus&&k.bonus.mode==='choose'?' לבחירה':'');if(b)b.textContent=cd.classList.contains('on')?'✓ נבחרה':'בחירת '+k.name;
-      if(all&&q===1)cd.insertAdjacentHTML('afterbegin','<span class="lkv-rec">המומלצת · כרטיס לכל אוצר</span>')})}
+      if(all&&q===1)cd.insertAdjacentHTML('afterbegin','<span class="lkv-rec">המומלצת · כרטיס לכל אוצר</span>');
+      /* vault2: תשלומים חודשיים, חיסכון וסרגל סיכויים */
+      if(isV2()&&pp&&+k.price>0){pp.insertAdjacentHTML('afterend','<div class="v2pay">או 12 תשלומים של '+nis(Math.round(k.price/12))+'</div>');
+        if(all){var was=sum*q,sv=was-k.price,pc=Math.round(sv/was*100),wv=cd.querySelector('.lkv-was');if(sv>0&&wv)wv.insertAdjacentHTML('afterend','<div class="v2save">חוסכים <b>'+nis(sv)+'</b> · <b>'+pc+'%</b></div>');
+          var mx=Math.max.apply(null,(S.pkgs||[]).filter(function(x){return x.kind!=='free'&&(!x.products||!x.products.length)}).map(function(x){return +x.qty||1})),ul=cd.querySelector('.lkv-chk');
+          if(ul&&mx>1)ul.insertAdjacentHTML('beforeend','<li class="v2odds"><span>הסיכוי בכל הגרלה</span><i><s style="width:'+Math.round(q/mx*100)+'%"></s></i><b>×'+q+'</b></li>')}}})}
   function lookPk(){var wrap=$('pkgs'),pk=$('cnpk');if(!wrap||!pk||pk.dataset.lkv)return;pk.dataset.lkv=1;var h2=pk.querySelector('h2');if(h2)h2.textContent='חבילות האוצרות';lookPkCards();if(window.MutationObserver)new MutationObserver(function(){lookPkCards()}).observe(wrap,{childList:true,subtree:true});
     var tb=(S.cfg||{}).tb,bo=$('cnbonus');if(bo&&tb&&tb.tiers&&tb.tiers.length){var w=function(x){return x===1?'כרטיס אחד':x+' כרטיסים'};
       bo.innerHTML='<div class="lkv-bon"><h3><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="1"/><path d="M12 8v13M3 12h18M12 8S9 3 7 5s2 3 5 3M12 8s3-5 5-3-2 3-5 3"/></svg>כרטיסי מתנה בקנייה בודדת</h3><div class="lkv-bg">'+tb.tiers.map(function(t){return '<div>קונים <b>'+t[0]+' כרטיסים</b> באותו מחיר<br>מקבלים עוד <b>'+w(t[1])+'</b> מתנה</div>'}).join('')+'</div></div>';pk.appendChild(bo)}
@@ -711,8 +716,8 @@ function buyView(){
     var tg=[].filter.call(document.querySelectorAll('#cntop .cn-box,#cartfab'),function(x){var b=x.getBoundingClientRect();return b.width>0&&b.top>-5&&b.top<window.innerHeight})[0];if(!tg)return;
     var a=img.getBoundingClientRect(),b=tg.getBoundingClientRect();if(!a.width)return;var s=Math.min(a.width,a.height,120),c=img.cloneNode(false);c.removeAttribute('srcset');c.className='v2-fly';
     c.style.cssText='position:fixed;z-index:20000;left:'+(a.left+a.width/2-s/2)+'px;top:'+(a.top+a.height/2-s/2)+'px;width:'+s+'px;height:'+s+'px;object-fit:cover;border-radius:50%;pointer-events:none;box-shadow:0 10px 30px rgba(60,30,40,.35);border:3px solid #fff';
-    document.body.appendChild(c);var dx=b.left+b.width/2-(a.left+a.width/2),dy=b.top+b.height/2-(a.top+a.height/2);
-    var an=c.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+dx*.45+'px,'+(dy*.45-90)+'px) scale(.7)',opacity:1,offset:.5},{transform:'translate('+dx+'px,'+dy+'px) scale(.18)',opacity:.6}],{duration:800,easing:'cubic-bezier(.5,0,.3,1)'});
+    (document.documentElement).appendChild(c);var dx=b.left+b.width/2-(a.left+a.width/2),dy=b.top+b.height/2-(a.top+a.height/2);
+    /* יוצא מהמוצר, קופץ קצת ומתגלגל בקשת אל התיבה */var sg=dx<0?-1:1,an=c.animate([{transform:'translate(0,0) scale(1) rotate(0deg)',opacity:1},{transform:'translate(0,-24px) scale(1.06) rotate(0deg)',opacity:1,offset:.14},{transform:'translate('+dx*.5+'px,'+(Math.min(dy*.5,0)-110)+'px) scale(.62) rotate('+(sg*300)+'deg)',opacity:1,offset:.58},{transform:'translate('+dx+'px,'+dy+'px) scale(.16) rotate('+(sg*620)+'deg)',opacity:.7}],{duration:1000,easing:'cubic-bezier(.45,0,.35,1)'});
     an.onfinish=function(){c.remove();tg.classList.remove('v2-pulse');void tg.offsetWidth;tg.classList.add('v2-pulse')}}
   document.addEventListener('click',function(e){if(!isV2()||!e.target.closest)return;var b=e.target.closest('.cn-add,.lkv-fa,.lkv-dadd,.v2add,.qty .plus,.lkv-spb .lkv-fa');if(!b)return;
     var w=b.closest('.prod,.lkv-fc,.lkv-sp,.v2c,.pdb');var im=w&&w.querySelector('img');if(im)v2Fly(b,im)},true);
@@ -779,13 +784,13 @@ function buyView(){
     var tick=function(t){var dt=Math.min(50,t-(last||t));last=t;if(vis){if(drag){}else if(snap!=null){ang+=(snap-ang)*Math.min(1,dt*.008);if(Math.abs(snap-ang)<.05){ang=snap;snap=null}}else if(Math.abs(vel)>.01){ang+=vel*dt;vel*=Math.pow(.94,dt/16)}else if(auto&&!hov){ang-=dt*.012}draw()}requestAnimationFrame(tick)};
     lay();draw();requestAnimationFrame(tick);window.addEventListener('resize',function(){lay();draw()});
     if(window.IntersectionObserver)new IntersectionObserver(function(es){vis=es[0].isIntersecting}).observe(sec);else vis=true;
-    var stg=sec.querySelector('.v2stage');stg.addEventListener('mouseenter',function(){hov=true});stg.addEventListener('mouseleave',function(){hov=false});
+    var stg=sec.querySelector('.v2stage');sec.addEventListener('mouseenter',function(){hov=true});sec.addEventListener('mouseleave',function(){hov=false});
     stg.addEventListener('pointerdown',function(e){drag={x:e.clientX,a:ang,t:Date.now(),m:0,px:e.clientX,pt:Date.now()};snap=null;vel=0;hov=true;try{stg.setPointerCapture(e.pointerId)}catch(x){}});
     stg.addEventListener('pointermove',function(e){if(!drag)return;var dx=e.clientX-drag.x;drag.m=Math.max(drag.m,Math.abs(dx));ang=drag.a+dx*.28;var now=Date.now();if(now>drag.pt){vel=(e.clientX-drag.px)*.28/(now-drag.pt);drag.px=e.clientX;drag.pt=now}});
     var up=function(e){if(!drag)return;var m=drag.m;drag=null;if(m<6){vel=0;var it=e.target.closest&&e.target.closest('.v2it');if(it){var i=+it.dataset.i;if(i===fi)openDet(ids[i],it);else go(i)}}else{if(Math.abs(vel)<.02)go(((Math.round(-ang/st)%n)+n)%n)}setTimeout(function(){if(e.pointerType!=='mouse')hov=false},2500)};
     stg.addEventListener('pointerup',up);stg.addEventListener('pointercancel',function(){drag=null});
     stg.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'){e.preventDefault();go(fi+1)}else if(e.key==='ArrowRight'){e.preventDefault();go(fi-1+n)}else if(e.key==='Enter'){openDet(ids[fi],stg)}});
-    sec.addEventListener('click',function(e){var s=e.target.closest('[data-st]');if(s){hov=true;go((fi-(+s.dataset.st)+n)%n);setTimeout(function(){hov=false},4000);return}
+    sec.addEventListener('click',function(e){var s=e.target.closest('.v2nv [data-st]');if(s){hov=true;go((fi-(+s.dataset.st)+n)%n);setTimeout(function(){hov=false},4000);return}
       var b=e.target.closest('[data-add],[data-det]');if(!b||!b.closest('.v2info'))return;var id=b.dataset.add||b.dataset.det;if(b.dataset.det){openDet(id,b);return}
       var o=document.querySelector('#grid .cn-hall:not(.cn-tophall) .prod[data-pid="'+id+'"]'),ad=o&&o.querySelector('.cn-add');if(ad){ad.click();var fim=its[fi]&&its[fi].querySelector('img');if(fim)v2Fly(b,fim);b.textContent='✓ נוסף לסל';setTimeout(function(){b.textContent='הוספה לסל'},1500)}})}
   function v2Init(){if(!isV2())return;v2AmNote();var t0=Date.now();(function w(){if(window.__lkvV&&$('cnprods')){v2Halls(window.__lkvV);v2Ring();return}if(Date.now()-t0<15000)setTimeout(w,250)})()}
@@ -851,7 +856,9 @@ function buyView(){
   /* פס התשלום ופס המתנה לא מופיעים מעל תמונת הפתיחה: מוסתרים כל עוד רוב הפתיח על המסך */
   function lkvTopObs(){var bm=document.querySelector('#cnintro .cn-bnr-m'),h=document.documentElement;if(!bm||!window.IntersectionObserver||bm._lkvo)return;bm._lkvo=1;
     new IntersectionObserver(function(es){es.forEach(function(e){h.classList.toggle('lkv-atop',e.isIntersecting&&e.intersectionRatio>.35)})},{threshold:[0,.35,.6,1]}).observe(bm)}
-  function lookTop(c,k){if(!document.documentElement.classList.contains('lk-vault'))return;lkvTopObs();var t=$('cntop');if(!t||t.querySelector('.lkv-strip'))return;
+  function lookTop(c,k){if(!document.documentElement.classList.contains('lk-vault'))return;lkvTopObs();var tt=$('cntop');if(tt&&!tt._lkvr){tt._lkvr=1;tt.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#/"]');if(!a)return;e.preventDefault();e.stopPropagation();
+      /* קישורי הדפים (#/…) בסרגל ובתפריט: מנווטים לדף. בלי זה הסרגל המקורי מנסה לגלול לעוגן ולא קורה כלום */
+      var dr=tt.querySelector('.cn-drop'),bg=tt.querySelector('.cn-burger');if(dr&&!dr.hidden&&bg)bg.click();var h=a.getAttribute('href');if(location.hash===h)window.dispatchEvent(new HashChangeEvent('hashchange'));else location.hash=h},true)}var t=$('cntop');if(!t||t.querySelector('.lkv-strip'))return;
     var ca=c.closeAt?Date.parse(c.closeAt):NaN,two=function(n){return(n<10?'0':'')+n},ct='';
     if(isFinite(ca)){var dd=new Date(ca);try{ct='ביום '+new Intl.DateTimeFormat('he-IL',{weekday:'long',timeZone:'Asia/Jerusalem'}).format(dd).replace(/^יום\s*/,'')+', '+new Intl.DateTimeFormat('he-IL',{day:'numeric',month:'numeric',timeZone:'Asia/Jerusalem'}).format(dd)+', בשעה '+new Intl.DateTimeFormat('he-IL',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Jerusalem'}).format(dd)}catch(e){}}
     var st=document.createElement('div');st.className='lkv-strip';st.setAttribute('role','status');t.insertBefore(st,t.firstChild);
