@@ -243,3 +243,9 @@ html.lk-vault .cn-top .cn-brand{max-width:170px}
 @media (max-width:1500px){html.lk-vault .cn-top .lkv-ph{display:none}}
 @media (max-width:760px){html.lk-vault.cnp:not(.cnq) .cn-grid .prod .cn-add{white-space:normal!important;font-size:13px!important;padding:6px 4px!important;line-height:1.2;max-width:100%;box-sizing:border-box}html.lk-vault.cnp:not(.cnq) .cn-grid .prod .cn-row{min-width:0}html.lk-vault.cnp .cn-grid .prod .bd{min-width:0}}
 html.lk-vault.cnp .cn-grid .prod .tag.num::before{white-space:nowrap}@media (max-width:760px){html.lk-vault.cnp .cn-grid .prod .tag.num::before{font-size:7.5px}}
+
+/* מה שכבר מופיע במקום אחר במראה הזה (פס הספירה בסרגל, הכיתוב על הפתיח) לא מוצג פעמיים */
+html.lk-vault #app>.band,html.lk-vault #app>.cdw,html.lk-vault #cncause{display:none!important}
+html.lk-vault #cnintro:has(.lkv-hero) .cn-bnr-b{display:none!important}
+html.lk-vault #cnintro:has(.lkv-hero){padding-bottom:0!important}
+html.lk-vault #app>.top.hhp{background:var(--v-sand-2)!important;color:var(--v-ink)!important}html.lk-vault #app>.top.hhp *{color:var(--v-ink)!important}
