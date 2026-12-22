@@ -676,7 +676,7 @@ function buyView(){
   function cineOn(){var k=cnK();return !!(k&&(k.on||k.prods)&&window.MLCine)}
   /* מראה "חדר האוצרות" (cfg.cine.look = 'vault', או ?look=vault לתצוגה מקדימה, ?look=off לכיבוי): רק עיצוב, בקובץ נפרד */
   /* המראה לפי הגדרת המכירה (cfg.cine.look: '' / vault / vault2), או לפי הכתובת לתצוגה: ?look=vault, ?look=vault2, ?look=vault3 (המראה הרגיל, בלי חדר האוצרות) */
-  function lookApply(){var q=Q.get('look'),k=cnK(),c0=(k&&k.look)||'',L0=q?(q==='vault'||q==='vault2'?q:''):(c0==='vault'||c0==='vault2'?c0:''),l=L0?'vault':'',v2=L0==='vault2',h=document.documentElement;h.classList.toggle('lk-vault',l==='vault');h.classList.toggle('lk-v2',v2);if(v2&&!$('lkcss2')){var l2=document.createElement('link');l2.id='lkcss2';l2.rel='stylesheet';l2.href='/assets/look-vault2.css?v=27';document.head.appendChild(l2)}
+  function lookApply(){var q=Q.get('look'),k=cnK(),c0=(k&&k.look)||'',L0=q?(q==='vault'||q==='vault2'?q:''):(c0==='vault'||c0==='vault2'?c0:''),l=L0?'vault':'',v2=L0==='vault2',h=document.documentElement;h.classList.toggle('lk-vault',l==='vault');h.classList.toggle('lk-v2',v2);if(v2&&!$('lkcss2')){var l2=document.createElement('link');l2.id='lkcss2';l2.rel='stylesheet';l2.href='/assets/look-vault2.css?v=28';document.head.appendChild(l2)}
     if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=36';document.head.appendChild(ln)}}
   function cineInit(c){lookApply();var k=cnK();if(!k||!(k.on||k.prods)||!window.MLCine)return;
     if(cnI()&&$('cnintro'))MLCine.intro($('cnintro'),k,{title:c.title,logo:c.logo});
@@ -806,10 +806,11 @@ function buyView(){
   function v2Ring(){if(!isV2()||$('v2ring'))return;var fe=$('lkv-feat');if(!fe)return;var PB=lkvPB(),ids=[].map.call(fe.querySelectorAll('.lkv-fc[data-pid]'),function(a){return a.dataset.pid}).filter(function(id){return PB[id]});var V=window.__lkvV||{};
     /* משלימים עד 10 אוצרות מהיקרים ביותר (מחיר כרטיס ואז שווי) */
     if(ids.length<10){var VP=V.prod||{},sc=function(p){var d=VP[p.num]||{};return (+p.price||0)*1e7+(+d.val||0)};(S.products||[]).filter(function(p){return p.active!==false&&ids.indexOf(String(p.id))<0&&lkvImg(p)}).sort(function(a,b){return sc(b)-sc(a)}).slice(0,10-ids.length).forEach(function(p){ids.push(String(p.id))})}
-    ids=ids.slice(0,12);if(ids.length<5)return;var n=ids.length,sec=document.createElement('section');sec.id='v2ring';sec.className='lkv-sec';
-    var dust='';for(var i=0;i<26;i++)dust+='<i style="left:'+(Math.random()*100).toFixed(1)+'%;top:'+(Math.random()*100).toFixed(1)+'%;animation-delay:-'+(Math.random()*9).toFixed(1)+'s;animation-duration:'+(7+Math.random()*6).toFixed(1)+'s"></i>';
+    /* ?ring=lite: קשת קלה לציור (10 אוצרות, תמונות קטנות, בלי צל ובלי נקודות זהב), שמסתובבת ברציפות */var LITE=Q.get('ring')==='lite';
+    ids=ids.slice(0,LITE?10:12);if(ids.length<5)return;var n=ids.length,sec=document.createElement('section');sec.id='v2ring';sec.className='lkv-sec'+(LITE?' v2lite':'');
+    var dust='';for(var i=0;i<(LITE?0:26);i++)dust+='<i style="left:'+(Math.random()*100).toFixed(1)+'%;top:'+(Math.random()*100).toFixed(1)+'%;animation-delay:-'+(Math.random()*9).toFixed(1)+'s;animation-duration:'+(7+Math.random()*6).toFixed(1)+'s"></i>';
     sec.innerHTML='<div class="v2dust" aria-hidden="true">'+dust+'</div><div class="lkv-w"><p class="lkv-kick">על הבמה בחדר האוצרות</p><h2>קשת האוצרות</h2></div><div class="v2stage" tabindex="0" aria-label="קשת האוצרות. חיצים ימינה ושמאלה לסיבוב"><div class="v2ringin">'
-      +ids.map(function(id,i){var p=PB[id],u=lkvImg(p,1)||p.img;return '<button type="button" class="v2it" data-i="'+i+'" data-pid="'+id+'" aria-label="'+esc(p.name)+'">'+(u?'<img src="'+esc(u)+'" alt="" decoding="async" draggable="false">':'')+'<span class="v2k"><small>הקוד לאוצר</small><b>'+esc(p.num)+'</b></span>'+(document.querySelector('#grid .cn-tophall .prod[data-pid="'+id+'"]')?'<span class="v2hot">הכי מבוקש</span>':'')+'</button>'}).join('')
+      +ids.map(function(id,i){var p=PB[id],u=lkvImg(p,LITE?0:1)||p.img;return '<button type="button" class="v2it" data-i="'+i+'" data-pid="'+id+'" aria-label="'+esc(p.name)+'">'+(u?'<img src="'+esc(u)+'" alt="" decoding="async" draggable="false">':'')+'<span class="v2k"><small>הקוד לאוצר</small><b>'+esc(p.num)+'</b></span>'+(document.querySelector('#grid .cn-tophall .prod[data-pid="'+id+'"]')?'<span class="v2hot">הכי מבוקש</span>':'')+'</button>'}).join('')
       +'</div><div class="v2floor" aria-hidden="true"></div></div><div class="v2info" aria-live="polite"></div><div class="v2nv"><button type="button" data-st="1" aria-label="הקודם">›</button><button type="button" data-st="-1" aria-label="הבא">‹</button></div><p class="lkv-allcat"><a href="#/catalog">לכל האוצרות ←</a></p>';
     fe.parentNode.insertBefore(sec,fe);
     var rin=sec.querySelector('.v2ringin'),its=[].slice.call(sec.querySelectorAll('.v2it')),info=sec.querySelector('.v2info'),st=360/n,ang=0,vel=0,auto=!window.matchMedia('(prefers-reduced-motion:reduce)').matches,hov=false,vis=false,drag=null,last=0,fi=-1,R=0;
@@ -836,7 +837,10 @@ function buyView(){
       if(Math.abs(d)<1){setT(mod(fr+d));if(done)done();return}stepT=mod(fr+d);tw=function(){};stepA=rin.animate([{transform:T(fr)},{transform:T(fr+d)}],{duration:ms,easing:'cubic-bezier(.5,0,.2,1)',fill:'forwards'});stepA.onfinish=function(){endStep();last=performance.now();if(done)done()}};
     var resume=function(){last=performance.now()};
     var go=function(k){k=((k%n)+n)%n;tween(mod(k*st/360*PER),SM,resume)};
-    var tick=function(now){if(!sec.isConnected)return;if(vis){draw();if(auto&&!hov&&!drag&&!tw&&now-last>=HOLD)go(fi+1)}else last=now;requestAnimationFrame(tick)};
+    var tick=function(now){if(!sec.isConnected)return;
+      /* קשת קלה: סיבוב רציף (אנימציה של הדפדפן), שנעצר כשהעכבר על אוצר, בגרירה, במעבר לאוצר או כשהקשת לא על המסך */
+      if(LITE){var run=vis&&auto&&!hov&&!drag&&!tw;if(run&&anim.playState!=='running')playAll();else if(!run&&anim.playState==='running')pauseAll();if(vis)draw();requestAnimationFrame(tick);return}
+      if(vis){draw();if(auto&&!hov&&!drag&&!tw&&now-last>=HOLD)go(fi+1)}else last=now;requestAnimationFrame(tick)};
     var setHov=function(v){hov=v;if(!v)last=performance.now()-HOLD+800};
     lay();mk();pauseAll();draw();requestAnimationFrame(tick);window.addEventListener('resize',function(){endStep();lay();mk();pauseAll();draw()});
     if(window.IntersectionObserver)new IntersectionObserver(function(es){vis=es[0].isIntersecting}).observe(sec);else vis=true;
