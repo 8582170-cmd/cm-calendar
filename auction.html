@@ -290,7 +290,7 @@ function cdRun(){clearInterval(CDT);var el=document.getElementById('cdb');if(!el
     el.innerHTML=[[d,'ימים'],[h,'שעות'],[m,'דקות'],[s,'שניות']].filter(function(x,i){return i>0||d>0}).map(function(x){return '<span><b>'+(x[0]<10&&x[1]!=='ימים'?'0':'')+x[0]+'</b><i>'+x[1]+'</i></span>'}).join('')};
   tick();CDT=setInterval(tick,1000)}
 /* רשימת המוצרים והזוכים */
-function winList(j){return '<div class="wins">'+j.products.map(function(p){return '<div class="win">'+(p.img?'<img src="'+esc(p.img)+'" alt="">':'')+'<div><div class="pn">'+p.num+' · '+esc(p.name)+'</div><ul>'+p.winners.map(function(w){return '<li>'+(p.draws>1?'<small>הגרלה '+w.round+': </small>':'')+'<b>'+esc(w.name)+'</b>'+(w.city?', '+esc(w.city):'')+' <small>· כרטיס '+w.serial+'</small></li>'}).join('')+'</ul></div></div>'}).join('')+'</div>'}
+function winList(j){return '<div class="wins">'+j.products.map(function(p){return '<div class="win">'+(p.img?'<img src="'+esc(p.img)+'" alt="">':'')+'<div><div class="pn">'+p.num+' · '+esc(p.name)+'</div><ul>'+p.winners.map(function(w){return '<li>'+(p.draws>1?'<small>הגרלה '+w.round+': </small>':'')+(w.pend?'<b>'+esc([w.ono?'רכישה '+w.ono:'',w.tail||''].filter(Boolean).join(' · '))+'</b> <small>· ממתין לפרסום השם</small>':'<b>'+esc(w.name)+'</b>'+(w.city?', '+esc(w.city):''))+' <small>· כרטיס '+w.serial+'</small></li>'}).join('')+'</ul></div></div>'}).join('')+'</div>'}
 function winView(){get({a:'winners',s:SLUG}).then(function(j){
   if(j._st!==200){closed('רשימת הזוכים לא פורסמה');return}
   document.title='הזוכים · '+j.title;

@@ -108,6 +108,23 @@ function winName(mode, x) {
   if (n.length === 1) return n[0];
   const ph = String((x && x.phone) || ''); return ph ? 'רוכש בטלפון (מסתיים ב־' + ph.slice(-3) + ')' : 'רוכש';
 }
+/* שם הזוכה מתפרסם רק אחרי שהמנהל אישר אותו (cfg.namePub[מזהה ההגרלה] = {n: השם שאושר}). עד אז לציבור: מספר הרכישה ושתי הספרות או האותיות האחרונות של הטלפון או המייל.
+   rows: שורות auction_draw (עם ticket_id). מחזיר Map: מזהה ההגרלה -> {name, city, pend}. שלוש קריאות למסד לכל היותר */
+async function pubWho(s, rows, mode, withCity) {
+  const NP = (s.cfg || {}).namePub || {}, out = new Map(), cids = [...new Set(rows.map(r => r.customer_id).filter(Boolean))], tids = [...new Set(rows.filter(r => !NP[r.id]).map(r => r.ticket_id).filter(Boolean))];
+  const [CU, TK] = await Promise.all([cids.length ? db('auction_customer?id=in.(' + cids.join(',') + ')&select=id,city,phone,email').catch(() => []) : [], tids.length ? db('auction_ticket?id=in.(' + tids.join(',') + ')&select=id,order_id').catch(() => []) : []]);
+  const oids = [...new Set((TK || []).map(x => x.order_id).filter(Boolean))], O = oids.length ? await db('auction_order?id=in.(' + oids.map(x => '"' + x + '"').join(',') + ')&select=id,no').catch(() => []) : [];
+  const cu = new Map((CU || []).map(x => [x.id, x])), tk = new Map((TK || []).map(x => [x.id, x.order_id])), oo = new Map((O || []).map(x => [x.id, x.no]));
+  for (const r of rows) {
+    const c = cu.get(r.customer_id) || {}, np = NP[r.id];
+    if (np && np.n) { out.set(r.id, { name: winName(mode, { name: np.n }), city: withCity ? c.city || '' : '', pend: false }); continue; }
+    /* טלפון: שתי הספרות הראשונות, כוכבית לכל ספרה באמצע, ושתי האחרונות (05******67). מייל: שתי האותיות האחרונות לפני ה־@ */
+    const no = oo.get(tk.get(r.ticket_id)), ph = String(c.phone || '').replace(/\D/g, '').replace(/^972/, '0'), em = String(c.email || '').split('@')[0];
+    const tail = ph.length >= 6 ? '\u200E' + ph.slice(0, 2) + '*'.repeat(ph.length - 4) + ph.slice(-2) : em.length >= 2 ? '\u200E****' + em.slice(-2) + '@' : '';
+    out.set(r.id, { name: '', city: '', pend: true, ono: no ? String(no) : '', tail });
+  }
+  return out;
+}
 const TXT_KEYS = ['kick', 'pkgs', 'prods', 'sum', 'price', 'noPkg', 'prodNo', 'pay', 'faq', 'terms', 'listen', 'badge', 'badgeMid'];
 const txtOf = t => { t = t && typeof t === 'object' ? t : {}; const o = {}; for (const k of TXT_KEYS) { const v = clean(t[k], 40); if (v) o[k] = v; } const i = clean(t.intro, 600), f = clean(t.foot, 400), th = clean(t.thanks, 400); if (i) o.intro = i; if (f) o.foot = f; if (th) o.thanks = th; return o; };
 const wantList = l => Array.isArray(l) ? l.map(x => clean(x, 40)).filter(Boolean).slice(0, 12) : [];
@@ -759,12 +776,10 @@ async function xPick(s, x) {
 const LIVEC = new Map();
 async function liveData(s, now) {
   const c = cfgOf(s);
-  const W0 = (await db('auction_draw?sale_id=eq.' + s.id + "&kind=eq.win&select=id,product_id,round,serial,customer_id,created_at&order=created_at.desc&limit=400").catch(() => [])) || [];
+  const W0 = (await db('auction_draw?sale_id=eq.' + s.id + "&kind=eq.win&select=id,product_id,round,serial,customer_id,ticket_id,created_at&order=created_at.desc&limit=400").catch(() => [])) || [];
   const pm = new Map(s.products.map(p => [p.id, p]));
   const rolling = W0.filter(w => Date.parse(w.created_at) + ROLL > now)[0] || null, shown = W0.filter(w => Date.parse(w.created_at) + ROLL <= now);
-  const ids = [...new Set(shown.map(w => w.customer_id).filter(Boolean))];
-  const CU = ids.length ? await db('auction_customer?id=in.(' + ids.join(',') + ')&select=id,name,city,phone').catch(() => []) : [];
-  const cu = new Map((CU || []).map(x => [x.id, x]));
+  const PW = await pubWho(s, shown.slice(0, 60), c.winNames || c.live.names, c.winCity);
   /* רשימת מספרי הכרטיסים שהשתתפו בהגרלה שמתנהלת עכשיו (מספרים בלבד, בלי שמות), לאנימציית הקופסה. נשמר בזיכרון לפי מזהה ההגרלה */
   let rpool = null;
   if (rolling) {
@@ -778,7 +793,6 @@ async function liveData(s, now) {
     }
     rpool = hit;
   }
-  const mode = c.winNames || c.live.names, nm = x => winName(mode, x);
   const cnt = {}; shown.forEach(w => { cnt[w.product_id] = (cnt[w.product_id] || 0) + 1; });
   const pv = id => { const p = pm.get(id) || {}; return { num: p.num, name: p.name || '', img: p.img || '', draws: +p.draws || 1 }; };
   /* sv: זמן השינוי האחרון במצב (הגרלה שהתחילה או זוכה שנחשף). הדף משווה אותו בין הקובץ לשרת, כדי לא לחזור למצב ישן */
@@ -799,7 +813,7 @@ async function liveData(s, now) {
   }
   return { sv, title: c.title, logo: c.logo, color: c.color, conf: c.live.conf, box: c.live.box, audio: c.live.audio || '', camDefault: !!(c.cine && c.cine.on && !c.cine.cam), now, roll: ROLL, open: isOpen(s),
     rolling: !rolling && xroll ? xroll : rolling ? { pool: rpool ? rpool.pool : [], n: rpool ? rpool.n : 0, id: rolling.id, product: pv(rolling.product_id), round: rolling.round, at: Date.parse(rolling.created_at), revealAt: Date.parse(rolling.created_at) + ROLL } : null,
-    results: shown.slice(0, 60).map(w => ({ id: w.id, product: pv(w.product_id), round: w.round, serial: w.serial, name: nm(cu.get(w.customer_id)), city: c.winCity ? (cu.get(w.customer_id) || {}).city || '' : '', at: Date.parse(w.created_at) })).concat(xres).sort((a, b) => b.at - a.at).slice(0, 60),
+    results: shown.slice(0, 60).map(w => ({ id: w.id, product: pv(w.product_id), round: w.round, serial: w.serial, ...(PW.get(w.id) || { name: '', city: '' }), at: Date.parse(w.created_at) })).concat(xres).sort((a, b) => b.at - a.at).slice(0, 60),
     products: drawSort(s, s.products.filter(p => p.active !== false)).map(p => ({ ...pv(p.id), done: cnt[p.id] || 0 })) };
 }
 /* פרסום המצב כקובץ ב-R2 (live/<מכירה>.js בדלי המדיה הציבורי): הצופים קוראים אותו ישירות, בלי בקשה לשרת, כך שמספר הצופים לא נספר במכסת הבקשות.
@@ -951,16 +965,13 @@ module.exports = async (req, res) => {
       const s = await load(b.s); if (!s) return json(res, 404, { error: 'no sale' });
       const c = cfgOf(s); if (!c.winners) return json(res, 404, { error: 'off' });
       const ap = (s.cfg || {}).altPub || {};
-      const W0 = await db('auction_draw?sale_id=eq.' + s.id + "&select=id,kind,product_id,round,serial,customer_id,created_at&order=round.asc&limit=5000").catch(() => []) || [];
+      const W0 = await db('auction_draw?sale_id=eq.' + s.id + "&select=id,kind,product_id,round,serial,customer_id,ticket_id,created_at&order=round.asc&limit=5000").catch(() => []) || [];
       /* זוכה חלופי שאושר מחליף את הזוכה בהגרלה שנבחרה. חלופי שלא אושר לא מתפרסם */
       const alt = {}; W0.filter(w => w.kind === 'reserve' && ap[w.id]).forEach(w => { alt[w.product_id + ':' + ap[w.id].r] = w; });
       const W = W0.filter(w => w.kind === 'win').map(w => { const x = alt[w.product_id + ':' + w.round]; return x ? { ...x, round: w.round, alt: true } : w; });
       if (!W.length) return json(res, 200, { title: c.title, logo: c.logo, products: [] });
-      const ids = [...new Set(W.map(w => w.customer_id).filter(Boolean))];
-      const CU = ids.length ? await db('auction_customer?id=in.(' + ids.join(',') + ')&select=id,name,city,phone') : [];
-      const cu = new Map((CU || []).map(x => [x.id, x]));
-      const short = x => winName(c.winNames, x);
-      const by = {}; W.forEach(w => { (by[w.product_id] = by[w.product_id] || []).push({ round: w.round, serial: w.serial, alt: !!w.alt, name: short(cu.get(w.customer_id)), city: c.winCity ? (cu.get(w.customer_id) || {}).city || '' : '' }); });
+      const PW = await pubWho(s, W, c.winNames, c.winCity);
+      const by = {}; W.forEach(w => { (by[w.product_id] = by[w.product_id] || []).push({ round: w.round, serial: w.serial, alt: !!w.alt, ...(PW.get(w.id) || { name: '', city: '' }) }); });
       const products = s.products.filter(p => by[p.id]).sort((x, y) => x.num - y.num).map(p => ({ num: p.num, name: p.name, img: p.img || '', draws: +p.draws || 1, winners: by[p.id] }));
       return json(res, 200, { title: c.title, logo: c.logo, last: W.reduce((m, w) => w.created_at > m ? w.created_at : m, ''), products });
     }
@@ -1319,7 +1330,18 @@ module.exports = async (req, res) => {
       const W = await db('auction_draw?sale_id=eq.' + s.id + '&select=*&order=id.asc&limit=5000') || [];
       const TS = await tStats(s), by = {};
       if (TS) Object.keys(TS.a || {}).forEach(k => { by[k] = +TS.a[k] || 0; }); else (await all('auction_ticket?sale_id=eq.' + s.id + '&void=is.false&select=product_id')).forEach(t => { by[t.product_id] = (by[t.product_id] || 0) + 1; });
-      return json(res, 200, { open: isOpen(s), draws: await withWho(s, W), counts: by, altPub: (s.cfg || {}).altPub || {} });
+      return json(res, 200, { open: isOpen(s), draws: await withWho(s, W), counts: by, altPub: (s.cfg || {}).altPub || {}, namePub: (s.cfg || {}).namePub || {} });
+    }
+    /* פרסום שם של זוכה: name = השם לפרסום (כפי שנרשם, או מתוקן). בלי name: הסתרה חוזרת. מקבל עד 30 בבת אחת (ids) */
+    if (a === 'namePub') {
+      const ids = (Array.isArray(b.ids) ? b.ids : [b.id]).map(Number).filter(x => x > 0).slice(0, 30); if (!ids.length) return json(res, 400, { error: 'id' });
+      const D = await db('auction_draw?sale_id=eq.' + s.id + '&id=in.(' + ids.join(',') + ')&select=id,customer_id') || []; if (!D.length) return json(res, 404, { error: 'no' });
+      const s0 = await load(s.slug, true), np = { ...(((s0 || s).cfg || {}).namePub || {}) }, hide = b.name === null || b.hide;
+      let CU = new Map(); if (!hide && (b.name == null || b.name === '')) { const cids = [...new Set(D.map(d => d.customer_id).filter(Boolean))]; CU = new Map(((cids.length ? await db('auction_customer?id=in.(' + cids.join(',') + ')&select=id,name') : []) || []).map(x => [x.id, x.name])); }
+      for (const d of D) { if (hide) { delete np[d.id]; continue; } const n = clean(b.name != null && b.name !== '' ? b.name : CU.get(d.customer_id) || '', 80).replace(/\s+/g, ' ').trim(); if (n) np[d.id] = { n, by: u.email, at: new Date().toISOString() }; }
+      await db('auction_sale?id=eq.' + s.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ cfg: { ...((s0 || s).cfg || {}), namePub: np }, updated_at: new Date().toISOString() }) }); drop(s.slug);
+      if (cfgOf(s).live.on) { const s2 = await load(s.slug, true).catch(() => null); if (s2) livePubBg(s2); }
+      return json(res, 200, { namePub: np });
     }
     /* זוכה חלופי מתפרסם ברשימת הזוכים רק אחרי אישור מפורש של המנהל, ובמקום הזוכה בהגרלה שבחר */
     if (a === 'altPub') {
@@ -1567,6 +1589,6 @@ async function ymUpload(token, path, buf) {
 }
 module.exports.pkgIdsOf = pkgIdsOf; module.exports._hundred = { hpOf, drawSort, hundredGrant }; module.exports.silN = silN; module.exports.silUpload = silUpload;
 module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.nedHook = nedHook; module.exports.nedHookApply = nedHookApply; module.exports.nedPull = nedPull; module.exports.noteLive = PG.noteLive; module.exports.markPaid = markPaid; module.exports.phoneN = phoneN;; module.exports.drop = drop; module.exports.nedPaid = nedPaid; module.exports.notify = notify; module.exports.load = load; module.exports.tbOf = tbOf; module.exports.makeOrder = makeOrder; module.exports.cfgOf = cfgOf; module.exports.isOpen = isOpen; module.exports.repBy = repBy; module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.markPaid = markPaid; module.exports.pkgLive = pkgLive;
-module.exports._live = { livePub, liveData };
+module.exports._live = { livePub, liveData, pubWho };
 module.exports.autoPaid = autoPaid;
 module.exports.isCenter = isCenter; module.exports.permOf = permOf; module.exports.centerPhones = centerPhones;

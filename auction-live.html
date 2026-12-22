@@ -104,6 +104,8 @@ function audio(url){
     AU.play().catch(function(){b.lastChild.textContent='השידור לא זמין כרגע, נסו שוב';AU=null});
   };
 }
+/* זוכה שהמנהל עוד לא פרסם את שמו: מספר הרכישה וסוף הטלפון או המייל */
+function pendLab(r){return [r.ono?'רכישה '+r.ono:'',r.tail||''].filter(Boolean).join(' · ')}
 function draw(j){if(j&&j.audio!==undefined)audio(j.audio||'');
   if(!$('hd').innerHTML){$('hd').innerHTML=(j.logo?'<img src="'+esc(j.logo)+'" alt="">':'')+'<h1>'+esc(j.title)+'</h1><span class="live"><i></i> ההגרלה בשידור חי</span>';document.title='ההגרלה בשידור חי · '+j.title;if(j.color&&/^#[0-9a-f]{6}$/i.test(j.color))document.documentElement.style.setProperty('--navy',j.color)}
   var R=j.results;
@@ -120,7 +122,7 @@ function draw(j){if(j&&j.audio!==undefined)audio(j.audio||'');
   var fresh=R.filter(function(r){return !seen[r.id]});
   if(fresh.length){
     var r=fresh[fresh.length-1];fresh.forEach(function(x){seen[x.id]=1});
-    var show=function(){$('stage').innerHTML='';showing=MLDrawFX.reveal($('stage'),{product:r.product.num+' · '+r.product.name,round:r.round,draws:r.product.draws,serial:r.serial,name:r.name,city:r.city},{conf:j.conf})};
+    var show=function(){$('stage').innerHTML='';showing=MLDrawFX.reveal($('stage'),{product:r.product.num+' · '+r.product.name,round:r.round,draws:r.product.draws,serial:r.serial,name:r.pend?'':r.name,city:r.pend?pendLab(r):r.city},{conf:j.conf})};
     rollId=null;last=r;
     if(rollEl&&rollEl.flip){var re=rollEl;rollEl=null;re.flip(r.serial,function(){re.stop();show()})}
     else{if(rollEl){rollEl.stop();rollEl=null}show()}
@@ -128,7 +130,7 @@ function draw(j){if(j&&j.audio!==undefined)audio(j.audio||'');
     $('stage').innerHTML=last?'':'<div class="wait"><b>'+(j.open?'המכירה עדיין פתוחה':'ממתינים להתחלת ההגרלות')+'</b>הדף מתעדכן לבד. ברגע שמגרילים, תראו את זה כאן.</div>';
     if(last&&!$('stage').firstChild)showing=MLDrawFX.reveal($('stage'),{product:last.product.num+' · '+last.product.name,round:last.round,draws:last.product.draws,serial:last.serial,name:last.name,city:last.city},{conf:false});
   }
-  $('rs').hidden=!R.length;$('rl').innerHTML=R.map(function(r){return '<li>'+(r.product.img?'<img src="'+esc(r.product.img)+'" alt="">':'')+'<div class="s">'+esc(r.serial)+'</div><div><b>'+esc(r.name)+'</b><small>'+esc(r.product.num+' · '+r.product.name+(r.product.draws>1?' (הגרלה '+r.round+')':''))+(r.city?' · '+esc(r.city):'')+'</small></div></li>'}).join('');
+  $('rs').hidden=!R.length;$('rl').innerHTML=R.map(function(r){return '<li>'+(r.product.img?'<img src="'+esc(r.product.img)+'" alt="">':'')+'<div class="s">'+esc(r.serial)+'</div><div><b>'+(r.pend?esc(pendLab(r))+' <small style="display:inline;font-weight:400">· ממתין לפרסום השם</small>':esc(r.name))+'</b><small>'+esc(r.product.num+' · '+r.product.name+(r.product.draws>1?' (הגרלה '+r.round+')':''))+(r.city?' · '+esc(r.city):'')+'</small></div></li>'}).join('');
   $('ps').hidden=!j.products.length;$('pl').innerHTML=j.products.map(function(p){return '<span class="'+(p.done>=p.draws?'ok':'')+'">'+esc(p.num+' · '+p.name)+(p.done>=p.draws?' ✓':'')+'</span>'}).join('');
 }
 /* מצב הדגמה (&demo=1): אותו דף ואותן אנימציות, עם הגרלות מדומות בדפדפן בלבד. שום דבר לא נשלח לשרת ולא נשמר */
