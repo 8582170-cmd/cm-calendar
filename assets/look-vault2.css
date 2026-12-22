@@ -215,3 +215,9 @@ html.lk-vault.lk-v2 dialog.bpdlg .lkv-dgi,html.lk-vault.lk-v2 dialog.bpdlg .upi{
 .lkv-gem3d{display:block;filter:drop-shadow(0 0 7px rgba(246,214,150,.85)) drop-shadow(0 4px 6px rgba(122,63,72,.25));animation:lkvGlow2 2.6s ease-in-out infinite}
 @keyframes lkvGlow2{0%,100%{filter:drop-shadow(0 0 4px rgba(246,214,150,.6)) drop-shadow(0 4px 6px rgba(122,63,72,.25))}50%{filter:drop-shadow(0 0 12px rgba(250,224,160,1)) drop-shadow(0 4px 6px rgba(122,63,72,.25))}}
 @media(prefers-reduced-motion:reduce){.lkv-gem3d{animation:none}}
+/* קשת האוצרות: תנועה חלקה */
+.v2ringin{will-change:transform}
+.v2it{will-change:transform,opacity;transform-style:flat}
+.v2it img{transform:translateZ(0)}
+.v2it.front{transition:box-shadow .5s ease}
+.v2info{min-height:170px;contain:layout}
