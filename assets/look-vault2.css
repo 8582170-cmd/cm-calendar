@@ -250,6 +250,6 @@ html.lk-vault.lk-v2 #lkv-close h2{display:block!important;font-size:clamp(32px,4
 .v2q{bottom:auto;top:10px}
 @media(max-width:760px){.v2c .v2lg img{height:20px!important;max-width:70px}}
 /* שם האוצר, המחיר והכפתורים קרובים יותר לקשת */
-.v2info{margin-top:-48px}
+.v2info{margin-top:-78px}
 .v2ir{margin:4px 0 8px}
-@media(max-width:760px){.v2info{margin-top:-40px}}
+@media(max-width:760px){.v2info{margin-top:-66px}}
