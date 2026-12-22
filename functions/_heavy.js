@@ -3,11 +3,15 @@
    אם השרת הכבד לא עונה בזמן, הבקשה מטופלת כאן כמו תמיד. השרת נרדם כשאין שימוש, ולכן מסך הניהול שולח "heavyWake" כשהוא נטען */
 /* ברירת המחדל: הפעולות הכבדות בכל האתר. כל כלל: <קובץ api>:<c בכתובת, או * לכל>:<פעולות מופרדות בפסיק>. HEAVY_RULES בהגדרות מחליף את הרשימה */
 const DEF = [
-  'pricing:_auction:report,tickets,orders,customers,pview,get,siteStats', /* מכירה סינית: דוחות, רשימות, מסך הניהול, קישורי צפייה, סטטיסטיקות האתר */
-  'pricing:_give:report,donations,get,siteStats',                         /* אתר התרמה: דוח, רשימת תרומות, מסך הניהול, סטטיסטיקות */
+  'pricing:_auction:report,tickets,orders,customers,pview,get,siteStats,products,pkgs,reps', /* מכירה סינית: דוחות, רשימות, מסך הניהול, קישורי צפייה, סטטיסטיקות האתר, שמירת מוצרים, חבילות ומגייסים */
+  'pricing:_give:report,donations,get,siteStats,repsSave,teamsSave',                         /* אתר התרמה: דוח, רשימת תרומות, מסך הניהול, סטטיסטיקות, שמירת נציגים וקבוצות */
   'admin:*:fin,health,pdfstats,signlist,backup'                           /* הניהול של האתר: כספים, בדיקת מערכת, סטטיסטיקות, גיבוי */
 ].join(';');
 const TIMEOUT = 12000;
+/* פעולות ששומרות (רשימות בניהול): אם השרת הכבד לא ענה בזמן, ייתכן שכבר שמר חלק. לא מריצים אותן שוב כאן (כדי לא ליצור שורות כפולות),
+   אלא מחזירים שגיאה, והמסך מציג מה לא נשמר. רק כשאי אפשר בכלל להתחבר אליו, מטפלים כאן כרגיל */
+const WRITES = ['products', 'pkgs', 'reps', 'repsSave', 'teamsSave'];
+const notSaved = () => new Response(JSON.stringify({ error: 'heavy', message: 'השרת לא ענה בזמן. ייתכן שחלק נשמר: רעננו את הדף ובדקו לפני ששומרים שוב' }), { status: 504, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const rules = env => String((env && env.HEAVY_RULES) || DEF).split(';').map(r => r.trim().split(':')).filter(r => r.length === 3).map(([n, c, a]) => ({ n, c, a: a.split(',').map(x => x.trim()).filter(Boolean) }));
 export function heavyOn(env) { return !!(env && /^https:\/\//.test(env.HEAVY_URL || '') && (env.HEAVY_KEY || '').length >= 16); }
 /* הפעולה בבקשה: a או action, בכתובת או בגוף (JSON) */
@@ -31,8 +35,8 @@ export async function maybeHeavy(context, name, local) {
     const body = ['GET', 'HEAD'].includes(request.method) ? undefined : await request.clone().arrayBuffer();
     const r = await fetch(env.HEAVY_URL.replace(/\/$/, '') + u.pathname + u.search, { method: request.method, headers: h, body, signal: ac.signal });
     clearTimeout(t);
-    if (r.status >= 500 || r.status === 403 || r.status === 404) { console.error('heavy', a, r.status); return local(); } /* תקלה בשרת הכבד: מטפלים כאן */
+    if (r.status >= 500 || r.status === 403 || r.status === 404) { console.error('heavy', a, r.status); if (WRITES.includes(a) && r.status >= 500) return notSaved(); return local(); } /* תקלה בשרת הכבד: מטפלים כאן (שמירה: לא מריצים שוב) */
     const oh = new Headers(r.headers); oh.set('x-heavy', '1');
     return new Response(r.body, { status: r.status, headers: oh });
-  } catch (e) { clearTimeout(t); console.error('heavy', a, e.message); return local(); }
+  } catch (e) { clearTimeout(t); console.error('heavy', a, e.message); if (WRITES.includes(a) && e.name === 'AbortError') return notSaved(); return local(); }
 }
