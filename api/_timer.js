@@ -504,7 +504,7 @@ async function guest(req, res, b) {
     if (b.act === 'rprev' || b.act === 'rcopy') {
       const em = String((cur.paid && cur.paid.email) || '').toLowerCase(); if (!em) return json(res, 200, { events: [] });
       const E = ((await db('timer_event?email=eq.' + encodeURIComponent(em) + '&slug=neq.' + s + '&select=slug,title,date&order=date.desc.nullslast&limit=50').catch(() => [])) || []);
-      if (b.act === 'rprev') { const out = []; for (const e of E) { const n = ((await db('timer_recip?slug=eq.' + e.slug + '&status=neq.unsub&select=id&limit=10000').catch(() => [])) || []).length; if (n) out.push({ ...e, n }); } return json(res, 200, { events: out }); }
+      if (b.act === 'rprev') { const out = [], { dbCount } = require('./_lib'); for (const e of E.slice(0, 30)) { const n = await dbCount('timer_recip?slug=eq.' + e.slug + '&status=neq.unsub&select=id').catch(() => 0); if (n) out.push({ ...e, n }); } /* ספירה בלי להוריד את הרשימות, ועד 30 אירועים (מגבלת הפניות בבקשה) */ return json(res, 200, { events: out }); }
       const from = E.find(e => e.slug === String(b.from || '')); if (!from) return json(res, 403, { error: 'from' });
       const src = (await db('timer_recip?slug=eq.' + from.slug + '&status=neq.unsub&select=name,email,phone,grp,cnt,dir_id,email_src&order=id.asc&limit=10000').catch(() => db('timer_recip?slug=eq.' + from.slug + '&status=neq.unsub&select=name,email,phone,grp,cnt&order=id.asc&limit=10000'))) || [];
       const have = (await db('timer_recip?slug=eq.' + s + '&select=email,phone&limit=10000')) || [], HE = new Set(have.map(x => x.email)), HP = new Set(have.map(x => x.phone).filter(Boolean));

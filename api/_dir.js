@@ -268,8 +268,9 @@ async function admin(b) {
   if (a === 'dir_cfgset') { const c = b.cfg || {}; await saveSetting('dircfg', { on: !!c.on, free: !!c.free, voice: !!c.voice, mail: !!c.mail, greet: !!c.greet, ivrMail: !!c.ivrMail, ivrRemove: !!c.ivrRemove, maxAdd: parseInt(c.maxAdd, 10) || 2000 }); return { cfg: await cfg() }; }
   if (a === 'dir_books') {
     const L = await books('', true), out = [];
-    for (const k of L) { const n = (await db('dir_person?books=cs.%7B' + k.id + '%7D&select=id&limit=50000').catch(() => [])) || []; out.push({ ...k, n: n.length }); }
-    const tot = (await db('dir_person?select=id&limit=100000').catch(() => [])) || [], bl = (await db('dir_block?select=phone&limit=100000').catch(() => [])) || [];
+    /* ספירות בלי להוריד את הרשימות (פנייה אחת לכל ספירה) */const { dbCount } = require('./_lib');
+    for (let i = 0; i < L.length; i++) { const k = L[i], n = i < 40 ? await dbCount('dir_person?books=cs.%7B' + k.id + '%7D&select=id').catch(() => 0) : null; out.push({ ...k, n }); } /* מעל 40 מאגרים: בלי ספירה (מגבלת הפניות בבקשה) */
+    const tot = { length: await dbCount('dir_person?select=id').catch(() => 0) }, bl = { length: await dbCount('dir_block?select=phone').catch(() => 0) };
     const EP = await require('./_eventpay').prices().catch(() => ({ plans: [] }));
     return { books: out, total: tot.length, blocked: bl.length, cfg: await cfg(), plans: EP.plans.filter(p => !p.hidden || (p.feats && p.feats.dir)).map(p => ({ id: p.id, name: p.name, dir: !!(p.feats && p.feats.dir) })) };
   }
@@ -289,7 +290,9 @@ async function admin(b) {
     const L = (await db('dir_person?books=cs.%7B' + id + '%7D&select=id,books&limit=50000').catch(() => [])) || [];
     const gone = L.filter(p => (p.books || []).length <= 1).map(p => p.id), keep = L.filter(p => (p.books || []).length > 1);
     for (let i = 0; i < gone.length; i += 200) await db('dir_person?id=in.(' + gone.slice(i, i + 200).join(',') + ')', { method: 'DELETE' });
-    for (const p of keep) await db('dir_person?id=eq.' + p.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ books: p.books.filter(x => x !== id) }) });
+    /* בקבוצות לפי רשימת המאגרים החדשה (פנייה אחת לכל קבוצה של עד 200), ולא פנייה לכל אדם: מגבלת 50 הפניות בבקשה */
+    const G = {}; keep.forEach(p => { const nb = p.books.filter(x => x !== id), k = nb.join(','); (G[k] = G[k] || { nb, ids: [] }).ids.push(p.id); });
+    for (const g of Object.values(G)) for (let i = 0; i < g.ids.length; i += 200) await db('dir_person?id=in.(' + g.ids.slice(i, i + 200).join(',') + ')', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ books: g.nb }) });
     await db('dir_book?id=eq.' + id, { method: 'DELETE' });
     return { ok: true, deleted: gone.length };
   }
@@ -306,7 +309,11 @@ async function admin(b) {
   }
   if (a === 'dir_pdel') { const id = parseInt(b.id, 10); if (!id) return { error: 'id' }; await db('dir_person?id=eq.' + id, { method: 'DELETE' }); return { ok: true }; }
   if (a === 'dir_blocklist') { const L = (await db('dir_block?select=phone,why,created_at&order=created_at.desc&limit=5000').catch(() => [])) || []; return { rows: L }; }
-  if (a === 'dir_blockadd') { const L = String(b.phones || '').split(/[\s,;]+/).map(ph).filter(Boolean); for (const p of L) await block(p, 'admin'); return { ok: true, n: L.length }; }
+  if (a === 'dir_blockadd') { const L = [...new Set(String(b.phones || '').split(/[\s,;]+/).map(ph).filter(Boolean))].slice(0, 5000);
+    /* בבת אחת, בחלקים של 500 (ולא פנייה לכל מספר): מגבלת 50 הפניות בבקשה */
+    for (let i = 0; i < L.length; i += 500) { const P = L.slice(i, i + 500); await db('dir_block?on_conflict=phone', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify(P.map(p => ({ phone: p, why: 'admin' }))) });
+      await db('timer_recip?phone=in.(' + P.join(',') + ')', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ call_st: 'ביקש הסרה' }) }).catch(() => {}); }
+    return { ok: true, n: L.length }; }
   if (a === 'dir_blockdel') { const p = ph(b.phone); if (!p) return { error: 'phone' }; await db('dir_block?phone=eq.' + p, { method: 'DELETE' }); return { ok: true }; }
   return { error: 'action' };
 }

@@ -156,6 +156,12 @@ async function db(path, opts = {}) {
   }
   return out;
 }
+/* ספירת שורות בלי להוריד אותן (כותרת Content-Range של Supabase): פנייה אחת, גם לטבלה גדולה */
+async function dbCount(path) {
+  const url = env('SUPABASE_URL').replace(/\/$/, ''), key = env('SUPABASE_SERVICE_ROLE_KEY');
+  const r = await fetch(url + '/rest/v1/' + path + (path.includes('?') ? '&' : '?') + 'limit=1', { method: 'HEAD', headers: { apikey: key, ...(key.startsWith('sb_') ? {} : { Authorization: 'Bearer ' + key }), Prefer: 'count=exact' } });
+  const m = /\/(\d+)$/.exec(r.headers.get('content-range') || ''); if (!r.ok || !m) throw new Error('db count ' + r.status); return +m[1];
+}
 async function db1(path, opts = {}) {
   if (opts.meta && opts.body && /^(POST|PATCH)$/.test(opts.method || '')) {
     const { meta, ...rest } = opts; let o = null; try { o = JSON.parse(rest.body); } catch (e) {}
@@ -261,4 +267,4 @@ function json(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
-module.exports = { shared, sharedDrop, loadConfigCached, reqMeta, cdUsable, loadSetting, saveSetting, bestPlan, planInfo, upsertProfile, getUser, PLAN_NAMES, PAID, LP, priceFor, loadConfig, publicPricing, checkCoupon, finalPrice, today, env, db, readBody, json };
+module.exports = { dbCount, shared, sharedDrop, loadConfigCached, reqMeta, cdUsable, loadSetting, saveSetting, bestPlan, planInfo, upsertProfile, getUser, PLAN_NAMES, PAID, LP, priceFor, loadConfig, publicPricing, checkCoupon, finalPrice, today, env, db, readBody, json };

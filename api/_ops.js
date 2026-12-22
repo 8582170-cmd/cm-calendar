@@ -73,6 +73,8 @@ module.exports = async (req, res) => {
     if (a === 'holy') return json(res, 200, { holy: !!(await holyNow()) }); /* לגיבוי ב-GitHub (backup.yml): לא רץ בשבת ובחג */
     if (a === 'keep') return await keep(req, res);
     if (a === 'usage') return await usage(req, res);
+    /* בדיקת המערכת היומית (מ-GitHub, לא תלויה ב-Worker של משימת הלילה): מייל לבעל האתר כשיש תקלה (פעם ביום לאותה רשימה) */
+    if (a === 'health') { if (await holyNow()) return json(res, 200, { skipped: 'shabbat' }); const r = await require('./_health').alert(); return json(res, 200, r || { skipped: 'no mail' }); }
     return json(res, 404, { error: 'no' });
   } catch (e) { console.error('ops', e.message); return json(res, 500, { error: 'ops' }); }
 };

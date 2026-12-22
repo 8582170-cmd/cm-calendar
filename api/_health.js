@@ -62,7 +62,7 @@ async function run() {
 
     /* ---------- פעילות ---------- */
     const last = await loadSetting('cronlast').catch(() => null);
-    if (!last || !last.at) add('act', 'cronrun', 'info', 'עדיין לא נרשמה ריצה של משימת הלילה', 'מעכשיו כל ריצה נרשמת כאן');
+    if (!last || !last.at) add('act', 'cronrun', 'bad', 'משימת הלילה לא רצה (אין שום ריצה רשומה)', 'בלי משימת הלילה לא יוצאות תזכורות ושליחות מתוזמנות', 'ב־Cloudflare: Workers & Pages ← ה־Worker של המשימות (הקוד בקובץ tools/cf-cron-worker.js) ← Settings ← Triggers: Cron "0 4 * * *", ובמשתנים CRON_SECRET כמו באתר');
     else { const h = (Date.now() - Date.parse(last.at)) / 3600e3;
       add('act', 'cronrun', h > 74 ? 'bad' : h > 50 ? 'warn' : 'ok', 'משימת הלילה רצה לאחרונה לפני ' + (h < 1 ? 'פחות משעה' : Math.round(h) + ' שעות'), last.err ? 'שגיאה בריצה האחרונה: ' + last.err : last.skipped ? 'שבת / חג: לא נשלח כלום' : (last.sent != null ? 'נשלחו ' + last.sent + ' תזכורות במייל' : ''), h > 50 ? 'לבדוק ב"משימת הלילה" (אפשר להריץ ידנית), ואת ה־Cron ב־Cloudflare / GitHub' : ''); }
     try {
@@ -105,6 +105,12 @@ async function run() {
     const MT = await loadSetting('maint').catch(() => null);
     if (MT && (MT.on || MT.buy)) add('act', 'maint', 'warn', 'מצב תחזוקה פעיל' + (MT.buy ? ' (הרכישות חסומות)' : ''), MT.text || '', 'לכבות ב"מצב תחזוקה" כשמסיימים');
   }
+  /* ---------- מגבלות התוכניות החינמיות ---------- */
+  try { const r = await fetch(env('SUPABASE_URL').replace(/\/$/, '') + '/rest/v1/rpc/myluach_db_size', { method: 'POST', headers: { apikey: env('SUPABASE_SERVICE_ROLE_KEY'), ...(env('SUPABASE_SERVICE_ROLE_KEY').startsWith('sb_') ? {} : { Authorization: 'Bearer ' + env('SUPABASE_SERVICE_ROLE_KEY') }), 'Content-Type': 'application/json' }, body: '{}' });
+    if (r.ok) { const mb = Math.round(+(await r.json()) / 1048576); add('lim', 'dbsize', mb > 475 ? 'bad' : mb > 400 ? 'warn' : 'ok', 'גודל מסד הנתונים: ' + mb + 'MB מתוך 500MB', mb > 400 ? 'בתוכנית החינמית של Supabase המסד מוגבל ל־500MB. כשהוא מתמלא, כתיבה חדשה נחסמת' : '', mb > 400 ? 'למחוק נתונים ישנים (למשל email_log), או לעבור לתוכנית בתשלום' : ''); } } catch (e) { }
+  if (!env('CF_API_TOKEN') || !env('CF_ACCOUNT_ID')) add('lim', 'cfuse', 'warn', 'מד הבקשות היומי של Cloudflare לא מחובר', 'לא תקבל התראה כשמתקרבים למגבלה של 100 אלף בקשות ביום', 'להוסיף ב־Cloudflare את CF_API_TOKEN (הרשאת Account Analytics: Read) ואת CF_ACCOUNT_ID');
+  else { const U = await loadSetting('opsUsage').catch(() => null); if (U && U.day === new Date().toISOString().slice(0, 10)) { const pct = Math.round(U.n / 1000); add('lim', 'cfuse', pct >= 90 ? 'bad' : pct >= 70 ? 'warn' : 'ok', 'בקשות היום ב־Cloudflare: ' + (+U.n).toLocaleString('en-US') + ' (' + pct + '% מהמגבלה היומית)'); } }
+  add('lim', 'egress', 'info', 'התעבורה היוצאת מ־Supabase (5GB בחודש) נמדדת רק בלוח הבקרה שלהם', '', 'supabase.com ← הארגון ← Usage');
   const order = { bad: 0, warn: 1, info: 2, ok: 3 };
   C.sort((a, b) => order[a.lv] - order[b.lv]);
   return { at: new Date().toISOString(), checks: C, bad: C.filter(x => x.lv === 'bad').length, warn: C.filter(x => x.lv === 'warn').length };

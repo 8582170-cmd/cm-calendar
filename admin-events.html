@@ -100,7 +100,7 @@ function load(){var O=$('#lo');O.innerHTML='<p class="sub">טוען…</p>';api(
     O.onclick=function(e){if(e.target.classList.contains('cdSel')||e.target.id==='cdAll')e.stopPropagation()};
     [].forEach.call(document.querySelectorAll('.cdSel'),function(x){x.onclick=function(e){e.stopPropagation();up()}});
     $('#cdAll').onchange=function(){var v=this.checked;[].forEach.call(document.querySelectorAll('.cdSel'),function(x){x.checked=v});up()};
-    cd.onclick=function(){var L=sel();if(!L.length||!confirm('למחוק '+L.length+' שעונים? אי אפשר לבטל.'))return;$('#cdMsg').textContent='מוחק…';api({action:'ev_clock_del',slugs:L}).then(function(r){$('#cdMsg').textContent='נמחקו '+r.deleted+(r.skipped?' (דולגו '+r.skipped+')':'');load()}).catch(function(e){$('#cdMsg').textContent='❌ '+e.message})}}
+    cd.onclick=function(){var L=sel();if(!L.length||!confirm('למחוק '+L.length+' שעונים? אי אפשר לבטל.'))return;$('#cdMsg').textContent='מוחק…';/* בחלקים של 30 (מגבלת הפניות בשרת) */var D=0,K=0,step=function(i){if(i>=L.length){$('#cdMsg').textContent='נמחקו '+D+(K?' (דולגו '+K+')':'');load();return}api({action:'ev_clock_del',slugs:L.slice(i,i+30)}).then(function(r){D+=r.deleted||0;K+=r.skipped||0;$('#cdMsg').textContent='מוחק… '+Math.min(i+30,L.length)+'/'+L.length;step(i+30)}).catch(function(e){$('#cdMsg').textContent='❌ נמחקו '+D+' מתוך '+L.length+'. השאר לא נמחקו: '+e.message;load()})};step(0)}}
   var p=$('#lp'),n=$('#ln');if(p)p.onclick=function(){LS.page--;load()};if(n)n.onclick=function(){LS.page++;load()};bindRows()}).catch(function(e){O.innerHTML='<p class="msg no">'+esc(e.message)+'</p>'})}
 function bindRows(){[].forEach.call(document.querySelectorAll('tr[data-s]'),function(tr){tr.onclick=function(){open(tr.dataset.s)}})}
 
