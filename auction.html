@@ -806,7 +806,7 @@ function buyView(){
   function v2Ring(){if(!isV2()||$('v2ring'))return;var fe=$('lkv-feat');if(!fe)return;var PB=lkvPB(),ids=[].map.call(fe.querySelectorAll('.lkv-fc[data-pid]'),function(a){return a.dataset.pid}).filter(function(id){return PB[id]});var V=window.__lkvV||{};
     /* משלימים עד 10 אוצרות מהיקרים ביותר (מחיר כרטיס ואז שווי) */
     if(ids.length<10){var VP=V.prod||{},sc=function(p){var d=VP[p.num]||{};return (+p.price||0)*1e7+(+d.val||0)};(S.products||[]).filter(function(p){return p.active!==false&&ids.indexOf(String(p.id))<0&&lkvImg(p)}).sort(function(a,b){return sc(b)-sc(a)}).slice(0,10-ids.length).forEach(function(p){ids.push(String(p.id))})}
-    /* ?ring=lite: קשת שמסתובבת ברציפות, קלה לציור: בלי צל סביב האוצרות ובלי נקודות הזהב (כל האוצרות והתמונות באיכות מלאה) */var LITE=Q.get('ring')==='lite';
+    /* ?ring=lite: קשת שמסתובבת ברציפות, קלה לציור: בלי צל סביב האוצרות ובלי נקודות הזהב (כל האוצרות והתמונות באיכות מלאה) */var LITE=Q.get('ring')!=='step'; /* ברירת המחדל: סיבוב רציף. ?ring=step: התנועה בצעדים הקודמת */
     ids=ids.slice(0,12);if(ids.length<5)return;var n=ids.length,sec=document.createElement('section');sec.id='v2ring';sec.className='lkv-sec'+(LITE?' v2lite':'');
     var dust='';for(var i=0;i<(LITE?0:26);i++)dust+='<i style="left:'+(Math.random()*100).toFixed(1)+'%;top:'+(Math.random()*100).toFixed(1)+'%;animation-delay:-'+(Math.random()*9).toFixed(1)+'s;animation-duration:'+(7+Math.random()*6).toFixed(1)+'s"></i>';
     sec.innerHTML='<div class="v2dust" aria-hidden="true">'+dust+'</div><div class="lkv-w"><p class="lkv-kick">על הבמה בחדר האוצרות</p><h2>קשת האוצרות</h2></div><div class="v2stage" tabindex="0" aria-label="קשת האוצרות. חיצים ימינה ושמאלה לסיבוב"><div class="v2ringin">'
