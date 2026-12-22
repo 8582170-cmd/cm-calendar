@@ -785,3 +785,18 @@ html.lk-vault.cnp .cn-grid .prod .cn-row .lkv-val{white-space:nowrap!important;t
 html.lk-vault.cnp .cn-grid .prod .cn-row .cn-add,html.lk-vault.cnp .cn-grid .prod .cn-row .qty{margin-top:auto!important;align-self:center!important}
 html.lk-vault.cnp .cn-ttrack>.prod{align-self:stretch!important;height:auto!important}
 html.lk-vault.cnp:not(.cnq) .cn-hall .cn-grid .prod .cn-row,html.lk-vault.cnp .cn-hall .cn-grid .prod .cn-row{display:flex!important;flex-direction:column!important;align-items:flex-start!important;flex:1 1 auto!important}
+/* הסבר בונוס הכרטיסים בעיצוב: שורה אחת עם תגית לכל מדרגה */
+.bnote2{display:none}
+html.lk-vault #cnprods .bnote{display:none!important}
+html.lk-vault #cnprods .bnote2{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 12px;margin:0 auto 22px;padding:12px 18px;max-width:max-content;background:linear-gradient(135deg,#fff8ea,#fff);border:1px solid #e7c98d;border-radius:999px;box-shadow:0 6px 20px rgba(142,79,87,.08);color:var(--v-ink)}
+html.lk-vault .bn2l{display:inline-flex;align-items:center;gap:8px;font-family:var(--v-disp);font-size:20px;color:var(--v-ink);white-space:nowrap}
+html.lk-vault .bn2l small{font-family:inherit;font-size:15px;color:var(--v-ink-2)}
+html.lk-vault .bn2i{display:inline-flex;width:28px;height:28px}
+html.lk-vault .bn2i svg{width:28px;height:28px}
+html.lk-vault .bn2t{display:inline-flex;align-items:baseline;gap:6px;background:#fff;border:1px solid #ecdcc4;border-radius:999px;padding:6px 14px;font-size:15px;white-space:nowrap;color:var(--v-ink-2)}
+html.lk-vault .bn2t b{font-size:19px;font-weight:800;color:var(--v-ink)}
+html.lk-vault .bn2t i{font-style:normal;color:#c9a46a}
+html.lk-vault .bn2t em{font-style:normal;font-weight:800;color:var(--v-rose)}
+html.lk-vault .bn2m{font-size:13px;color:var(--v-ink-2);white-space:nowrap}
+html.lk-vault:not(.cpay).lkr-home #cnprods .bnote2{display:none!important}
+@media(max-width:760px){html.lk-vault #cnprods .bnote2{border-radius:18px;padding:10px 12px;gap:8px}html.lk-vault .bn2l{flex-basis:100%;justify-content:center;font-size:18px}html.lk-vault .bn2t{padding:5px 10px;font-size:14px}html.lk-vault .bn2t b{font-size:17px}}
