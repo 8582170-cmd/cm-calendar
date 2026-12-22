@@ -148,3 +148,4 @@ html.lk-v2:not(.lkr-home) #v2ring{display:none}
 #v2ring .lkv-allcat{position:relative;z-index:2;margin:10px 0 0}
 @media(max-width:760px){.v2stage{height:300px;perspective:900px}.v2it{left:-85px;width:170px;height:220px;border-radius:85px 85px 14px 14px}.v2floor{top:250px}.v2nv{top:160px}.v2nv button{width:40px;height:40px}}
 @media(prefers-reduced-motion:reduce){.v2dust{display:none}}
+.v2hot{position:absolute;top:22px;left:50%;transform:translateX(-50%);background:#8e4f57;color:#fff;border-radius:999px;padding:4px 12px;font:800 12.5px "Noto Sans Hebrew",system-ui;white-space:nowrap;box-shadow:0 3px 10px rgba(60,30,40,.25)}

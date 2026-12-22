@@ -626,3 +626,9 @@ html.lk-vault .pkc-c .lkv-chk{min-height:6.8em;box-sizing:border-box}
 html.lk-vault #cnpaybar,html.lk-vault #v2prog{transition:opacity .3s,transform .3s}
 html.lk-vault.lkv-atop #cnpaybar{opacity:0!important;pointer-events:none!important;transform:translateY(24px)!important}
 html.lk-vault.lkv-atop #v2prog{opacity:0!important;pointer-events:none!important;transform:translate(-50%,24px)!important}
+/* "לכל האוצרות": כפתור גדול ובולט */
+html.lk-vault .lkv-allcat{text-align:center;margin:26px 0 4px!important}
+html.lk-vault .lkv-allcat a{display:inline-flex!important;align-items:center;gap:10px;background:linear-gradient(135deg,#8e4f57,#6b3a46)!important;color:#fff!important;border:2px solid #e7c98d!important;border-radius:999px!important;padding:16px 38px!important;font-size:19px!important;font-weight:800!important;box-shadow:0 10px 26px rgba(142,79,87,.32),inset 0 1px 0 rgba(255,255,255,.18);transition:transform .2s,box-shadow .2s;letter-spacing:.2px}
+html.lk-vault .lkv-allcat a:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(142,79,87,.42)}
+@media(max-width:760px){html.lk-vault .lkv-allcat a{padding:14px 28px!important;font-size:17px!important;width:min(100%,340px);justify-content:center;box-sizing:border-box}}
+html.lk-vault .pkc-c .lkv-rec{top:12px!important;max-width:calc(100% - 24px);white-space:nowrap;box-sizing:border-box;text-align:center;font-size:12.5px;padding:6px 14px}
