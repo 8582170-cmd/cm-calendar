@@ -645,7 +645,7 @@ function buyView(){
     var m=$('cnmenu');}
   function cineOn(){var k=cnK();return !!(k&&(k.on||k.prods)&&window.MLCine)}
   /* מראה "חדר האוצרות" (cfg.cine.look = 'vault', או ?look=vault לתצוגה מקדימה, ?look=off לכיבוי): רק עיצוב, בקובץ נפרד */
-  function lookApply(){var q=Q.get('look'),k=cnK(),l=q?(q==='vault'||q==='vault2'?'vault':''):(k&&k.look==='vault'?'vault':''),h=document.documentElement;h.classList.toggle('lk-vault',l==='vault');h.classList.toggle('lk-v2',q==='vault2');if(q==='vault2'&&!$('lkcss2')){var l2=document.createElement('link');l2.id='lkcss2';l2.rel='stylesheet';l2.href='/assets/look-vault2.css?v=8';document.head.appendChild(l2)}
+  function lookApply(){var q=Q.get('look'),k=cnK(),l=q?(q==='vault'||q==='vault2'?'vault':''):(k&&k.look==='vault'?'vault':''),h=document.documentElement;h.classList.toggle('lk-vault',l==='vault');h.classList.toggle('lk-v2',q==='vault2');if(q==='vault2'&&!$('lkcss2')){var l2=document.createElement('link');l2.id='lkcss2';l2.rel='stylesheet';l2.href='/assets/look-vault2.css?v=10';document.head.appendChild(l2)}
     if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=29';document.head.appendChild(ln)}}
   function cineInit(c){lookApply();var k=cnK();if(!k||!(k.on||k.prods)||!window.MLCine)return;
     if(cnI()&&$('cnintro'))MLCine.intro($('cnintro'),k,{title:c.title,logo:c.logo});

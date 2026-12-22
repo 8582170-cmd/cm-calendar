@@ -168,3 +168,10 @@ html.lk-v2 .pkc-bi .bnt:hover{z-index:6;transition:z-index 0s}
 html.lk-v2 .pkc-bi .bnt:hover img{transform:scale(2.1);box-shadow:0 14px 34px rgba(30,10,15,.45);border-radius:12px;background:#fff}
 @media(prefers-reduced-motion:reduce){html.lk-v2 .pkc-bi .bnt img{transition:none}}
 html.lk-v2 .lkv-free .v2fsave{display:inline-block;margin-top:6px;background:linear-gradient(135deg,#f6e2b0,#d4ac62);color:#3a2a2c;border-radius:999px;padding:4px 14px;font-size:13.5px;font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+/* פתיח (vault2): ההילה הלבנה עדינה יותר, והכותרות גדולות יותר (הכפתורים כבר מתחת לתמונה, אז יש מקום) */
+@media(min-width:761px){
+html.lk-vault.lk-v2 #cnintro .lkv-hero{background:radial-gradient(ellipse 46% 40% at 50% 24%,rgba(251,246,238,.78) 0%,rgba(251,246,238,.5) 50%,rgba(251,246,238,0) 78%)!important;padding-top:3cqh!important}
+html.lk-vault.lk-v2 #cnintro .lkv-hero h2{font-size:clamp(30px,min(12.6cqh,6vw),136px)!important;line-height:1.02!important;text-shadow:0 2px 18px rgba(251,246,238,.85),0 0 2px rgba(251,246,238,.6)!important}
+html.lk-vault.lk-v2 #cnintro .lkv-hero .lkv-k{font-size:clamp(14px,4.6cqh,40px)!important;text-shadow:0 1px 10px rgba(251,246,238,.9)}
+html.lk-vault.lk-v2 #cnintro .lkv-hero .lkv-cd{margin:1.4cqh 0 0!important}
+}
