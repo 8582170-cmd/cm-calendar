@@ -1,0 +1,112 @@
+/* תצוגת vault2 – שדרוגים מעל מראה "חדר האוצרות". נטען רק עם ‎&look=vault2 */
+/* ---- 1. תיבת האוצר החיה ---- */
+@keyframes v2pulse{0%{transform:scale(1)}35%{transform:scale(1.14);box-shadow:0 0 0 8px rgba(201,164,92,.28)}100%{transform:scale(1)}}
+html.lk-v2 .v2-pulse{animation:v2pulse .55s ease}
+html.lk-v2 #cntop .cn-box b,html.lk-v2 #cntop .cn-box .n{transition:transform .2s}
+#v2prog{position:fixed;z-index:1090;left:50%;bottom:96px;transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;display:flex;align-items:center;gap:12px;
+  background:#fff;border:1.5px solid #e7c98d;border-radius:18px;padding:10px 16px;box-shadow:0 10px 30px rgba(60,30,40,.18);font-family:"Noto Sans Hebrew",system-ui,sans-serif;color:#3a2a2c;max-width:min(92vw,560px);direction:rtl}
+#v2prog.on{opacity:1;transform:translate(-50%,0)}
+html.cpay #v2prog,html.cdon #v2prog,html.thx #v2prog{display:none}
+#v2prog .v2pi{font-size:26px}
+#v2prog b{display:block;font-size:14.5px;font-weight:700;line-height:1.35}
+#v2prog i{display:block;height:7px;border-radius:9px;background:#f0e6d8;margin-top:6px;overflow:hidden}
+#v2prog i s{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#c9a45c,#8e4f57);transition:width .5s}
+#v2prog em{font-style:normal;background:#8e4f57;color:#fff;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:800;white-space:nowrap}
+@media(max-width:760px){#v2prog{bottom:84px;padding:8px 12px}#v2prog b{font-size:13px}}
+/* מגירת הסל בסגנון תיבת אוצר */
+html.lk-v2 #cartdr{background:linear-gradient(180deg,#4a2a33 0,#4a2a33 96px,#fbf6ee 96px)!important}
+html.lk-v2 #cartdr .cdh,html.lk-v2 #cartdr>header,html.lk-v2 #cartdr h2{color:#f3e3c2!important}
+html.lk-v2 #cartdr .cdl{background:#fff;border:1px solid #ecdcc4;border-radius:14px;padding:10px 12px;margin:0 0 8px;box-shadow:0 2px 8px rgba(60,30,40,.06)}
+html.lk-v2 #cartdr .cdl.bn{background:linear-gradient(90deg,#fff8ea,#fff);border-color:#e7c98d}
+/* ---- 2. אולמות לפי סוג אוצר ---- */
+#v2halls{display:none}
+html.lk-v2.lkr-catalog #v2halls{display:block}
+html.lk-v2.v2bt #cnprods #grid,html.lk-v2.v2bt #cnprods #cntools{display:none!important}
+html.lk-v2:not(.v2bt) #v2halls .v2nav,html.lk-v2:not(.v2bt) #v2halls .v2hall{display:none}
+#v2halls{max-width:1400px;margin:0 auto;padding:8px 16px 20px;font-family:"Noto Sans Hebrew",system-ui,sans-serif;direction:rtl}
+.v2tg{display:inline-flex;background:#fff;border:1px solid #e9dccb;border-radius:999px;padding:4px;margin:6px 0 14px;box-shadow:0 2px 8px rgba(60,30,40,.06)}
+.v2tg button{border:0;background:none;border-radius:999px;padding:9px 20px;font:700 15px inherit;font-family:inherit;color:#6d5e60;cursor:pointer}
+.v2tg button.on{background:#8e4f57;color:#fff}
+.v2nav{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px;scrollbar-width:none;position:sticky;top:100px;z-index:5;background:linear-gradient(#fbf6ee 80%,rgba(251,246,238,0))}
+.v2nav::-webkit-scrollbar{display:none}
+.v2nav a{flex:none;text-decoration:none;color:#3a2a2c;background:#fff;border:1px solid #e9dccb;border-radius:999px;padding:8px 14px;font-weight:700;font-size:14.5px;white-space:nowrap}
+.v2nav a small{color:#a08a6a;font-weight:600}
+.v2nav a:hover{border-color:#8e4f57;color:#8e4f57}
+.v2hall{margin:10px 0 30px;scroll-margin-top:140px}
+.v2hall>header{display:flex;align-items:center;gap:16px;margin-bottom:12px}
+.v2arch{flex:none;width:74px;height:92px;border-radius:40px 40px 10px 10px;overflow:hidden;border:3px solid #fff;outline:1px solid #e7c98d;box-shadow:0 6px 16px rgba(60,30,40,.15);background:#efe4d4}
+.v2arch img{width:100%;height:100%;object-fit:cover;display:block}
+.v2hall>header h3{margin:0;font-family:"ML Shaharit","Lia Shaharit",serif;font-weight:400;font-size:30px;color:#3a2a2c;line-height:1.1}
+.v2hall>header .lkv-kick{margin:0;font-size:13px;color:#a08a6a;font-weight:700}
+.v2hall>header span{color:#6d5e60;font-size:14px}
+.v2arr{margin-inline-start:auto;display:flex;gap:8px}
+.v2arr button{width:42px;height:42px;border-radius:50%;border:1px solid #e9dccb;background:#fff;font-size:24px;line-height:1;color:#8e4f57;cursor:pointer}
+.v2arr button:hover{background:#8e4f57;color:#fff}
+.v2row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;scrollbar-width:thin}
+@media(min-width:1100px){.v2row{grid-auto-columns:calc((100% - 48px)/4)}}
+.v2c{scroll-snap-align:start;background:#fff;border:1px solid #efe3d3;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 14px rgba(60,30,40,.06);transition:transform .2s,box-shadow .2s}
+.v2c:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(60,30,40,.12)}
+.v2c.in{border-color:#c9a45c}
+.v2i{position:relative;display:block;border:0;padding:0;background:#efe4d4;cursor:pointer;aspect-ratio:4/3;overflow:hidden}
+.v2i img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+.v2c:hover .v2i img{transform:scale(1.04)}
+.v2k{position:absolute;top:10px;right:10px;width:52px;height:52px;border-radius:50%;background:#fff;border:2px solid #e7c98d;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;color:#3a2a2c}
+.v2k small{font-size:8.5px;font-weight:700;color:#6d5e60}.v2k b{font-size:16px;font-weight:800}
+.v2q{position:absolute;bottom:10px;left:10px;background:#8e4f57;color:#fff;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:800}
+.v2b{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.v2b h4{margin:0;font-size:16px;font-weight:800;color:#3a2a2c;line-height:1.3}
+.v2b p{margin:0;color:#6d5e60;font-size:13.5px;font-weight:600}
+.v2r{display:flex;align-items:baseline;gap:8px;margin-top:auto}
+.v2r span{color:#6d5e60;font-size:13px}.v2r b{color:#8e4f57;font-size:21px;font-weight:800}
+.v2r small{margin-inline-start:auto;color:#8a6a2f;font-weight:800;font-size:13.5px}
+.v2add{border:0;border-radius:999px;background:#8e4f57;color:#fff;font:800 15px "Noto Sans Hebrew",system-ui,sans-serif;padding:11px;cursor:pointer}
+.v2add:hover{background:#7a3f48}
+@media(max-width:760px){.v2row{grid-auto-columns:72%}.v2arr{display:none}.v2nav{top:118px}.v2hall>header h3{font-size:24px}.v2arch{width:58px;height:72px}}
+/* ---- 3. רגע המפתח ---- */
+#v2key{display:flex;flex-direction:column;align-items:center;margin:10px auto 0;padding:24px 0 0;direction:rtl}
+.v2kb{position:relative;width:220px;height:170px}
+.v2lock{position:absolute;inset:0;width:220px;height:160px}
+.v2lock .v2sh{transform-origin:150px 72px;animation:v2open .7s 1.6s cubic-bezier(.4,1.6,.6,1) forwards}
+@keyframes v2open{to{transform:translateY(-16px) rotate(-24deg)}}
+.v2kk{position:absolute;width:120px;height:40px;top:84px;left:-130px;animation:v2kin 1.3s .2s cubic-bezier(.3,.8,.4,1) forwards,v2turn .4s 1.35s ease forwards}
+@keyframes v2kin{to{left:110px}}
+@keyframes v2turn{to{transform:rotateX(70deg)}}
+.v2sp{position:absolute;inset:-30px;border-radius:50%;background:radial-gradient(circle,rgba(255,226,160,.85),rgba(255,226,160,0) 60%);opacity:0;animation:v2glow 1.4s 1.9s ease-out forwards}
+@keyframes v2glow{30%{opacity:1}100%{opacity:.25}}
+.v2kt{font-family:"ML Shaharit","Lia Shaharit",serif;font-size:clamp(26px,4vw,40px);color:#8e4f57;margin:8px 0 0;opacity:0;animation:v2in .8s 2.1s forwards}
+@keyframes v2in{to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.v2kk,.v2lock .v2sh,.v2sp,.v2kt{animation:none!important;opacity:1}.v2kk{left:110px}}
+html.lk-v2.thx .done{border:0;background:none;box-shadow:none}
+#v2card{margin:22px auto 0;max-width:620px;display:flex;flex-direction:column;gap:16px;text-align:right;font-family:"Noto Sans Hebrew",system-ui,sans-serif;animation:v2in .8s 2.4s both}
+.v2kc{background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 14px 40px rgba(60,30,40,.16);border:1px solid #ecdcc4}
+.v2kch{background:linear-gradient(135deg,#4a2a33,#6b3a46);color:#fff;padding:18px 22px;display:flex;flex-direction:column;gap:2px}
+.v2kch span{color:#e7c98d;font-size:14px;font-weight:700}.v2kch b{font-size:22px}
+.v2kcm{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px dashed #e6d6bd}
+.v2kcm div{padding:12px 14px;display:flex;flex-direction:column;gap:2px;border-inline-start:1px solid #f1e6d6}
+.v2kcm div:first-child{border:0}.v2kcm small{color:#8a7b7d;font-size:12.5px}.v2kcm b{color:#3a2a2c;font-size:16px}
+.v2kc ul{list-style:none;margin:0;padding:10px 18px 16px}
+.v2kc li{display:flex;gap:8px;align-items:baseline;padding:8px 0;border-bottom:1px solid #f4ece1;font-size:15px}
+.v2kc li:last-child{border:0}.v2kc li b{color:#8e4f57}.v2kc li span{margin-inline-start:auto;font-weight:700;color:#3a2a2c;direction:ltr}
+.v2ka{display:flex;gap:10px;flex-wrap:wrap}
+.v2b1,.v2b2{flex:1 1 220px;border:0;border-radius:999px;padding:13px 18px;font:800 16px "Noto Sans Hebrew",system-ui,sans-serif;cursor:pointer;text-align:center;text-decoration:none}
+.v2b1{background:#8e4f57;color:#fff}.v2b2{background:#25d366;color:#fff}
+.v2amb{background:linear-gradient(135deg,#fff8ea,#fff);border:1.5px solid #e7c98d;border-radius:22px;padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+.v2amb .lkv-kick{margin:0;color:#a08a6a;font-weight:800;font-size:13px}
+.v2amb h3{margin:0;font-family:"ML Shaharit","Lia Shaharit",serif;font-weight:400;font-size:28px;color:#3a2a2c}
+.v2amb p{margin:0;color:#4a3a3c;line-height:1.55}
+.v2al{display:flex;gap:8px}
+.v2al input{flex:1;min-width:0;border:1px solid #e2d2ba;border-radius:12px;padding:10px 12px;font:600 14px system-ui;direction:ltr;background:#fff;color:#3a2a2c}
+.v2al button{border:0;border-radius:12px;background:#3a2a2c;color:#fff;font:800 14px "Noto Sans Hebrew",system-ui;padding:0 18px;cursor:pointer}
+#v2amn{position:fixed;z-index:1095;top:112px;left:50%;transform:translateX(-50%);background:#4a2a33;color:#f3e3c2;border-radius:999px;padding:9px 14px 9px 10px;font:700 14.5px "Noto Sans Hebrew",system-ui;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.2);direction:rtl;max-width:92vw}
+#v2amn button{border:0;background:none;color:#f3e3c2;font-size:20px;cursor:pointer;line-height:1}
+#v2halls{min-width:0;width:100%;box-sizing:border-box;overflow:hidden}
+.v2hall,.v2row{min-width:0;max-width:100%}
+html.lk-v2 #cnprods{min-width:0;max-width:100%}
+/* דף התודה: רק רגע המפתח והכרטיס, באמצע */
+html.lk-vault.thx #main>:not(.done):not(#v2key),html.lk-vault.thx .lkv-sec:not(#lkv-foot),html.lk-vault.thx #cnintro,html.lk-vault.thx #cnpaybar,html.lk-vault.thx #v2halls{display:none!important}
+html.lk-v2.thx .done{max-width:680px;margin:0 auto!important;text-align:center;padding-top:6px}
+html.lk-v2.thx .done h2{font-family:"ML Shaharit","Lia Shaharit",serif;font-weight:400;color:#3a2a2c}
+html.lk-v2.thx #tk:has(#v2card)>p:not(.msg),html.lk-v2.thx #tk:has(#v2card)>table,html.lk-v2.thx #tk:has(#v2card)>.np{display:none}
+html.lk-v2.thx #v2key{margin-top:20px}
+html.lk-vault.thx .givebox,html.lk-vault.thx .phonecard{display:none!important}
+.v2amb .v2b2{flex:none}
