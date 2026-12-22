@@ -253,7 +253,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/intro-treasure.js?v=21"></script>
 <script src="/assets/journey.js?v=2"></script>
 <script src="/assets/live2.js?v=4"></script>
-<link rel="stylesheet" href="/assets/site-styles.css?v=48"><link rel="stylesheet" href="/assets/cine.css?v=61">
+<link rel="stylesheet" href="/assets/site-styles.css?v=48"><link rel="stylesheet" href="/assets/cine.css?v=62">
 </head>
 <body>
 <div id="crt" aria-hidden="true"><i class="cl"></i><i class="cr"></i><i class="vl"></i><div class="cm"><div class="ldr-o"><i class="r1"></i><i class="r2"></i><i class="r3"></i><svg class="st" viewBox="0 0 100 100"><path d="M50 4l9 31 31-9-22 24 22 24-31-9-9 31-9-31-31 9 22-24L10 26l31 9z" fill="#E6C36F"/></svg><b class="d d1"></b><b class="d d2"></b><b class="d d3"></b><b class="d d4"></b></div><p class="ldr-t">פותחים את המכירה<span>.</span><span>.</span><span>.</span></p></div></div>
@@ -644,7 +644,10 @@ function buyView(){
       if(k.potAmt!==false&&(c.progress||k.potPid||k.potAll))get({a:'progress',s:SLUG}).then(function(j){var e=$('cnamt'),pa=j.pot?j.pot.amount:null;if(e&&j._st===200&&pa!=null){e.hidden=false;e.innerHTML='<small>הפרס לזוכה כרגע</small><b>'+nis(Math.floor(pa))+'</b><small>חצי מהסכום שנצבר בקופה</small>'}}).catch(function(){})}
     var m=$('cnmenu');}
   function cineOn(){var k=cnK();return !!(k&&(k.on||k.prods)&&window.MLCine)}
-  function cineInit(c){var k=cnK();if(!k||!(k.on||k.prods)||!window.MLCine)return;
+  /* מראה "חדר האוצרות" (cfg.cine.look = 'vault', או ?look=vault לתצוגה מקדימה, ?look=off לכיבוי): רק עיצוב, בקובץ נפרד */
+  function lookApply(){var q=Q.get('look'),k=cnK(),l=q?(q==='vault'?'vault':''):(k&&k.look==='vault'?'vault':''),h=document.documentElement;h.classList.toggle('lk-vault',l==='vault');
+    if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=1';document.head.appendChild(ln)}}
+  function cineInit(c){lookApply();var k=cnK();if(!k||!(k.on||k.prods)||!window.MLCine)return;
     if(cnI()&&$('cnintro'))MLCine.intro($('cnintro'),k,{title:c.title,logo:c.logo});
     cnExtra(c,k);var menu=[];if((S.pkgs||[]).length&&$('cnpk'))menu.push({id:'cnpk',t:X('pkgs')});if($('cnprods'))menu.push({id:'cnprods',t:X('prods')});if($('cnpot'))menu.push({id:'cnpot',t:'חצי קופה',more:1});if($('cndon'))menu.push({id:'cndon',t:'תרומה'});if($('cncen'))menu.push({id:'cncen',t:'מוקדי המכירה – לתשלום במזומן',more:1});if(c.terms)menu.push({href:'?s='+SLUG+'&view=terms',t:'תקנון',more:1});
     /* דפי הארגון (צור קשר, הצטרפות לרשימה ועוד) בתפריט העליון, במקום שורה נפרדת */
@@ -717,7 +720,7 @@ function buyView(){
     var f=inFixed(p),o=document.createElement('div');o.className='pdm';o.id='pdm';
     o.innerHTML='<div class="pdb" role="dialog" aria-modal="true" aria-labelledby="pdt"><button type="button" class="pdx" aria-label="סגירה">×</button>'
       +'<div class="pdi'+(p.fit==='fill'||(S.cfg&&S.cfg.imgFit==='fill')?' fit':'')+'">'+(p.img?'<img src="'+esc(p.img)+'" alt="'+esc(p.name)+'">':'<span class="pdn">'+p.num+'</span>')+'<span class="tag num">'+esc(X('prodNo'))+' '+p.num+'</span>'+(p.draws>1?'<span class="tag dr"><b>'+p.draws+'</b> זוכים</span>':'')+'</div>'
-      +'<div class="pdc"><h2 id="pdt">'+esc(p.name)+'</h2>'+(p.draws>1?'<div class="drl"><b>'+p.draws+' זוכים</b> במוצר זה, '+p.draws+' הגרלות נפרדות</div>':'')+(p.descr?'<p class="pdd">'+esc(p.descr)+'</p>':'')+(p.sponsor?'<p class="pdd" style="white-space:pre-line">בחסות: '+esc(p.sponsor)+'</p>':'')
+      +'<div class="pdc"><h2 id="pdt">'+esc(p.name)+'</h2>'+(p.draws>1?'<div class="drl"><b>'+p.draws+' זוכים</b> במוצר זה, '+p.draws+' הגרלות נפרדות</div>':'')+(p.descr?'<p class="pdd" style="white-space:pre-line">'+esc(p.descr)+'</p>':'')+(p.sponsor?'<p class="pdd" style="white-space:pre-line">בחסות: '+esc(p.sponsor)+'</p>':'')
       +'<div class="pp">'+esc(X('price'))+': <b>'+nis(p.price)+'</b></div>'+(f?'<div class="inpkg">'+(f>1?f+' כרטיסים כלולים':'כרטיס אחד כלול')+' בחבילה</div>':'')
       +(p.audio?'<button type="button" class="listen" data-au="'+esc(p.audio)+'">'+esc(X('listen'))+'</button>':'')
       +(S.open?'<div class="qty"><button type="button" data-d="-1" aria-label="הפחתת כרטיס">−</button><label class="sr" for="dq">כמות כרטיסים</label><input id="dq" data-pid="'+p.id+'" inputmode="numeric" value="'+(qty[p.id]||0)+'"><button type="button" class="plus" data-d="1" aria-label="הוספת כרטיס">+</button></div>':'')

@@ -1,0 +1,159 @@
+/* מראה "חדר האוצרות" למכירה (html.lk-vault): שילוב של העיצוב הקולנועי הקיים עם עיצוב "אוצרותינו" החדש.
+   רק צבעים, גופנים, מסגרות וריווחים. לא משנה נתונים, סל, חישובים או תשלום.
+   מופעל מהגדרות הסגנון הקולנועי (look = vault), או ?look=vault לתצוגה מקדימה. הפתיח (#cnintro) לא משתנה. */
+html.lk-vault{
+  --v-rose:#8E4F57;--v-rose-h:#7E3F4A;--v-rose-50:#FBF1F1;--v-rose-100:#F5E6E7;--v-rose-300:#D8A5AA;
+  --v-plum:#3A2A2C;--v-plum-2:#5A3A3E;--v-wine:#6E3A47;
+  --v-gold:#B38A4A;--v-gold-3:#D9B779;--v-gold-2:#E9D3A6;--v-gold-7:#7A5C2B;
+  --v-sand:#FBF6EE;--v-sand-2:#F4ECE0;--v-stone:#EFE5D6;--v-line:#E2D5C2;--v-cream:#FFFCF6;
+  --v-ink:#2B2321;--v-ink-2:#6B5F5A;
+  --v-sh:0 1px 2px rgba(58,42,44,.06),0 6px 18px rgba(58,42,44,.08);--v-sh2:0 10px 30px rgba(58,42,44,.16);
+  --v-r:16px;--v-r-lg:22px;
+  --v-disp:"ML Paren","ML Shaharit","ML Einstein","Lia Shaharit","Frank Ruhl Libre",serif;
+  --v-body:"ML Paren","ML Einstein","FbEinstein","Noto Sans Hebrew","Rubik",system-ui,sans-serif;
+  --cn-rose:var(--v-rose);--cn-band:var(--v-rose);--cn-blush:var(--v-sand-2);--cn-dusty:var(--v-rose-300);--cn-ink:var(--v-ink);--cn-black:var(--v-plum);--cn-cream:var(--v-cream);
+}
+html.lk-vault body{background:var(--v-sand);color:var(--v-ink);font-family:var(--v-body)}
+html.lk-vault body .lv-rays{display:none}
+
+/* ===== כותרות סקשנים: גופן שחרית, קו זהב משני הצדדים ===== */
+html.lk-vault #main .sec>h2,html.lk-vault #main section>h2{font-family:var(--v-disp);font-weight:400;font-synthesis:none;color:var(--v-ink);text-align:center;font-size:clamp(28px,4.4vw,40px);line-height:1.15;display:flex;align-items:center;justify-content:center;gap:14px;margin:0 auto 22px;border:0;background:none;padding:0}
+html.lk-vault #main .sec>h2::before,html.lk-vault #main .sec>h2::after,html.lk-vault #main section>h2::before,html.lk-vault #main section>h2::after{content:"";flex:0 0 clamp(24px,6vw,60px);height:1px;background:var(--v-gold-3)}
+
+/* ===== סרגל עליון ===== */
+html.lk-vault .cn-top.solid,html.lk-vault .cn-top.cn-hasmore.solid{background:rgba(251,246,238,.96);box-shadow:0 1px 0 var(--v-line),0 6px 20px rgba(58,42,44,.06);backdrop-filter:saturate(1.2) blur(8px)}
+html.lk-vault .cn-top.solid .cn-menu a,html.lk-vault .cn-top.solid .cn-menu button,html.lk-vault .cn-top.solid .cn-burger{color:var(--v-ink)}
+html.lk-vault .cn-top.solid .cn-menu a:hover{color:var(--v-rose)}
+html.lk-vault .cn-top .cn-box{background:var(--v-plum);color:var(--v-gold-2);border-radius:999px;border:0;box-shadow:var(--v-sh)}
+html.lk-vault .cn-top .cn-box .cnt{background:var(--v-gold-2);color:var(--v-plum)}
+
+/* ===== פסי מידע וספירה לאחור ===== */
+html.lk-vault .band{background:var(--v-plum);color:var(--v-gold-2);border:0;font-size:15px}
+html.lk-vault .band a,html.lk-vault .band a.lv{color:var(--v-gold-2);text-decoration-color:var(--v-gold)}
+html.lk-vault .band+.band{background:var(--v-plum-2)}
+html.lk-vault .cdw{background:transparent;border:0;box-shadow:none;max-width:640px;margin:22px auto 8px}
+html.lk-vault .cdw .cdt{font-family:var(--v-disp);font-size:24px;color:var(--v-ink)}
+html.lk-vault .cdw .cdb span{background:#fff;color:var(--v-ink);border:1px solid var(--v-line);border-radius:12px;box-shadow:var(--v-sh);font-weight:800}
+html.lk-vault .cdw .cdd{color:var(--v-ink-2)}
+html.lk-vault .givebox>div{border-radius:var(--v-r);border:1px solid var(--v-line);background:#fff;box-shadow:var(--v-sh)}
+
+/* ===== חבילות: כרטיסים כהים, ראש בגוון חול, כפתור זהב ===== */
+html.lk-vault #cnpk{background:var(--v-sand-2);padding-block:clamp(36px,6vw,64px);margin-inline:calc(50% - 50vw);padding-inline:calc(50vw - 50%)}
+html.lk-vault .pkc{gap:18px;align-items:stretch;background:transparent!important;box-shadow:none!important;border:0!important}
+html.lk-vault .pkc-c{background:var(--v-wine);color:#fff;border:1px solid rgba(233,211,166,.35);border-radius:var(--v-r-lg);box-shadow:var(--v-sh2);overflow:hidden;padding:0 16px 18px}
+html.lk-vault .pkc-c .pkc-img{margin:0 -16px 12px;border-radius:0;border-bottom:3px solid var(--v-gold-3)}
+html.lk-vault .pkc-c h3{font-family:var(--v-disp);font-weight:400;color:var(--v-gold-2)}
+html.lk-vault .pkc-c h3 span{color:inherit}
+html.lk-vault .pkc-c .pkc-s{color:rgba(255,255,255,.86)}
+html.lk-vault .pkc-c .pkc-p{background:none;color:#fff;font-size:clamp(28px,3vw,38px);font-weight:800;box-shadow:none;border:0;padding:0}
+html.lk-vault .pkc-c .pkc-bn{background:rgba(255,255,255,.08);border:1px solid rgba(233,211,166,.35);border-radius:14px;color:#fff}
+html.lk-vault .pkc-c .pkc-bt{color:var(--v-gold-2)}
+html.lk-vault .pkc-c .bnt span{color:rgba(255,255,255,.92)}
+html.lk-vault .pkc-c .bnt img{background:#fff;border-radius:10px}
+html.lk-vault .pkc-c .pkc-b{background:var(--v-gold-2);color:var(--v-plum);border:0;border-radius:999px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+html.lk-vault .pkc-c .pkc-b:hover{background:#F1DFB8}
+html.lk-vault .pkc-c .pkc-b[aria-pressed="true"]{background:#fff;outline:2px solid var(--v-gold-3)}
+html.lk-vault .pkc-c[data-k="2"]{border:2px solid var(--v-gold-3);box-shadow:0 0 0 4px rgba(217,183,121,.22),var(--v-sh2)}
+
+/* ===== כרטיסי בונוס ===== */
+html.lk-vault #cnbonus{background:transparent}
+html.lk-vault #cnbonus .cxt{color:var(--v-ink)}
+
+/* ===== המוצרים: כרטיסים לבנים ומעוגלים, תגית קוד עגולה, כפתור הוספה ורוד־שזיף ===== */
+html.lk-vault #cnprods{background:var(--v-sand)!important}
+html.lk-vault #cnprods.pbg::before,html.lk-vault #cnprods.pbg::after{opacity:0!important}
+html.lk-vault .psrch input,html.lk-vault .cn-search input{background:#fff;border:1.5px solid var(--v-line);border-radius:999px;color:var(--v-ink);box-shadow:none}
+html.lk-vault .psrch input:focus,html.lk-vault .cn-search input:focus{border-color:var(--v-rose);outline:0}
+html.lk-vault .bnote{background:#fff;border:1px solid var(--v-line);color:var(--v-ink);border-radius:14px;box-shadow:var(--v-sh)}
+html.lk-vault .cn-vw button{border-color:var(--v-line);background:#fff;color:var(--v-ink);border-radius:999px}
+html.lk-vault .cn-vw button[aria-pressed="true"]{background:var(--v-plum);color:var(--v-gold-2);border-color:var(--v-plum)}
+html.lk-vault .cn-nav a{border:1px solid var(--v-line);background:#fff;border-radius:999px;padding:6px 14px;color:var(--v-ink);text-decoration:none}
+html.lk-vault .cn-nav a:hover,html.lk-vault .cn-nav a[aria-current]{border-color:var(--v-rose);color:var(--v-rose)}
+html.lk-vault .cn-hh h3{font-family:var(--v-disp);font-weight:400;color:var(--v-ink)}
+html.lk-vault .cn-hh,html.lk-vault .cn-hh *{color:var(--v-ink)}
+html.lk-vault .cn-hh small,html.lk-vault .cn-hh span{color:var(--v-ink-2)}
+
+html.lk-vault.cnp body,html.lk-vault.cnp main,html.lk-vault.cnp .cols,html.lk-vault.cnp section.prods{background:var(--v-sand)!important;color:var(--v-ink)}
+html.lk-vault .cn-tools,html.lk-vault #cntools{background:transparent!important;box-shadow:none!important}
+html.lk-vault #pkgs{background:transparent!important;box-shadow:none!important;border:0!important}
+html.lk-vault.cnp .cn-grid .prod{background:#fff!important;border:1px solid var(--v-line)!important;border-radius:var(--v-r)!important;box-shadow:var(--v-sh)!important;overflow:hidden!important;transition:box-shadow .25s,transform .25s}
+html.lk-vault.cnp .cn-grid .prod:hover{box-shadow:var(--v-sh2)!important}
+html.lk-vault.cnp .cn-grid .prod .im{background:var(--v-stone)!important}
+html.lk-vault.cnp .cn-grid .prod .bd{padding:12px 14px 14px!important;background:#fff!important}
+html.lk-vault.cnp .cn-grid .prod .nm{color:var(--v-ink)!important}
+html.lk-vault.cnp .cn-grid .prod .ds{color:var(--v-ink-2)!important}
+html.lk-vault.cnp .cn-grid .prod .tag{background:rgba(255,252,246,.95);color:var(--v-ink);border:1.5px solid var(--v-gold-3);border-radius:999px;box-shadow:0 2px 8px rgba(58,42,44,.18);font-weight:800}
+html.lk-vault.cnp .cn-grid .prod .tag.dr{background:var(--v-rose);color:#fff;border-color:var(--v-rose)}
+html.lk-vault.cnp .cn-grid .prod.inbox .im::after{background:var(--v-rose)!important;color:#fff!important;border-radius:0 0 12px 0}
+html.lk-vault.cnp .cn-grid .prod .pp{color:var(--v-ink-2)!important}
+html.lk-vault.cnp .cn-grid .prod .pp b{background:none!important;color:var(--v-rose)!important;font-size:1.2em;font-weight:800;border:0!important;padding:0!important}
+html.lk-vault.cnp .cn-grid .prod .cn-add{background:var(--v-rose)!important;color:#fff!important;border:0!important;border-radius:999px!important;font-weight:700;box-shadow:0 3px 10px rgba(142,79,87,.25)}
+html.lk-vault.cnp .cn-grid .prod .cn-add:hover{background:var(--v-rose-h)!important}
+html.lk-vault.cnp .cn-grid .prod .qty button{background:var(--v-rose-50)!important;color:var(--v-rose)!important;border:1px solid var(--v-rose-300)!important;border-radius:999px!important}
+html.lk-vault.cnp .cn-grid .prod .qty input{border:1px solid var(--v-line)!important;border-radius:10px!important;color:var(--v-ink)!important;background:#fff!important}
+html.lk-vault.cnp .cn-grid .prod a,html.lk-vault.cnp .cn-grid .prod .more{color:var(--v-rose)!important}
+html.lk-vault.cnp .cn-hall .cn-hh h3,html.lk-vault.cnp .cn-hh h2{font-family:var(--v-disp)!important;font-weight:400!important;color:var(--v-ink)!important}
+
+/* ===== סרגל תשלום תחתון ומגירת הסל ===== */
+html.lk-vault .cn-paybar{background:var(--v-plum);color:#fff;border-radius:999px;box-shadow:var(--v-sh2)}
+html.lk-vault .cn-paybar b,html.lk-vault .cn-paybar strong{color:var(--v-gold-2)}
+html.lk-vault .cdr{background:var(--v-sand)}
+html.lk-vault .cdr .cdh{background:#fff;border-bottom:1px solid var(--v-line)}
+html.lk-vault .cdr .cdh h2{font-family:var(--v-disp);font-weight:400;color:var(--v-ink)}
+html.lk-vault .cdr .cdf{background:#fff;border-top:1px solid var(--v-line)}
+html.lk-vault .cdgo,html.lk-vault button.go{background:var(--v-rose);color:#fff;border:0;border-radius:999px;font-weight:800}
+html.lk-vault .cdgo:hover,html.lk-vault button.go:hover{background:var(--v-rose-h)}
+
+/* ===== חלון פרטי מוצר ===== */
+html.lk-vault .det,html.lk-vault dialog.det{border-radius:var(--v-r-lg);background:var(--v-cream)}
+
+/* ===== גריד אחיד (במקום "מייסונרי"): 4 בשורה במחשב, 2 בנייד. מוצר רחב (גודל במוצר) תופס 2 ===== */
+html.lk-vault.cnp:not(.cnq) .cn-grid:not(.cn-ttrack){grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-rows:auto!important;grid-auto-flow:row dense!important;row-gap:22px!important;column-gap:18px!important;align-items:stretch!important}
+html.lk-vault.cnp:not(.cnq) .cn-grid:not(.cn-ttrack)>.prod{grid-column:auto!important;grid-row-end:auto!important;align-self:stretch!important}
+html.lk-vault.cnp:not(.cnq) .cn-grid:not(.cn-ttrack)>.prod[data-sz="1"]{grid-column:span 2!important}
+html.lk-vault.cnp:not(.cnq) .cn-grid:not(.cn-ttrack)>.prod .im{aspect-ratio:3/2!important;min-height:0!important;height:auto!important}
+html.lk-vault.cnp:not(.cnq) .cn-grid:not(.cn-ttrack)>.prod .im img{position:absolute!important;inset:0!important}
+html.lk-vault.cnp:not(.cnq) .cn-grid:not(.cn-ttrack)>.prod[data-sz="1"] .im{aspect-ratio:3.1/1!important}
+html.lk-vault.cnp:not(.cnq) .cn-grid .prod .im img{object-fit:contain!important;background:var(--v-stone)}
+html.lk-vault.cnp:not(.cnq) .cn-grid .prod .bd{flex:1 1 auto}
+html.lk-vault.cnp:not(.cnq) .cn-grid .prod .cn-row{margin-top:auto!important;padding-top:8px}
+html.lk-vault.cnp .cn-grid .prod .tag.num{top:10px!important;inset-inline-start:10px!important;inset-inline-end:auto!important;left:auto;transform:none!important;font-size:12px;padding:4px 10px}
+@media (max-width:760px){
+  html.lk-vault.cnp:not(.cnq) .cn-grid:not(.cn-ttrack){grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:10px!important;row-gap:14px!important}
+  html.lk-vault.cnp .cn-grid .prod .bd{padding:10px 10px 12px!important}
+  html.lk-vault.cnp .cn-grid .prod .nm{font-size:16px!important}
+  html.lk-vault.cnp:not(.cnq) .cn-grid .prod .cn-row{flex-wrap:wrap!important;gap:6px!important}
+  html.lk-vault.cnp:not(.cnq) .cn-grid .prod .cn-add{width:100%!important;justify-content:center!important;font-size:14px!important;padding:8px 6px!important;white-space:nowrap}
+  html.lk-vault.cnp:not(.cnq) .cn-grid .prod .qty{width:100%;justify-content:center}
+  html.lk-vault.cnp .cn-grid .prod .tag.num{font-size:11px;padding:3px 8px}
+}
+
+/* ===== כרטיסי בונוס: שלושה כרטיסים לבנים בשורה ===== */
+html.lk-vault #cnbonus h2{font-family:var(--v-disp)!important;font-weight:400!important;color:var(--v-ink)!important}
+html.lk-vault #cnbonus .cxdisc{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:880px;margin:14px auto 10px}
+html.lk-vault #cnbonus .disc{width:auto!important;height:auto!important;aspect-ratio:auto!important;border-radius:var(--v-r)!important;background:#fff!important;border:1px solid var(--v-line)!important;box-shadow:var(--v-sh)!important;padding:14px 12px!important;display:flex!important;flex-direction:column;align-items:center;gap:2px}
+html.lk-vault #cnbonus .disc b{font-size:32px;line-height:1;color:var(--v-rose)!important;font-weight:800}
+html.lk-vault #cnbonus .disc span{color:var(--v-ink-2)!important;font-size:15px}
+html.lk-vault #cnbonus .disc em{font-style:normal;margin-top:6px;background:var(--v-rose-50);color:var(--v-rose)!important;border-radius:999px;padding:3px 12px;font-weight:800;font-size:15px}
+html.lk-vault #cnbonus .cxn{color:var(--v-ink-2)!important}
+@media (max-width:760px){html.lk-vault #cnbonus .cxdisc{gap:8px}html.lk-vault #cnbonus .disc b{font-size:26px}html.lk-vault #cnbonus .disc span,html.lk-vault #cnbonus .disc em{font-size:13px}}
+
+/* ===== אזורי תוכן (הזכות, חצי קופה, הגרלת המאה): גופן שחרית לכותרות, צבעי שזיף וחול ===== */
+html.lk-vault.cnp .cnx h2{font-family:var(--v-disp)!important;font-weight:400!important}
+html.lk-vault.cnp .cnx:not(.cause):not(.bonus) .cxt h2{color:var(--v-ink)}
+html.lk-vault.cnp .cnx.cause:has(.cxp),html.lk-vault.cnp .cnx.cause:has(.cxp)>.cxt{background:var(--v-wine)!important}
+html.lk-vault.cnp .cnx:has(.cxp):not(.cause){background:var(--v-sand-2)!important}
+html.lk-vault.cnp .cnx .cxcd span{background:#fff!important;color:var(--v-ink)!important;border:1px solid var(--v-line);border-radius:12px!important;box-shadow:var(--v-sh)}
+html.lk-vault.cnp .cnx .cxcd b{color:var(--v-ink)!important}
+html.lk-vault.cnp .cnx .cxbuy button,html.lk-vault.cnp .cnx button[data-add]{background:var(--v-rose)!important;color:#fff!important;border:0!important;border-radius:999px!important}
+html.lk-vault #cnbonus .disc em{white-space:nowrap}
+html.lk-vault .cn-top .cn-qvb{border:1px solid var(--v-line)!important;border-radius:12px!important;background:#fff!important;color:var(--v-ink)!important}
+html.lk-vault .cn-top .cn-burger{border-radius:12px}
+html.lk-vault .cn-paybar:not([hidden]){background:var(--v-plum)!important;color:#fff!important;border-radius:999px!important;box-shadow:var(--v-sh2)!important;border:0!important}
+html.lk-vault .cn-paybar b{background:var(--v-gold-2)!important;color:var(--v-plum)!important;border-radius:999px!important;font-weight:800}
+html.lk-vault.cnp .cn-grid .prod.inbox .im::after{inset:auto 10px 10px auto!important;width:auto!important;height:auto!important;border-radius:999px!important;padding:3px 12px!important;font-size:13px!important;background:var(--v-rose)!important;color:#fff!important}
+html.lk-vault.cnp .cn-grid .prod .pp b{font-size:20px!important;font-weight:800!important}
+/* הפתיח נשאר בדיוק כמו בסגנון הקולנועי */
+html.lk-vault #cnintro{--cn-rose:#b06b71;--cn-band:#be7b84;--cn-blush:#f2dad0;--cn-dusty:#d4a9a3;--cn-ink:#311f09;--cn-black:#231f20;--cn-cream:#fffef5}
+html.lk-vault.cnp.cnq .cn-grid .prod .im{aspect-ratio:3/2!important;min-height:0!important;height:auto!important}
+html.lk-vault.cnp.cnq .cn-grid .prod .im img{position:absolute!important;inset:0!important;object-fit:contain!important;background:var(--v-stone)}
