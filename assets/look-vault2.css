@@ -190,3 +190,7 @@ html.lk-vault.lk-v2 #cnintro .lkv-hm.v2cdabs .lkv-cd{position:absolute;top:calc(
 /* vault2 מחשב: בלי השעון על התמונה, הכותרות גדולות עוד יותר (עד קצה הכספת) */
 @media(min-width:761px){html.lk-vault.lk-v2 #cnintro .lkv-hero h2{font-size:clamp(34px,min(16.5cqh,7.6vw),176px)!important;line-height:1!important}
 html.lk-vault.lk-v2 #cnintro .lkv-hero h2 em{margin-top:.04em}}
+#v2prog{padding-inline-end:38px}
+#v2prog.on{pointer-events:auto}
+#v2prog .v2px{position:absolute;top:5px;inset-inline-end:7px;width:22px;height:22px;border:0;border-radius:50%;background:rgba(0,0,0,.06);color:#6d5e60;font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+#v2prog .v2px:hover{background:rgba(0,0,0,.12);color:#3a2a2c}
