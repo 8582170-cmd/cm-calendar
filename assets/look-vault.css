@@ -738,3 +738,9 @@ html.lk-vault.lk-v2 dialog.bpdlg>.dlgx{background:#fff!important;border:1px soli
 html.lk-vault.lk-v2 dialog.bpdlg .bpl li{background:#fff;border:1px solid #efe3d3;border-radius:12px;padding:8px 10px;margin:6px 0}
 html.lk-vault.lk-v2 dialog.bpdlg .bpq button{border-radius:50%!important;color:var(--v-rose)!important}
 html.lk-vault .lkv-body .lkv-stats-pg{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0 24px}html.lk-vault .lkv-body .lkv-lets{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0 28px}@media(max-width:760px){html.lk-vault .lkv-body .lkv-stats-pg,html.lk-vault .lkv-body .lkv-lets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* דפי הארגון (צור קשר וכו') בתוך העיצוב: בלי כותרת כפולה, שדות וכפתור בצבעי האתר */
+html.lk-vault .lkv-org>h2:first-child,html.lk-vault .lkv-org>h3:first-child,html.lk-vault .lkv-org>*:first-child>h2:first-child,html.lk-vault .lkv-org>*:first-child>h3:first-child,html.lk-vault .lkv-org .og>h2:first-child{display:none!important}
+html.lk-vault .lkv-org input,html.lk-vault .lkv-org textarea,html.lk-vault .lkv-org select{border:1px solid #e2d2ba!important;border-radius:12px!important;background:#fff!important;font-family:var(--v-body)!important;font-size:16px}
+html.lk-vault .lkv-org input:focus,html.lk-vault .lkv-org textarea:focus{outline:2px solid #e7c98d;border-color:#c9a45c!important}
+html.lk-vault .lkv-org button,html.lk-vault .lkv-org .btn{border:0!important;border-radius:999px!important;background:linear-gradient(135deg,#8e4f57,#6b3a46)!important;color:#fff!important;font:800 17px var(--v-body)!important;padding:12px 30px!important;box-shadow:0 8px 20px rgba(142,79,87,.25)}
+html.lk-vault .lkv-org form,html.lk-vault .lkv-org .card,html.lk-vault .lkv-org fieldset{background:#fff;border:1px solid #efe3d3!important;border-radius:20px!important;box-shadow:0 4px 16px rgba(60,30,40,.05)}

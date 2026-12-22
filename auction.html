@@ -676,7 +676,7 @@ function buyView(){
   function cineOn(){var k=cnK();return !!(k&&(k.on||k.prods)&&window.MLCine)}
   /* מראה "חדר האוצרות" (cfg.cine.look = 'vault', או ?look=vault לתצוגה מקדימה, ?look=off לכיבוי): רק עיצוב, בקובץ נפרד */
   function lookApply(){var q=Q.get('look'),k=cnK(),l=q?(q==='vault'||q==='vault2'?'vault':''):(k&&k.look==='vault'?'vault':''),h=document.documentElement;h.classList.toggle('lk-vault',l==='vault');h.classList.toggle('lk-v2',q==='vault2');if(q==='vault2'&&!$('lkcss2')){var l2=document.createElement('link');l2.id='lkcss2';l2.rel='stylesheet';l2.href='/assets/look-vault2.css?v=20';document.head.appendChild(l2)}
-    if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=32';document.head.appendChild(ln)}}
+    if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=33';document.head.appendChild(ln)}}
   function cineInit(c){lookApply();var k=cnK();if(!k||!(k.on||k.prods)||!window.MLCine)return;
     if(cnI()&&$('cnintro'))MLCine.intro($('cnintro'),k,{title:c.title,logo:c.logo});
     cnExtra(c,k);var menu=[];if((S.pkgs||[]).length&&$('cnpk'))menu.push({id:'cnpk',t:X('pkgs')});if($('cnprods'))menu.push({id:'cnprods',t:X('prods')});if($('cnpot'))menu.push({id:'cnpot',t:'חצי קופה',more:1});if($('cndon'))menu.push({id:'cndon',t:'תרומה'});if($('cncen'))menu.push({id:'cncen',t:'מוקדי המכירה – לתשלום במזומן',more:1});if(c.terms)menu.push({href:'?s='+SLUG+'&view=terms',t:'תקנון',more:1});
@@ -880,10 +880,14 @@ function buyView(){
         /* {STATS}: טבלת המספרים של הארגון. {LETTERS}: כל מכתבי ההמלצה של הרבנים וברכות הרבניות */
         var stH='<ul class="lkv-stats lkv-stats-pg">'+(V.stats||[]).map(function(s0){return '<li><b>'+esc(s0.n)+'</b><span>'+esc(s0.t)+'</span></li>'}).join('')+'</ul>',ltH='<h2>ברכות ומכתבי המלצה</h2><div class="lkv-lets">'+L.filter(function(x0){return !x0.women}).map(lc).join('')+'</div>'+(L.some(function(x0){return x0.women})?'<h2>ברכות הרבניות</h2><div class="lkv-lets">'+L.filter(function(x0){return x0.women}).map(lc).join('')+'</div>':'');
         info.innerHTML='<div class="lkv-w lkv-n"><p class="lkv-back"><a href="#/">→ חזרה</a></p>'+(x.lead?'<p class="lkv-kick">'+esc(x.lead)+'</p>':'')+'<h1>'+esc(x.title)+'</h1><div class="lkv-body">'+fixL(String(x.html).replace('{STATS}',stH).replace('{LETTERS}',ltH))+'</div></div>';fillT(info);return true};
+      /* דפי הארגון (צור קשר, הצטרפות לרשימה...) בתוך העיצוב של כל הדפים, במקום דף נפרד בעיצוב הרגיל */
+      var orgPage=function(k){var o=c.org;if(!window.MLOrg||!o)return false;var T=MLOrg.tabs(o).filter(function(x){return x[0]===k&&x[2]!=='pop'&&x[2]!=='link'})[0];if(!T)return false;
+        info.innerHTML='<div class="lkv-w lkv-n"><p class="lkv-back"><a href="#/">→ חזרה</a></p><h1>'+esc(T[1])+'</h1><div class="lkv-body lkv-org">'+MLOrg.html(o,k)+'</div></div>';MLOrg.wire(info,k,function(x){x.a='orgmsg';x.s=SLUG;return post(x)});return true};
+      document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="view=org"]');if(!a)return;var m0=(a.getAttribute('href')||'').match(/[?&]p=([\w-]+)/);if(!m0)return;e.preventDefault();e.stopPropagation();var dr=document.querySelector('#cntop .cn-drop'),bg=document.querySelector('#cntop .cn-burger');if(dr&&!dr.hidden&&bg)bg.click();location.hash='#/org/'+m0[1]},true);
       var setR=function(r){['home','catalog','packages','info'].forEach(function(n){h.classList.toggle('lkr-'+n,n===r)})};
-      var route=function(){var hs=location.hash||'',m=hs.match(/^#\/(\w*)(?:\/(\w+))?/);var th=$('cntop');if(th)h.style.setProperty('--lkv-th',th.offsetHeight+'px');
+      var route=function(){var hs=location.hash||'',m=hs.match(/^#\/(\w*)(?:\/([\w-]+))?/);var th=$('cntop');if(th)h.style.setProperty('--lkv-th',th.offsetHeight+'px');
         if(!m){if(/^#cn|^#lkv/.test(hs)){var tg=hs.slice(1);if(tg==='cnpk'||tg==='cnbonus'){setR('packages')}else if(tg==='cnprods'){setR('catalog')}else setR('home');setTimeout(function(){var el=$(tg);if(el)window.scrollTo({top:el.getBoundingClientRect().top+scrollY-120})},60);return}setR('home');return}
-        var a=m[1]||'',b=m[2]||'';if(a==='catalog')setR('catalog');else if(a==='packages')setR('packages');else if(a==='faq'&&page('faq'))setR('info');else if(a==='info'&&page(b))setR('info');else setR('home');
+        var a=m[1]||'',b=m[2]||'';if(a==='catalog')setR('catalog');else if(a==='packages')setR('packages');else if(a==='faq'&&page('faq'))setR('info');else if(a==='info'&&page(b))setR('info');else if(a==='org'&&orgPage(b))setR('info');else setR('home');
         if(document.documentElement.classList.contains('cpay'))return;window.scrollTo(0,0)};
       window.addEventListener('hashchange',route);route();
       /* קישורים פנימיים לחלקים (מהתפריט הישן): מעבר לדף הנכון ואז גלילה */
