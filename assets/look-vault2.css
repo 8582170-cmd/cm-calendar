@@ -187,3 +187,6 @@ html.lk-vault.lk-v2 #cnintro .lkv-hm .lkv-cd b{font-size:26px}
 @media(min-width:761px){html.lk-vault.lk-v2 #cnintro .lkv-hm.v2cdabs{position:relative}
 html.lk-vault.lk-v2 #cnintro .lkv-hm.v2cdabs .lkv-cd{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);z-index:2}}
 @media(min-width:761px){html.lk-vault.lk-v2 #cnintro{overflow:visible!important;position:relative;z-index:3}}
+/* vault2 מחשב: בלי השעון על התמונה, הכותרות גדולות עוד יותר (עד קצה הכספת) */
+@media(min-width:761px){html.lk-vault.lk-v2 #cnintro .lkv-hero h2{font-size:clamp(34px,min(16.5cqh,7.6vw),176px)!important;line-height:1!important}
+html.lk-vault.lk-v2 #cnintro .lkv-hero h2 em{margin-top:.04em}}
