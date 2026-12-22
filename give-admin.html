@@ -299,16 +299,30 @@ function pay(){var p=S.cfg.pay||{},k=p.kesher||{},site=S.site||{};
   $('sv').onclick=function(){var K={pageUrl:v('k1'),userName:v('k2')};if(v('k3'))K.password=v('k3');saveCfg({pay:{prov:v('pv'),mosad:v('p1'),apiValid:v('p2'),groupe:v('p3'),kesher:K}})}}
 
 /* ===== קבוצות ===== */
-function teams(){var L=S.teams.map(function(t){return Object.assign({},t)});
+/* שמירת רשימה ארוכה (מוצרים, מגייסים): שולחים רק שורות שהשתנו, חדשות או למחיקה, ובחלקים של 30.
+   השרת בתוכנית החינמית של Cloudflare מוגבל ל-50 פניות למסד בכל בקשה, ושמירה של כל הרשימה בבת אחת נעצרה באמצע (מחיקות ושינויים בסוף הרשימה לא נשמרו) */
+/* השוואה בלי תלות בסוג: שדות הטופס חוזרים כטקסט (2050 מול "2050", ריק מול null) */
+function rowKey(x){var n=function(v){if(v==null)return '';if(typeof v!=='object')return String(v);if(Array.isArray(v))return v.map(n);var o={};Object.keys(v).sort().forEach(function(k){if(k!=='_i')o[k]=n(v[k])});return o};return JSON.stringify(n(x))}
+function rowsBase(L){var b={};L.forEach(function(x){if(x.id)b[x.id]=rowKey(x)});return b}
+function saveRows(a,L,base,done){var mxS=L.reduce(function(m,x){return x.sort!=null&&!isNaN(+x.sort)?Math.max(m,+x.sort):m},L.length);/* מיקום בתצוגה: שורה קיימת שומרת על המיקום השמור שלה, שורה חדשה נכנסת בסוף */
+  var src=L.filter(function(x){return !x._saved&&(!x.id||x.del||rowKey(x)!==base[x.id])}),R=src.map(function(x){return Object.assign({},x,{_i:x.id&&x.sort!=null&&!isNaN(+x.sort)?+x.sort:++mxS})}),errs=[],last=null;
+  /* שם קצר לשורה, להודעות על מה שלא נשמר */var lab=function(x){return ((x.num?'מוצר '+x.num:x.code?'קוד '+x.code:'')+(x.name?' '+x.name:'')).trim()||'שורה חדשה'};
+  var named=function(E,part){return E.map(function(e){var x=part.filter(function(y){return e.id&&+y.id===+e.id})[0];return Object.assign({},e,{error:(x?lab(x)+': ':'')+e.error})})};
+  /* בקשה שנכשלה: מה שכבר נשמר מסומן (כדי שלא יישלח שוב), ומוצגת רשימה של מה שלא נשמר. המסך לא נטען מחדש, כך שהשינויים נשארים ואפשר ללחוץ שוב על שמירה */
+  var fail=function(k,why){R.slice(0,k).forEach(function(x,n){var o=src[n];if(o.id)base[o.id]=rowKey(o);else o._saved=true});var left=R.slice(k);
+    alert('לא הכל נשמר'+(why?' ('+why+')':'')+'.\nנשמרו '+k+' שורות, ולא נשמרו '+left.length+':\n'+left.slice(0,25).map(function(x){return '• '+lab(x)+(x.del?' (מחיקה)':'')}).join('\n')+(left.length>25?'\nועוד '+(left.length-25):'')+(errs.length?'\n\nשגיאות בשורות:\n'+errs.map(function(e){return '• '+e.error}).join('\n'):'')+'\n\nהשינויים נשארו במסך. לחצו שוב על שמירה כדי לנסות שוב.')};
+  var step=function(k){var part=R.slice(k,k+30);call({a:a,list:part}).then(function(j){if(!j||(!j.errors&&!j.teams&&!j.reps)){return fail(k,(j&&j.message)||'שגיאה בשרת')}last=j;if(j.errors)errs=errs.concat(named(j.errors,part));if(k+30<R.length)step(k+30);else{j.errors=errs;done(j)}}).catch(function(){fail(k,'אין חיבור לשרת')})};
+  if(!R.length)return call({a:a,list:[]}).then(function(j){j.errors=j.errors||[];done(j)});step(0)}
+function teams(){var L=S.teams.map(function(t){return Object.assign({},t)}),BASE=rowsBase(L);
   function draw(){box.innerHTML=head('קבוצות')+'<div class="acts"><button class="btn" id="add">+ קבוצה</button><button class="btn pri" id="sv">שמירה</button></div><p class="hint">לכל קבוצה יש דף משלה עם מד התקדמות, הנציגים שלה והתורמים שלה.</p>'
     +table(['שם','יעד (₪)','תמונה','תיאור','פעילה','דף',''],L.map(function(t,i){return t.del?'':'<tr><td><input data-i="'+i+'" data-k="name" value="'+esc(t.name||'')+'"></td><td><input type="number" data-i="'+i+'" data-k="goal" value="'+(t.goal||'')+'" style="max-width:110px"></td><td><input data-i="'+i+'" data-k="img" dir="ltr" value="'+esc(t.img||'')+'" placeholder="קישור"><input type="file" data-ti="'+i+'" accept="image/*" style="height:auto;border:0;padding:0;font-size:11px"></td><td><textarea data-i="'+i+'" data-k="descr" style="min-height:42px">'+esc(t.descr||'')+'</textarea></td><td><input type="checkbox" data-i="'+i+'" data-k="active"'+(t.active!==false?' checked':'')+'></td><td>'+(t.id?'<button class="btn" type="button" data-cpw="'+esc(S.url+'?t='+t.id)+'">העתקת קישור</button>':'')+'</td><td><button class="btn bad" type="button" data-del="'+i+'">מחיקה</button></td></tr>'}));wireHead();
-    $('add').onclick=function(){L.push({name:'',active:true});draw()};$('sv').onclick=function(){call({a:'teamsSave',list:L}).then(function(r){if(r.errors&&r.errors.length)flash(r.errors.map(function(e){return e.error}).join(' · '),1);else flash('נשמר');S.teams=r.teams||S.teams;loadSale().then(function(){L=S.teams.map(function(t){return Object.assign({},t)});draw()})})}}
+    $('add').onclick=function(){L.push({name:'',active:true});draw()};$('sv').onclick=function(){saveRows('teamsSave',L,BASE,function(r){if(r.errors&&r.errors.length)flash(r.errors.map(function(e){return e.error}).join(' · '),1);else flash('נשמר');S.teams=r.teams||S.teams;loadSale().then(function(){L=S.teams.map(function(t){return Object.assign({},t)});BASE=rowsBase(L);draw()})})}}
   box.oninput=box.onchange=function(e){var t=e.target,d=t.dataset;if(d.i!=null)L[d.i][d.k]=t.type==='checkbox'?t.checked:t.value;
     if(d.ti!=null&&t.files[0]){flash('מעלה…');upload('img',t.files[0]).then(function(u){L[d.ti].img=u;draw();flash('הועלה. לא לשכוח לשמור')})}};
   box.onclick=function(e){var b=e.target.closest('[data-del]');if(b){var t=L[b.dataset.del];if(t.id)t.del=true;else L.splice(+b.dataset.del,1);draw()}};draw()}
 
 /* ===== נציגים ===== */
-function reps(){var L=S.reps.map(function(r){return Object.assign({team:r.team_id||''},r)}),q='';
+function reps(){var L=S.reps.map(function(r){return Object.assign({team:r.team_id||''},r)}),q='',BASE=rowsBase(L);
   function draw(){var tm=[['','בלי קבוצה']].concat(S.teams.map(function(t){return [t.id,t.name]}));
     box.innerHTML=head('נציגים')+'<div class="acts"><button class="btn" id="add">+ נציג</button><button class="btn" id="imp">ייבוא מאקסל (CSV)</button><input type="file" id="impf" accept=".csv,text/csv" hidden><button class="btn" id="ex">ייצוא עם קישורים</button><button class="btn pri" id="sv">שמירה</button><label class="sr" for="rq" style="position:absolute;width:1px;height:1px;overflow:hidden">חיפוש</label><input id="rq" placeholder="חיפוש" style="max-width:200px" value="'+esc(q)+'"></div>'
      +'<p class="hint">לכל נציג יש דף אישי (קישור לשיתוף). הקוד האישי משמש לכניסת נציגים בשלוחה הטלפונית. בייבוא: עמודות קוד, שם, טלפון, מייל, קבוצה, יעד.</p>'
@@ -318,7 +332,7 @@ function reps(){var L=S.reps.map(function(r){return Object.assign({team:r.team_i
     $('imp').onclick=function(){$('impf').click()};$('impf').onchange=function(){var f=this.files[0];if(!f)return;f.text().then(function(t){var rows=t.replace(/^﻿/,'').split(/\r?\n/).filter(Boolean).map(function(l){return l.split(/,|\t/).map(function(x){return x.replace(/^"|"$/g,'').trim()})});if(rows.length&&!/\d/.test(rows[0][0]))rows.shift();var tn={};S.teams.forEach(function(t){tn[t.name]=t.id});
       rows.forEach(function(r){if(!r[0])return;var ex=L.find(function(x){return x.code===r[0]});var o={code:r[0],name:r[1]||'',phone:r[2]||'',email:r[3]||'',team:tn[r[4]]||'',goal:+r[5]||0,active:true};if(ex)Object.assign(ex,o);else L.push(o)});flash('נקלטו '+rows.length+' שורות. לוחצים "שמירה"');draw()})};
     $('ex').onclick=function(){var tn={};S.teams.forEach(function(t){tn[t.id]=t.name});csv('נציגים',['קוד','שם','קבוצה','יעד','טלפון','מייל','קוד אישי','קישור'],L.filter(function(r){return r.id&&!r.del}).map(function(r){return [r.code,r.name,tn[r.team]||'',r.goal,r.phone,r.email,r.pin,S.url+'?r='+r.code]}))};
-    $('sv').onclick=function(){call({a:'repsSave',list:L}).then(function(r){if(r.errors&&r.errors.length)flash(r.errors.map(function(e){return e.error}).join(' · '),1);else flash('נשמר');loadSale().then(function(){L=S.reps.map(function(r){return Object.assign({team:r.team_id||''},r)});draw()})})}}
+    $('sv').onclick=function(){saveRows('repsSave',L,BASE,function(r){if(r.errors&&r.errors.length)flash(r.errors.map(function(e){return e.error}).join(' · '),1);else flash('נשמר');loadSale().then(function(){L=S.reps.map(function(r){return Object.assign({team:r.team_id||''},r)});BASE=rowsBase(L);draw()})})}}
   box.oninput=box.onchange=function(e){var t=e.target,d=t.dataset;if(d.i!=null)L[d.i][d.k]=t.type==='checkbox'?t.checked:t.value;
     if(d.ri!=null&&t.files[0]){flash('מעלה…');upload('img',t.files[0]).then(function(u){L[d.ri].img=u;draw();flash('הועלה. לא לשכוח לשמור')})}};
   box.onclick=function(e){var b=e.target.closest('[data-del]');if(b){var r=L[b.dataset.del];if(r.id)r.del=true;else L.splice(+b.dataset.del,1);draw()}};draw()}

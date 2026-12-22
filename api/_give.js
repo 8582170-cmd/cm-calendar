@@ -347,7 +347,7 @@ async function saveRows(table, s, list, mk) {
       if (table === 'give_team') await db('give_rep?team_id=eq.' + (+x.id) + '&campaign_id=eq.' + s.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ team_id: null }) });
       await db(table + '?id=eq.' + (+x.id) + '&campaign_id=eq.' + s.id, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); continue;
     }
-    const row = mk(x, sort++); if (row.error) { out.push({ id: x.id || null, error: row.error }); continue; }
+    const row = mk(x, Number.isInteger(x._i) ? x._i : sort++); sort++; if (row.error) { out.push({ id: x.id || null, error: row.error }); continue; }
     try {
       if (x.id) await db(table + '?id=eq.' + (+x.id) + '&campaign_id=eq.' + s.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) });
       else await db(table, { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ campaign_id: s.id, ...row }) });

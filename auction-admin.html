@@ -795,7 +795,21 @@ function pay(){var p=S.cfg.pay||{},k=p.kesher||{},site=S.site||{};
   if($('kc'))$('kc').onclick=function(){saveCfg({pay:{kesher:{clearPassword:true}}})}}
 
 /* --- מוצרים --- */
-function prod(){var L=S.products.map(function(p){return Object.assign({},p,{cfg:Object.assign({},p.cfg||{})})});
+/* שמירת רשימה ארוכה (מוצרים, מגייסים): שולחים רק שורות שהשתנו, חדשות או למחיקה, ובחלקים של 30.
+   השרת בתוכנית החינמית של Cloudflare מוגבל ל-50 פניות למסד בכל בקשה, ושמירה של כל הרשימה בבת אחת נעצרה באמצע (מחיקות ושינויים בסוף הרשימה לא נשמרו) */
+/* השוואה בלי תלות בסוג: שדות הטופס חוזרים כטקסט (2050 מול "2050", ריק מול null) */
+function rowKey(x){var n=function(v){if(v==null)return '';if(typeof v!=='object')return String(v);if(Array.isArray(v))return v.map(n);var o={};Object.keys(v).sort().forEach(function(k){if(k!=='_i')o[k]=n(v[k])});return o};return JSON.stringify(n(x))}
+function rowsBase(L){var b={};L.forEach(function(x){if(x.id)b[x.id]=rowKey(x)});return b}
+function saveRows(a,L,base,done){var mxS=L.reduce(function(m,x){return x.sort!=null&&!isNaN(+x.sort)?Math.max(m,+x.sort):m},L.length);/* מיקום בתצוגה: שורה קיימת שומרת על המיקום השמור שלה, שורה חדשה נכנסת בסוף */
+  var src=L.filter(function(x){return !x._saved&&(!x.id||x.del||rowKey(x)!==base[x.id])}),R=src.map(function(x){return Object.assign({},x,{_i:x.id&&x.sort!=null&&!isNaN(+x.sort)?+x.sort:++mxS})}),errs=[],last=null;
+  /* שם קצר לשורה, להודעות על מה שלא נשמר */var lab=function(x){return ((x.num?'מוצר '+x.num:x.code?'קוד '+x.code:'')+(x.name?' '+x.name:'')).trim()||'שורה חדשה'};
+  var named=function(E,part){return E.map(function(e){var x=part.filter(function(y){return e.id&&+y.id===+e.id})[0];return Object.assign({},e,{error:(x?lab(x)+': ':'')+e.error})})};
+  /* בקשה שנכשלה: מה שכבר נשמר מסומן (כדי שלא יישלח שוב), ומוצגת רשימה של מה שלא נשמר. המסך לא נטען מחדש, כך שהשינויים נשארים ואפשר ללחוץ שוב על שמירה */
+  var fail=function(k,why){R.slice(0,k).forEach(function(x,n){var o=src[n];if(o.id)base[o.id]=rowKey(o);else o._saved=true});var left=R.slice(k);
+    alert('לא הכל נשמר'+(why?' ('+why+')':'')+'.\nנשמרו '+k+' שורות, ולא נשמרו '+left.length+':\n'+left.slice(0,25).map(function(x){return '• '+lab(x)+(x.del?' (מחיקה)':'')}).join('\n')+(left.length>25?'\nועוד '+(left.length-25):'')+(errs.length?'\n\nשגיאות בשורות:\n'+errs.map(function(e){return '• '+e.error}).join('\n'):'')+'\n\nהשינויים נשארו במסך. לחצו שוב על שמירה כדי לנסות שוב.')};
+  var step=function(k){var part=R.slice(k,k+30);call({a:a,list:part}).then(function(j){if(!j||(!j.errors&&!j.products&&!j.reps)){return fail(k,(j&&j.message)||'שגיאה בשרת')}last=j;if(j.errors)errs=errs.concat(named(j.errors,part));if(k+30<R.length)step(k+30);else{j.errors=errs;done(j)}}).catch(function(){fail(k,'אין חיבור לשרת')})};
+  if(!R.length)return call({a:a,list:[]}).then(function(j){j.errors=j.errors||[];done(j)});step(0)}
+function prod(){var L=S.products.map(function(p){return Object.assign({},p,{cfg:Object.assign({},p.cfg||{})})}),BASE=rowsBase(L);
   function row(p,i){var c=p.cfg||{};return '<tr data-i="'+i+'"><td><input type="number" data-k="num" value="'+(p.num||'')+'" style="width:80px" aria-label="מק&quot;ט"></td><td><input data-k="name" value="'+esc(p.name||'')+'" style="min-width:160px" aria-label="שם"></td><td><input type="number" data-k="price" min="0" value="'+(p.price!=null?p.price:'')+'" style="width:80px" aria-label="מחיר כרטיס"></td><td><input type="number" data-k="draws" min="1" value="'+(p.draws||1)+'" style="width:70px" aria-label="מספר הגרלות"></td>'
     +'<td><input type="number" data-c="maxPer" min="0" value="'+(c.maxPer||'')+'" style="width:70px" placeholder="ללא" aria-label="מגבלה לרוכש"></td><td><input type="number" data-c="reserves" min="0" value="'+(c.reserves||'')+'" style="width:60px" aria-label="זוכים חלופיים"></td><td><label class="ck"><input type="checkbox" data-c="repeatWin"'+(c.repeatWin?' checked':'')+'> כן</label></td>'
     +'<td><input data-k="descr" value="'+esc(p.descr||'')+'" aria-label="תיאור"><textarea data-c="sponsor" rows="2" maxlength="600" placeholder="בחסות (עד 600 תווים, אפשר כמה שורות)" style="margin-top:4px;width:100%;min-height:44px;resize:vertical" aria-label="בחסות">'+esc(c.sponsor||'')+'</textarea><textarea data-c="logos" rows="1" dir="ltr" placeholder="לוגו נותן החסות: כתובת תמונה, שורה לכל לוגו (עד 3)" style="margin-top:4px;width:100%;min-height:36px;resize:vertical" aria-label="לוגו נותן החסות">'+esc(Array.isArray(c.logos)?c.logos.join('\n'):(c.logos||''))+'</textarea><input data-k="img" dir="ltr" value="'+esc(p.img||'')+'" placeholder="https://… תמונה" style="margin-top:4px" aria-label="תמונה"><div class="acts" style="margin-top:4px">'+(p.img?'<img src="'+esc(p.img)+'" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:6px">':'')+'<label class="btn" style="cursor:pointer;height:36px">העלאת תמונה<input type="file" accept="image/png,image/jpeg,image/webp,application/pdf,.pdf" data-pimg="'+i+'" hidden></label></div></td>'
@@ -809,7 +823,7 @@ function prod(){var L=S.products.map(function(p){return Object.assign({},p,{cfg:
     +'<input type="file" id="af" accept="audio/*" hidden>';
     $('add').onclick=function(){sync();var mx=L.reduce(function(m,p){return Math.max(m,+p.num||0)},100);L.push({num:mx+1,name:'',price:'',draws:1,cfg:{},active:true});draw()};
     $('one').onclick=function(){var v=prompt('מחיר כרטיס לכל המוצרים (₪):');if(v==null||isNaN(+v))return;sync();L.forEach(function(p){p.price=+v});draw()};
-    $('sv').onclick=function(){sync();call({a:'products',list:L}).then(function(j){if(j.products){S.products=j.products;if(j.errors.length)flash(j.errors.map(function(e){return e.error}).join(' · '),1);else flash('נשמר');prod()}else flash(j.message||'לא נשמר',1)})};
+    $('sv').onclick=function(){sync();saveRows('products',L,BASE,function(j){if(j.products){S.products=j.products;if(j.errors.length)flash(j.errors.map(function(e){return e.error}).join(' · '),1);else flash('נשמר');prod()}else flash(j.message||'לא נשמר',1)})};
     box.onclick=function(e){var d=e.target.closest('[data-del]');if(d){sync();var p=L[+d.dataset.del];if(!p.id)L.splice(+d.dataset.del,1);else if(confirm('למחוק את המוצר? (מחיקה תתבצע בשמירה)'))p.del=true;draw();return}
       var a=e.target.closest('[data-au]');if(a){$('af').dataset.p=a.dataset.au;$('af').click()}};
     box.onchange=function(e){var f=e.target.closest('[data-pimg]');if(!f||!f.files[0])return;var file=f.files[0],i=+f.dataset.pimg;f.value='';var isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);if(file.size>(isPdf?30e6:10e6))return flash(isPdf?'קובץ ה-PDF גדול מדי (עד 30MB)':'התמונה גדולה מדי (עד 10MB)',1);
@@ -823,7 +837,7 @@ function prod(){var L=S.products.map(function(p){return Object.assign({},p,{cfg:
   draw()}
 
 /* --- חבילות --- */
-function pkgs(){var L=S.pkgs.map(function(k){return Object.assign({},k,{cfg:Object.assign({},k.cfg||{})})}),P=S.products;
+function pkgs(){var L=S.pkgs.map(function(k){return Object.assign({},k,{cfg:Object.assign({},k.cfg||{})})}),P=S.products,BASE=rowsBase(L);
   function card(k,i){var all=!k.products||!k.products.length,cm={};(k.comp||[]).forEach(function(c){cm[c.p]=c.n});
     return '<div class="card" data-i="'+i+'"><div class="two"><label class="f">שם החבילה<input data-k="name" value="'+esc(k.name||'')+'"></label><label class="f">סוג<select data-k="kind">'+opt([['free','כרטיסים לחלוקה חופשית'],['fixed','כל הקטלוג / הרכב קבוע'],['credit','לפי שווי']],k.kind||'free')+'</select></label></div>'
      +'<div class="two"><label class="f">מחיר החבילה (₪)<input type="number" min="0" data-k="price" value="'+(k.price!=null?k.price:'')+'"></label>'
@@ -842,7 +856,7 @@ function pkgs(){var L=S.pkgs.map(function(k){return Object.assign({},k,{cfg:Obje
   function draw(){box.innerHTML='<div class="hd"><h1>חבילות</h1><div class="acts"><button class="btn" id="add">+ חבילה</button><button class="btn pri" id="sv">שמירה</button></div></div><p class="hint">שלושה סוגים: כרטיסים לחלוקה חופשית (למשל 40 כרטיסים בין כל המוצרים), הרכב קבוע (למשל כרטיס אחד בכל מוצר), או לפי שווי (למשל כרטיסים בשווי 1,000 ₪ ב-750 ₪). כרטיסים מעבר לחבילה בתשלום רגיל.</p><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(360px,1fr))">'+L.map(function(k,i){return k.del?'':card(k,i)}).join('')+'</div>';
     box.insertAdjacentHTML('beforeend',tbCard(S.cfg||{})+'<div class="acts" style="margin-top:10px"><button class="btn pri" id="tbsv" type="button">שמירת כרטיסי הבונוס</button></div>');$('tbsv').onclick=function(){saveCfg({tb:tbV()})};
     $('add').onclick=function(){sync();L.push({name:'',kind:'free',price:'',qty:40,cfg:{},active:true});draw()};
-    $('sv').onclick=function(){sync();call({a:'pkgs',list:L}).then(function(j){if(j.pkgs){S.pkgs=j.pkgs;flash(j.errors.length?j.errors.map(function(e){return e.error}).join(' · '):'נשמר',!!j.errors.length);pkgs()}else flash(j.message||'לא נשמר',1)})};
+    $('sv').onclick=function(){sync();saveRows('pkgs',L,BASE,function(j){if(j.pkgs){S.pkgs=j.pkgs;flash(j.errors.length?j.errors.map(function(e){return e.error}).join(' · '):'נשמר',!!j.errors.length);pkgs()}else flash(j.message||'לא נשמר',1)})};
     box.onchange=function(e){if(e.target.dataset.k==='kind'){sync();draw();return}
       /* "כל המוצרים" ורשימת המוצרים: סימון הכול מסמן את כולם; הורדת מוצר אחד מורידה את "כל המוצרים" ומשאירה את השאר מסומנים */
       var cd=e.target.closest('.card[data-i]');if(!cd)return;
@@ -872,7 +886,7 @@ function pkgs(){var L=S.pkgs.map(function(k){return Object.assign({},k,{cfg:Obje
   draw()}
 
 /* --- מגייסים --- */
-function reps(){box.innerHTML='<h1>מגייסים ונציגים</h1><p>טוען…</p>';call({a:'reps'}).then(function(j){var L=j.reps||[];REPS=L;
+function reps(){box.innerHTML='<h1>מגייסים ונציגים</h1><p>טוען…</p>';call({a:'reps'}).then(function(j){var L=j.reps||[];REPS=L;var BASE=rowsBase(L);
   function draw(){box.innerHTML='<div class="hd"><h1>מגייסים ונציגים</h1><div class="acts"><button class="btn" id="add">+ מגייס</button><button class="btn" id="imp">ייבוא מאקסל</button><button class="btn" id="ex">ייצוא</button><button class="btn pri" id="sv">שמירה</button></div></div>'
     +'<p class="hint">לכל מגייס: קוד להקשה באתר ובטלפון, קישור אישי שהרכישות דרכו נזקפות לו, ודף אישי עם מעקב. הקבוצה מאפשרת יעד משותף ודירוג קבוצות. עיר/אזור, כתובת וטלפון של נציג יושמעו ללקוח בטלפון (כשהאפשרות "תשלום במזומן אצל נציג" פעילה) רק אם סימנתם "לפרסם ללקוחות".</p>'
     +'<div id="impbox" hidden class="card"><label class="f" for="impt">מדביקים שורות מאקסל: קוד, שם, טלפון, מייל, קבוצה, יעד<textarea id="impt" rows="6" dir="auto"></textarea></label><div class="acts"><button class="btn dark" id="impgo">הוספה לרשימה</button></div></div>'
@@ -884,7 +898,7 @@ function reps(){box.innerHTML='<h1>מגייסים ונציגים</h1><p>טוען
     $('imp').onclick=function(){$('impbox').hidden=false;$('impt').focus()};
     $('impgo').onclick=function(){sync();$('impt').value.split(/\r?\n/).forEach(function(line){var c=line.split(/\t|,/).map(function(x){return x.trim()});if(!c[0]||!/\d/.test(c[0]))return;L.push({code:c[0].replace(/\D/g,''),name:c[1]||'',phone:c[2]||'',email:c[3]||'',grp:c[4]||'',goal:+c[5]||0,active:true})});draw()};
     $('ex').onclick=function(){csv('מגייסים',['קוד','שם','טלפון','טלפון נוסף','קטלוגים','מייל','קבוצה','יעד','קוד כניסה','קישור','דף אישי'],L.map(function(r){return [r.code,r.name,r.phone,r.phone2||'',+r.catalogs||0,r.email,r.grp,r.goal,r.pin,r.link,r.page]}))};
-    $('sv').onclick=function(){sync();call({a:'reps',list:L}).then(function(r){if(r.errors&&r.errors.length)flash(r.errors.map(function(e){return e.error}).join(' · '),1);else flash('נשמר');reps()})};
+    $('sv').onclick=function(){sync();saveRows('reps',L,BASE,function(r){if(r.errors&&r.errors.length)flash(r.errors.map(function(e){return e.error}).join(' · '),1);else flash('נשמר');reps()})};
     box.onclick=function(e){var c=e.target.closest('[data-cp]');if(c){navigator.clipboard&&navigator.clipboard.writeText(c.dataset.cp).then(function(){flash('הקישור הועתק')});return}
       var d=e.target.closest('[data-del]');if(d){sync();var r=L[+d.dataset.del];if(!r.id)L.splice(+d.dataset.del,1);else if(confirm('למחוק את המגייס?'))r.del=true;draw()}}}
   function sync(){[].forEach.call(box.querySelectorAll('tr[data-i]'),function(tr){var r=L[+tr.dataset.i];[].forEach.call(tr.querySelectorAll('[data-k]'),function(x){r[x.dataset.k]=x.type==='checkbox'?x.checked:x.value})})}
