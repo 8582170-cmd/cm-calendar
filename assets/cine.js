@@ -262,7 +262,7 @@
     var hs = [].slice.call(grid.querySelectorAll('.cn-hall'));
     var old = tools.querySelector('input'), q = old ? old.value : '';
     /* תצוגה מהירה: רשת אחידה וצפופה של כרטיסים קטנים במקום פריסת הגלריה. הבחירה נשמרת אצל הגולש. אפשר לעבור אליה גם מהכפתור בכותרת העליונה */
-    var qv = false; try { qv = localStorage.getItem('cn-qv') === '1' } catch (e) {} root.classList.toggle('cnq', qv);
+    var qv = false; try { qv = sessionStorage.getItem('cn-qv') === '1' } catch (e) {} /* כל כניסה חדשה מתחילה בגלריה; הבחירה בתצוגה מהירה נשמרת רק עד סגירת הדפדפן */ root.classList.toggle('cnq', qv);
     tools.innerHTML = '<div class="cn-vw" role="group" aria-label="סוג תצוגה"><button type="button" data-vw="0" aria-pressed="' + !qv + '">גלריה</button><button type="button" data-vw="1" aria-pressed="' + qv + '">תצוגה מהירה</button></div>'
       + '<label class="cn-search"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">חיפוש</span><input type="search" placeholder="' + esc(k.ph || 'חפשו לפי שם או לפי המספר') + '" autocomplete="off" value="' + esc(q) + '"></label>'
       + '<nav class="cn-nav" aria-label="אולמות">' + hs.map(function (x) { return '<a href="#' + x.id + '">' + '<bdi>' + esc(x.dataset.nm) + '</bdi></a>' }).join('') + '</nav>';
@@ -320,7 +320,7 @@
     inp.addEventListener('input', filt); if (q) filt();
     tools.querySelector('.cn-vw').addEventListener('click', function (e) {
       var b = e.target.closest('[data-vw]'); if (!b) return; var on = b.dataset.vw === '1'; if (on === root.classList.contains('cnq')) return;
-      root.classList.toggle('cnq', on); try { localStorage.setItem('cn-qv', on ? '1' : '0') } catch (e2) {}
+      root.classList.toggle('cnq', on); try { sessionStorage.setItem('cn-qv', on ? '1' : '0') } catch (e2) {}
       [].forEach.call(tools.querySelectorAll('[data-vw]'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.vw === (on ? '1' : '0'))) });
       cards.forEach(function (c) { c.classList.add('in') }); layout();
       var y = grid.getBoundingClientRect().top + window.scrollY - 170; if (window.scrollY > y) window.scrollTo({ top: y });

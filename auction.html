@@ -246,7 +246,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/orgpages.js?v=3"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
-<script src="/assets/live.js?v=20"></script><script src="/assets/cine.js?v=39"></script>
+<script src="/assets/live.js?v=20"></script><script src="/assets/cine.js?v=40"></script>
 <script src="/assets/live3.js?v=1"></script>
 <script src="/assets/pkgscene.js?v=15"></script>
 <script src="/assets/addr.js?v=2" defer></script>
@@ -680,8 +680,8 @@ function buyView(){
   function cineOn(){var k=cnK();return !!(k&&(k.on||k.prods)&&window.MLCine)}
   /* מראה "חדר האוצרות" (cfg.cine.look = 'vault', או ?look=vault לתצוגה מקדימה, ?look=off לכיבוי): רק עיצוב, בקובץ נפרד */
   /* המראה לפי הגדרת המכירה (cfg.cine.look: '' / vault / vault2), או לפי הכתובת לתצוגה: ?look=vault, ?look=vault2, ?look=vault3 (המראה הרגיל, בלי חדר האוצרות) */
-  function lookApply(){var q=Q.get('look'),k=cnK(),c0=(k&&k.look)||'',L0=q?(q==='vault'||q==='vault2'?q:''):(c0==='vault'||c0==='vault2'?c0:''),l=L0?'vault':'',v2=L0==='vault2',h=document.documentElement;h.classList.toggle('lk-vault',l==='vault');h.classList.toggle('lk-v2',v2);if(v2&&!$('lkcss2')){var l2=document.createElement('link');l2.id='lkcss2';l2.rel='stylesheet';l2.href='/assets/look-vault2.css?v=28';document.head.appendChild(l2)}
-    if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=37';document.head.appendChild(ln)}}
+  function lookApply(){var q=Q.get('look'),k=cnK(),c0=(k&&k.look)||'',L0=q?(q==='vault'||q==='vault2'?q:''):(c0==='vault'||c0==='vault2'?c0:''),l=L0?'vault':'',v2=L0==='vault2',h=document.documentElement;h.classList.toggle('lk-vault',l==='vault');h.classList.toggle('lk-v2',v2);if(v2&&!$('lkcss2')){var l2=document.createElement('link');l2.id='lkcss2';l2.rel='stylesheet';l2.href='/assets/look-vault2.css?v=29';document.head.appendChild(l2)}
+    if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=40';document.head.appendChild(ln)}}
   function cineInit(c){lookApply();var k=cnK();if(!k||!(k.on||k.prods)||!window.MLCine)return;
     if(cnI()&&$('cnintro'))MLCine.intro($('cnintro'),k,{title:c.title,logo:c.logo});
     cnExtra(c,k);var menu=[];if((S.pkgs||[]).length&&$('cnpk'))menu.push({id:'cnpk',t:X('pkgs')});if($('cnprods'))menu.push({id:'cnprods',t:X('prods')});if($('cnpot'))menu.push({id:'cnpot',t:'חצי קופה',more:1});if($('cndon'))menu.push({id:'cndon',t:'תרומה'});if($('cncen'))menu.push({id:'cncen',t:'מוקדי המכירה – לתשלום במזומן',more:1});if(c.terms)menu.push({href:'?s='+SLUG+'&view=terms',t:'תקנון',more:1});
@@ -778,12 +778,16 @@ function buyView(){
       +CATS.map(function(c,ci){var L=by[c.id],hero=L.filter(function(p){return lkvImg(p)})[0]||L[0];return '<section class="v2hall" id="v2h-'+c.id+'" style="--v2bg:url('+BGS[ci%2]+');--v2bp:'+BGP[ci%BGP.length]+'"><header><div class="v2arch">'+(hero?'<img src="'+esc(lkvImg(hero,1)||hero.img)+'" alt="" loading="lazy">':'')+'</div><div><p class="lkv-kick">אולם</p><h3>'+esc(c.label)+'</h3><span>'+L.length+' אוצרות</span></div><div class="v2arr"><button type="button" data-sc="1" aria-label="הבא">‹</button><button type="button" data-sc="-1" aria-label="הקודם">›</button></div></header><div class="v2row">'+L.map(card).join('')+'</div></section>'}).join('');
     var w=document.createElement('div');w.id='v2halls';w.innerHTML=h;pr.insertBefore(w,pr.firstChild);document.documentElement.classList.add('v2bt');
     var sync=function(){[].forEach.call(w.querySelectorAll('.v2c'),function(a){var n=qty[a.dataset.pid]||0,q=a.querySelector('.v2q');q.hidden=!n;q.textContent=n?n+' בתיבה':'';a.classList.toggle('in',n>0)})};sync();w._sync=sync;
-    w.addEventListener('click',function(e){var m=e.target.closest('[data-v2m]');if(m){[].forEach.call(w.querySelectorAll('[data-v2m]'),function(x){x.classList.toggle('on',x===m)});document.documentElement.classList.toggle('v2bt',m.dataset.v2m==='t');return}
+    /* בחירת הסידור (לפי סוג אוצר / לפי מחיר כרטיס) עוברת למרכז, מתחת לכותרת "המוצרים בהגרלה", כך שהיא נראית בשני המצבים */
+    var tg=w.querySelector('.v2tg'),ph=document.querySelector('#cnprods>h2');if(tg&&ph){var tw=document.createElement('div');tw.className='v2tgw';tw.appendChild(tg);ph.parentNode.insertBefore(tw,ph.nextSibling)}
+    var setM=function(v){[].forEach.call(document.querySelectorAll('.v2tg [data-v2m]'),function(x){x.classList.toggle('on',x.dataset.v2m===v)});document.documentElement.classList.toggle('v2bt',v==='t')};
+    if(tg)tg.addEventListener('click',function(e){var m=e.target.closest('[data-v2m]');if(m)setM(m.dataset.v2m)});
+    w.addEventListener('click',function(e){var m=e.target.closest('[data-v2m]');if(m){setM(m.dataset.v2m);return}
       var sc=e.target.closest('[data-sc]');if(sc){var rw=sc.closest('.v2hall').querySelector('.v2row');rw.scrollBy({left:(+sc.dataset.sc)*-rw.clientWidth*.8,behavior:'smooth'});return}
       var n=e.target.closest('.v2nav a');if(n){e.preventDefault();var t=$(n.getAttribute('href').slice(1));if(t)window.scrollTo({top:t.getBoundingClientRect().top+window.scrollY-120,behavior:'smooth'});return}
       var b=e.target.closest('[data-add],[data-det]');if(!b)return;var id=b.dataset.add||b.dataset.det,o=document.querySelector('#grid .cn-hall:not(.cn-tophall) .prod[data-pid="'+id+'"]');
       if(b.dataset.add){if(o){var ad=o.querySelector('.cn-add');if(ad)ad.click()}setTimeout(sync,30);b.textContent='✓ נוסף';setTimeout(function(){b.textContent='הוספה לסל'},1400)}else v2Det(id,b)});
-    document.addEventListener('click',function(){setTimeout(sync,60)});var si=document.querySelector('#cntools .cn-search input,.lkv-srch input');if(si)si.addEventListener('input',function(){if(si.value){document.documentElement.classList.remove('v2bt');[].forEach.call(w.querySelectorAll('[data-v2m]'),function(x){x.classList.toggle('on',x.dataset.v2m==='p')})}})}
+    document.addEventListener('click',function(){setTimeout(sync,60)});var si=document.querySelector('#cntools .cn-search input,.lkv-srch input');if(si)si.addEventListener('input',function(){if(si.value)setM('p')})}
   /* רגע המפתח אחרי התשלום */
   function v2Me(){try{return JSON.parse(localStorage.getItem('auction-buyer')||'null')||{}}catch(e){return {}}}
   function v2AmLink(){var me=v2Me(),id=String(me.phone||'').replace(/\D/g,'')||String(me.mail||'').trim();if(THXD&&!id)id='0501234567';return id?location.origin+location.pathname+'?s='+encodeURIComponent(SLUG)+'&am='+encodeURIComponent(id):''}
