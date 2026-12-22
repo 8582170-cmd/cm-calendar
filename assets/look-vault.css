@@ -157,3 +157,89 @@ html.lk-vault.cnp .cn-grid .prod .pp b{font-size:20px!important;font-weight:800!
 html.lk-vault #cnintro{--cn-rose:#b06b71;--cn-band:#be7b84;--cn-blush:#f2dad0;--cn-dusty:#d4a9a3;--cn-ink:#311f09;--cn-black:#231f20;--cn-cream:#fffef5}
 html.lk-vault.cnp.cnq .cn-grid .prod .im{aspect-ratio:3/2!important;min-height:0!important;height:auto!important}
 html.lk-vault.cnp.cnq .cn-grid .prod .im img{position:absolute!important;inset:0!important;object-fit:contain!important;background:var(--v-stone)}
+
+/* ===================== שלב 2: סרגל עליון, כיתוב על הפתיח, כרטיסים בגודל של האתר החדש ===================== */
+/* סרגל: פס כהה עם ספירה לאחור, ומתחתיו שורה בהירה: לוגו, תפריט, חיפוש, טלפון, נגישות, האוצר שלי */
+html.lk-vault .cn-top{flex-wrap:wrap;padding:0 max(16px,calc((100vw - 1168px) / 2))!important;gap:0 12px!important;background:rgba(251,246,238,.97)!important;box-shadow:0 1px 0 var(--v-line)!important;backdrop-filter:saturate(1.2) blur(8px)}
+html.lk-vault .cn-top .lkv-strip{order:-1;flex:0 0 auto;width:calc(100% + 2 * max(16px,calc((100vw - 1168px) / 2)));margin:0 calc(-1 * max(16px,calc((100vw - 1168px) / 2)));background:var(--v-plum);color:#efe4d8;text-align:center;font-size:14px;padding:7px 12px;line-height:1.3}
+html.lk-vault .cn-top .lkv-strip b{color:var(--v-gold-2);font-weight:800;font-variant-numeric:tabular-nums}
+html.lk-vault .cn-top>*:not(.lkv-strip){margin-block:10px}
+html.lk-vault .cn-top .cn-brand{order:0}
+html.lk-vault .cn-top .cn-menu{order:1;flex:1 1 auto;gap:4px}
+html.lk-vault .cn-top .cn-menu a,html.lk-vault .cn-top .cn-menu button{color:var(--v-ink)!important;font-weight:700;font-size:15px;padding:8px 8px;border-radius:999px;text-shadow:none!important;white-space:nowrap}
+html.lk-vault .cn-top .cn-menu a:hover,html.lk-vault .cn-top .cn-menu button:hover{background:var(--v-sand-2);color:var(--v-rose)!important}
+html.lk-vault .cn-top .lkv-srch{order:2;position:relative;display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--v-line);border-radius:999px;padding:0 12px;height:42px;width:190px;flex:0 1 190px;color:var(--v-ink-2)}
+html.lk-vault .cn-top .lkv-srch:focus-within{border-color:var(--v-rose)}
+html.lk-vault .cn-top .lkv-srch input{border:0;outline:0;background:transparent;font:inherit;font-size:15px;color:var(--v-ink);width:100%;min-width:0}
+html.lk-vault .cn-top .lkv-ph{order:3;display:flex;align-items:center;gap:6px;color:var(--v-ink);font-weight:800;text-decoration:none;font-size:15px;direction:ltr}
+html.lk-vault .cn-top .lkv-ph svg{color:var(--v-gold)}
+html.lk-vault .cn-top .cn-qvb{display:none!important}
+html.lk-vault .cn-top .cn-burger{order:4;color:var(--v-ink)!important}
+html.lk-vault .cn-top .cn-box{order:5;background:#fff!important;color:var(--v-ink)!important;border:1.5px solid var(--v-line)!important;border-radius:999px!important;box-shadow:none!important;height:44px}
+html.lk-vault .cn-top .cn-box .cnt{background:var(--v-sand-2)!important;color:var(--v-ink)!important}
+html.lk-vault .cn-top .cn-box svg{color:var(--v-rose)}
+html.lk-vault .cn-top .cn-blogo{max-height:44px}
+@media (max-width:1380px){html.lk-vault .cn-top .lkv-ph{display:none}}
+@media (max-width:1180px){html.lk-vault .cn-top .lkv-srch{width:150px;flex-basis:150px}html.lk-vault .cn-top .cn-menu a,html.lk-vault .cn-top .cn-menu button{font-size:14px;padding:6px 5px}}
+@media (max-width:1000px){
+  html.lk-vault .cn-top .cn-menu{display:none}
+  html.lk-vault .cn-top .lkv-srch{order:10;flex:1 0 100%;margin-top:0!important}
+  html.lk-vault .cn-top .cn-brand{flex:1 1 auto}
+  html.lk-vault .cn-top .lkv-strip{font-size:12.5px;padding:6px 8px}
+}
+
+/* כיתוב מעל הפתיח, אחרי שהסרטון מסתיים */
+html.lk-vault #cnintro .cn-bnr-m{position:relative}
+html.lk-vault .lkv-hero{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:clamp(18px,5%,60px) 16px 16px;text-align:center;opacity:0;transform:translateY(12px);transition:opacity 1.1s ease,transform 1.1s ease;pointer-events:none;background:linear-gradient(180deg,rgba(251,246,238,.62) 0%,rgba(251,246,238,.28) 42%,rgba(251,246,238,0) 70%)}
+html.lk-vault .cn-bnr-m.lkv-on .lkv-hero{opacity:1;transform:none;pointer-events:auto}
+html.lk-vault .lkv-hero .lkv-k{margin:0 0 8px;font-family:var(--v-disp);font-size:clamp(18px,2.4vw,30px);color:var(--v-plum-2);display:flex;align-items:center;gap:12px}
+html.lk-vault .lkv-hero .lkv-k::before,html.lk-vault .lkv-hero .lkv-k::after{content:"";width:clamp(18px,3vw,40px);height:1px;background:var(--v-plum-2);opacity:.5}
+html.lk-vault .lkv-hero h2{margin:0;font-family:var(--v-disp);font-weight:400;font-synthesis:none;font-size:clamp(34px,5.6vw,72px);line-height:1.05;color:var(--v-ink);text-shadow:0 1px 18px rgba(251,246,238,.7)}
+html.lk-vault .lkv-hero h2 em{display:block;font-style:normal;color:var(--v-rose)}
+html.lk-vault .lkv-cd{display:flex;gap:8px;margin:16px 0 18px;direction:rtl}
+html.lk-vault .lkv-cd span{display:flex;flex-direction:column;align-items:center;min-width:56px;padding:6px 8px 5px;background:#fff;border:1px solid var(--v-line);border-radius:12px;box-shadow:var(--v-sh);font-size:12px;color:var(--v-ink-2)}
+html.lk-vault .lkv-cd b{font-size:24px;line-height:1.1;color:var(--v-ink);font-weight:800;font-variant-numeric:tabular-nums}
+html.lk-vault .lkv-bt{display:flex;flex-direction:column;align-items:center;gap:10px}
+html.lk-vault .lkv-bt button{border:0;border-radius:999px;background:var(--v-rose);color:#fff;font:800 18px var(--v-body);padding:14px 34px;cursor:pointer;box-shadow:0 6px 18px rgba(142,79,87,.35)}
+html.lk-vault .lkv-bt button:hover{background:var(--v-rose-h)}
+html.lk-vault .lkv-bt button.s{background:rgba(255,252,246,.9);color:var(--v-ink);font-size:15.5px;padding:10px 22px;box-shadow:var(--v-sh)}
+@media (max-width:760px){html.lk-vault .lkv-cd span{min-width:46px}html.lk-vault .lkv-cd b{font-size:19px}html.lk-vault .lkv-bt button{font-size:16px;padding:12px 24px}html.lk-vault .lkv-bt button.s{font-size:14px;padding:8px 16px}}
+
+/* כרטיסי מוצר בגודל של האתר החדש: רוחב תוכן 1168, ארבעה בשורה, תמונה 4:3 ממלאת, רחב תופס שניים */
+html.lk-vault.cnp #cntools,html.lk-vault.cnp .cn-hall{max-width:1168px!important;margin-inline:auto!important;padding-inline:0!important;width:calc(100% - 32px)}
+html.lk-vault.cnp:not(.cnq) .cn-grid:not(.cn-ttrack){column-gap:24px!important;row-gap:24px!important}
+html.lk-vault.cnp:not(.cnq) .cn-grid:not(.cn-ttrack)>.prod .im{aspect-ratio:4/3!important}
+html.lk-vault.cnp:not(.cnq) .cn-grid:not(.cn-ttrack)>.prod[data-sz="1"] .im{aspect-ratio:572/235!important}
+html.lk-vault.cnp:not(.cnq) .cn-grid .prod .im img,html.lk-vault.cnp.cnq .cn-grid .prod .im img{object-fit:cover!important}
+html.lk-vault.cnp .cn-grid .prod .bd{padding:14px 14px 14px!important;gap:6px!important}
+html.lk-vault.cnp .cn-grid .prod .nm{font-size:18px!important;font-weight:700!important;line-height:1.25}
+html.lk-vault.cnp .cn-grid .prod .pp{font-size:0!important;display:flex;align-items:baseline;gap:5px}
+html.lk-vault.cnp .cn-grid .prod .pp b{font-size:26px!important;line-height:1}
+html.lk-vault.cnp .cn-grid .prod .pp::after{content:"לכרטיס";font-size:13px;color:var(--v-ink-2)}
+html.lk-vault.cnp:not(.cnq) .cn-grid .prod .cn-row{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important}
+html.lk-vault.cnp:not(.cnq) .cn-grid .prod .cn-add{width:100%!important;justify-content:center!important;min-height:46px;font-size:16px!important}
+html.lk-vault.cnp .cn-grid .prod .tag.num{width:56px;height:56px;padding:0!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;font-size:0!important;border-width:2px}
+html.lk-vault.cnp .cn-grid .prod .tag.num::before{content:"הקוד לאוצר";font-size:9px;font-weight:600;color:var(--v-ink-2);line-height:1}
+html.lk-vault.cnp .cn-grid .prod .tag.num::after{content:attr(data-n);font-size:17px;font-weight:800;line-height:1.1;color:var(--v-ink)}
+@media (max-width:760px){
+  html.lk-vault.cnp:not(.cnq) .cn-grid:not(.cn-ttrack){column-gap:12px!important;row-gap:14px!important}
+  html.lk-vault.cnp:not(.cnq) .cn-grid:not(.cn-ttrack)>.prod[data-sz="1"] .im{aspect-ratio:358/147!important}
+  html.lk-vault.cnp .cn-grid .prod .nm{font-size:15.5px!important}
+  html.lk-vault.cnp .cn-grid .prod .pp b{font-size:21px!important}
+  html.lk-vault.cnp:not(.cnq) .cn-grid .prod .cn-add{min-height:40px;font-size:14px!important}
+  html.lk-vault.cnp .cn-grid .prod .tag.num{width:46px;height:46px}
+  html.lk-vault.cnp .cn-grid .prod .tag.num::after{font-size:14px}
+}
+html.lk-vault .cn-top .cn-brand{max-width:200px;overflow:hidden}
+html.lk-vault #cnintro .lkv-hm{display:none}
+@media (max-width:760px){
+  html.lk-vault #cnintro .cn-bnr-m .lkv-hero{display:none}
+  html.lk-vault #cnintro .lkv-hm{display:flex;position:relative;inset:auto;padding:18px 14px 20px;background:var(--v-sand);opacity:0;transform:translateY(8px);pointer-events:none}
+  html.lk-vault #cnintro .lkv-hm.on{opacity:1;transform:none;pointer-events:auto}
+  html.lk-vault .lkv-hero h2{font-size:34px}
+}
+html.lk-vault .cn-top .cn-menu{flex:0 1 auto!important;margin-inline-end:auto!important;overflow:hidden}
+html.lk-vault .cn-top .cn-brand{max-width:170px}
+@media (max-width:1500px){html.lk-vault .cn-top .lkv-ph{display:none}}
+@media (max-width:760px){html.lk-vault.cnp:not(.cnq) .cn-grid .prod .cn-add{white-space:normal!important;font-size:13px!important;padding:6px 4px!important;line-height:1.2;max-width:100%;box-sizing:border-box}html.lk-vault.cnp:not(.cnq) .cn-grid .prod .cn-row{min-width:0}html.lk-vault.cnp .cn-grid .prod .bd{min-width:0}}
+html.lk-vault.cnp .cn-grid .prod .tag.num::before{white-space:nowrap}@media (max-width:760px){html.lk-vault.cnp .cn-grid .prod .tag.num::before{font-size:7.5px}}
