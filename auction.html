@@ -1387,8 +1387,10 @@ function pinOf(){try{return sessionStorage.getItem('arpin-'+Q.get('rep'))||''}ca
 function repLogin(){
   document.title='כניסת נציגים';
   app.innerHTML='<header class="top"><div class="t"><div class="kick">מכירה סינית</div><h1>כניסת נציגים</h1><div class="sub">הדף האישי: רישום הזמנות לרוכשים ומעקב אחרי מה שגייסת</div></div></header>'
-   +'<div class="repw"><section class="card"><div class="fields"><label class="f" for="lc">קוד הנציג או מספר הטלפון שלכם<input id="lc" inputmode="numeric" dir="ltr" maxlength="10"></label><label class="f" for="lp">קוד כניסה (מוקדים), או מספר הטלפון הרשום (מתרימים)<input id="lp" inputmode="numeric" type="password" dir="ltr" maxlength="10"></label></div><p class="msg" id="lm" aria-live="polite">מוקדים: קוד הנציג וקוד הכניסה (שאינו קוד הנציג). מתרימים: קוד הנציג ומספר הטלפון שאיתו נרשמתם.</p><button type="button" class="go" id="lg">כניסה</button></section></div>';
-  $('lg').onclick=function(){var b=this,m=$('lm');b.disabled=true;
+   +'<div class="repw"><section class="card"><div class="fields"><label class="f" for="lc">קוד הנציג (המספר שקיבלתם בהרשמה)<input id="lc" inputmode="numeric" dir="ltr" maxlength="10"></label><label class="f" for="lp">מתרימים: מספר הטלפון שממנו נרשמתם. מוקדים: קוד הכניסה<input id="lp" inputmode="numeric" type="password" dir="ltr" maxlength="10"></label></div><p class="msg" id="lm" aria-live="polite">מוקדים: קוד הנציג וקוד הכניסה (שאינו קוד הנציג). מתרימים: קוד הנציג ומספר הטלפון שאיתו נרשמתם.</p><button type="button" class="go" id="lg">כניסה</button></section></div>';
+  $('lg').onclick=function(){var b=this,m=$('lm'),c0=$('lc').value.replace(/\D/g,''),p0=$('lp').value.replace(/\D/g,'');
+    /* מתרים שהקליד את הטלפון בשני השדות: מסבירים מה להקליד בכל שדה */if(c0.length>=9&&p0.length>=9){m.textContent='בשדה הראשון מקלידים את קוד הנציג, ובשני את מספר הטלפון.';m.className='msg bad';$('lc').focus();return}
+    b.disabled=true;
     post({a:'repLogin',s:SLUG,code:$('lc').value,pin:$('lp').value}).then(function(x){b.disabled=false;
       if(!x.t){m.textContent=x.message||'הפרטים שגויים';m.className='msg bad';return}
       try{sessionStorage.setItem('arpin-'+x.t,$('lp').value.replace(/\D/g,''))}catch(e){}
