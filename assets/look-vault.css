@@ -622,3 +622,7 @@ html.lk-vault.cnp .cn-grid .prod .cn-row .lkv-val{margin:0;text-align:end}
 html.lk-vault.cnp:not(.cnq) .cn-grid .prod .cn-row .pp{justify-content:flex-start;align-self:baseline!important}
 /* חבילות: תיבות הבונוס מתחילות באותו גובה בכל הכרטיסים */
 html.lk-vault .pkc-c .lkv-chk{min-height:6.8em;box-sizing:border-box}
+/* מעל תמונת הפתיחה לא מוצגים פס התשלום ופס המתנה */
+html.lk-vault #cnpaybar,html.lk-vault #v2prog{transition:opacity .3s,transform .3s}
+html.lk-vault.lkv-atop #cnpaybar{opacity:0!important;pointer-events:none!important;transform:translateY(24px)!important}
+html.lk-vault.lkv-atop #v2prog{opacity:0!important;pointer-events:none!important;transform:translate(-50%,24px)!important}
