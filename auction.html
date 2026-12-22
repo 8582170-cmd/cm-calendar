@@ -646,7 +646,7 @@ function buyView(){
   function cineOn(){var k=cnK();return !!(k&&(k.on||k.prods)&&window.MLCine)}
   /* מראה "חדר האוצרות" (cfg.cine.look = 'vault', או ?look=vault לתצוגה מקדימה, ?look=off לכיבוי): רק עיצוב, בקובץ נפרד */
   function lookApply(){var q=Q.get('look'),k=cnK(),l=q?(q==='vault'?'vault':''):(k&&k.look==='vault'?'vault':''),h=document.documentElement;h.classList.toggle('lk-vault',l==='vault');
-    if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=10';document.head.appendChild(ln)}}
+    if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=12';document.head.appendChild(ln)}}
   function cineInit(c){lookApply();var k=cnK();if(!k||!(k.on||k.prods)||!window.MLCine)return;
     if(cnI()&&$('cnintro'))MLCine.intro($('cnintro'),k,{title:c.title,logo:c.logo});
     cnExtra(c,k);var menu=[];if((S.pkgs||[]).length&&$('cnpk'))menu.push({id:'cnpk',t:X('pkgs')});if($('cnprods'))menu.push({id:'cnprods',t:X('prods')});if($('cnpot'))menu.push({id:'cnpot',t:'חצי קופה',more:1});if($('cndon'))menu.push({id:'cndon',t:'תרומה'});if($('cncen'))menu.push({id:'cncen',t:'מוקדי המכירה – לתשלום במזומן',more:1});if(c.terms)menu.push({href:'?s='+SLUG+'&view=terms',t:'תקנון',more:1});
@@ -721,8 +721,8 @@ function buyView(){
       window.addEventListener('hashchange',route);route();
       /* קישורים פנימיים לחלקים (מהתפריט הישן): מעבר לדף הנכון ואז גלילה */
       document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#cn"],a[href^="#lkv"]');if(!a||a.getAttribute('href')==='#cncen')return;var hs=a.getAttribute('href');if(location.hash===hs)route();else{e.preventDefault();e.stopPropagation();location.hash=hs}},true);
-      var mn=document.querySelector('#cntop .cn-menu'),NL=[['#/packages','החבילות'],['#/catalog','כל האוצרות'],['#/info/draw','ההגרלה והפיקוח'],['#/faq','שאלות נפוצות']],nh=NL.map(function(x){return '<a href="'+x[0]+'">'+x[1]+'</a>'}).join('');
-      if(mn)mn.innerHTML=nh;var dm=document.querySelector('#cntop .lkv-dm');if(dm)dm.innerHTML=nh;var br=document.querySelector('#cntop .cn-brand');if(br)br.setAttribute('href','#/');
+      var mn=document.querySelector('#cntop .cn-menu'),NL=[['#/packages','החבילות'],['#/catalog','כל האוצרות'],['#/info/draw','ההגרלה והפיקוח'],['#/faq','שאלות נפוצות'],['#/info/about','אודות הארגון']],nh=NL.map(function(x){return '<a href="'+x[0]+'">'+x[1]+'</a>'}).join('');
+      if(mn)mn.innerHTML=nh;var dm=document.querySelector('#cntop .lkv-dm');if(dm)dm.innerHTML=nh;var br=document.querySelector('#cntop .cn-brand');if(br){br.setAttribute('href','#/');if(!br.querySelector('.lkv-amma'))br.innerHTML='<img class="lkv-amma" src="/assets/auction/otzroteinu/logo-amma.webp" alt="אמא במשמרת" width="74" height="33"><span class="lkv-word">אוצרותינו</span>'}
       [].forEach.call(document.querySelectorAll('.lkv-bt button[data-to]'),function(b){b.dataset.to=b.dataset.to==='cnpk'?'#/packages':'#/catalog'});
     })}
   /* מראה "חדר האוצרות": פס ספירה לאחור מעל הסרגל, חיפוש וטלפון בסרגל, וכיתוב מעל הפתיח כשהסרטון מסתיים. רק תצוגה */

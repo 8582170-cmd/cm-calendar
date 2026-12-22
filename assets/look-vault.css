@@ -513,3 +513,26 @@ html.lk-vault #lkv-close .lkv-btn{background:var(--v-rose);color:#fff!important}
 html.lk-vault #lkv-close .lkv-cd span{background:rgba(255,255,255,.06);border-color:rgba(233,211,166,.35);color:#e9ddd2;box-shadow:none}
 html.lk-vault #lkv-close .lkv-cd b{color:#fff}
 html.lk-vault .pkc-c .pkc-img{order:-1}html.lk-vault .pkc-c .pkc-bn{order:5}html.lk-vault .pkc-c .pkc-b{order:6;margin-top:auto!important}html.lk-vault .pkc-c .pkc-bn{margin-top:4px!important}
+/* תפריט עם "אודות הארגון": שומר על שורה אחת */
+html.lk-vault .cn-top .lkv-srch{max-width:260px!important;min-width:110px!important}
+html.lk-vault .cn-top .cn-menu{gap:0!important}
+@media(max-width:1360px) and (min-width:1001px){html.lk-vault .cn-top .cn-menu a{font-size:14px!important;padding:6px 4px!important}html.lk-vault .cn-top .lkv-srch{max-width:200px!important}}
+@media(max-width:1180px) and (min-width:1001px){html.lk-vault .cn-top .cn-menu a{font-size:13px!important;padding:5px 3px!important}html.lk-vault .cn-top .lkv-srch{display:none!important}}
+/* כותרת הפתיח: שתי השורות באותו גופן */
+html.lk-vault .lkv-hero h2 em{font-family:inherit!important;font-weight:inherit!important}
+/* לוגו כמו באתר החדש */
+html.lk-vault .cn-top .cn-brand{display:flex!important;align-items:center;gap:8px;max-width:none!important;flex:0 0 auto!important;text-decoration:none}
+html.lk-vault .cn-top .cn-brand .lkv-amma{height:34px;width:auto;display:block}
+html.lk-vault .cn-top .cn-brand .lkv-word{font-family:var(--v-disp)!important;font-weight:400;font-size:28px;line-height:1;color:var(--v-rose);padding-inline-start:9px;border-inline-start:1px solid var(--v-gold-3);white-space:nowrap}
+@media(max-width:760px){html.lk-vault .cn-top .cn-brand .lkv-amma{height:26px}html.lk-vault .cn-top .cn-brand .lkv-word{font-size:22px;padding-inline-start:7px}}
+/* פתיח לכל רוחב המסך, והכיתוב נכנס כולו */
+@media(min-width:761px){
+html.lk-vault #cnintro .cn-bnr-m{aspect-ratio:auto!important;max-width:none!important;max-height:none!important;width:100%!important;height:clamp(460px,calc(100vh - 120px),920px)}
+html.lk-vault #cnintro .cn-bnr-bg{display:none}
+html.lk-vault .lkv-hero{justify-content:center!important;padding:2vh 16px!important}
+html.lk-vault .lkv-hero .lkv-k{font-size:clamp(18px,3.2vh,34px)!important;margin-bottom:.6vh}
+html.lk-vault .lkv-hero h2{font-size:clamp(40px,min(6.6vw,10.5vh),104px)!important}
+html.lk-vault .lkv-hero .lkv-cd{margin:1.8vh 0 2.2vh}
+html.lk-vault .lkv-hero .lkv-tp{margin-top:2.2vh}
+}
+@media(max-width:1700px){html.lk-vault .cn-top .lkv-ph{display:none!important}}
