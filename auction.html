@@ -779,7 +779,8 @@ function buyView(){
     var w=document.createElement('div');w.id='v2halls';w.innerHTML=h;pr.insertBefore(w,pr.firstChild);document.documentElement.classList.add('v2bt');
     var sync=function(){[].forEach.call(w.querySelectorAll('.v2c'),function(a){var n=qty[a.dataset.pid]||0,q=a.querySelector('.v2q');q.hidden=!n;q.textContent=n?n+' בתיבה':'';a.classList.toggle('in',n>0)})};sync();w._sync=sync;
     /* בחירת הסידור (לפי סוג אוצר / לפי מחיר כרטיס) עוברת למרכז, מתחת לכותרת "המוצרים בהגרלה", כך שהיא נראית בשני המצבים */
-    var tg=w.querySelector('.v2tg'),ph=document.querySelector('#cnprods>h2');if(tg&&ph){var tw=document.createElement('div');tw.className='v2tgw';tw.appendChild(tg);ph.parentNode.insertBefore(tw,ph.nextSibling)}
+    var tg=w.querySelector('.v2tg'),ph=document.querySelector('#cnprods>h2');if(tg&&ph){var tw=document.createElement('div');tw.className='v2tgw';tw.appendChild(tg);ph.parentNode.insertBefore(tw,ph.nextSibling);
+      /* האולמות עצמם: מתחת לכותרת ולבחירה (ולהסבר על הבונוס), במקום שבו מופיעים האוצרות בסידור לפי מחיר */var ct=$('cntools')||$('grid');if(ct&&ct.parentNode)ct.parentNode.insertBefore(w,ct);else ph.parentNode.insertBefore(w,tw.nextSibling)}
     var setM=function(v){[].forEach.call(document.querySelectorAll('.v2tg [data-v2m]'),function(x){x.classList.toggle('on',x.dataset.v2m===v)});document.documentElement.classList.toggle('v2bt',v==='t')};
     if(tg)tg.addEventListener('click',function(e){var m=e.target.closest('[data-v2m]');if(m)setM(m.dataset.v2m)});
     w.addEventListener('click',function(e){var m=e.target.closest('[data-v2m]');if(m){setM(m.dataset.v2m);return}
