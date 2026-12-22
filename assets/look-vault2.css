@@ -237,3 +237,8 @@ html.lk-vault.lk-v2 dialog.bpdlg .lkv-dgi,html.lk-vault.lk-v2 dialog.bpdlg .upi{
 html.lk-vault.lk-v2 .lkv-sec h2,html.lk-vault.lk-v2 #cnpk h2,html.lk-vault.lk-v2 #cnprods>h2,html.lk-vault.lk-v2 #cnpay h2,html.lk-vault.lk-v2 #cndon h2,html.lk-vault.lk-v2 #v2ring h2{font-family:var(--v-disp)!important;font-weight:400!important;font-size:clamp(32px,4vw,48px)!important;line-height:1.15;color:#3a2a2c!important;display:flex!important;align-items:center;justify-content:center;gap:14px;text-align:center}
 html.lk-vault.lk-v2 #cnpay h2::before,html.lk-vault.lk-v2 #cnpay h2::after,html.lk-vault.lk-v2 #cndon h2::before,html.lk-vault.lk-v2 #cndon h2::after{content:"";display:block;flex:0 0 clamp(24px,6vw,60px);height:1px;background:var(--v-gold-3,#d9b779)}
 html.lk-vault.lk-v2 #lkv-close h2{display:block!important;font-size:clamp(32px,4vw,40px)!important;color:#fff!important}
+
+/* קשת קלה יותר לציור (גם במחשבים חלשים): בלי טשטוש מתחת לטבעת, צל קטן יותר לאוצרות, ושכבת עמעום קבועה בצדדים במקום מסכה על הטבעת */
+.v2floor{filter:none;background:radial-gradient(ellipse at center,rgba(120,80,50,.22),rgba(120,80,50,0) 72%)}
+.v2it,.v2it.front{box-shadow:0 10px 22px rgba(60,30,40,.18)}
+.v2fog{position:absolute;left:0;right:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse 60% 70% at 50% 45%,#fffaf0 0%,#f4e9d8 55%,#e9dcc6 100%)}
