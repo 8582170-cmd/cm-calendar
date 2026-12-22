@@ -536,3 +536,8 @@ html.lk-vault .lkv-hero .lkv-cd{margin:1.8vh 0 2.2vh}
 html.lk-vault .lkv-hero .lkv-tp{margin-top:2.2vh}
 }
 @media(max-width:1700px){html.lk-vault .cn-top .lkv-ph{display:none!important}}
+/* סרגל רחב יותר: לוגו בפינה הימנית, האוצר שלי בפינה השמאלית */
+@media(min-width:1001px){html.lk-vault .cn-top{padding:0 max(20px,calc((100vw - 1680px) / 2))!important;gap:0 14px!important}
+html.lk-vault .cn-top .cn-brand{margin-inline-end:10px}
+html.lk-vault .cn-top .lkv-srch{max-width:340px!important}}
+@media(max-width:1360px) and (min-width:1001px){html.lk-vault .cn-top .lkv-srch{max-width:230px!important}}
