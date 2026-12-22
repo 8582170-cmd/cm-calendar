@@ -751,12 +751,14 @@ html.lk-vault #cntop .cn-drop>a,html.lk-vault #cntop .cn-drop>button{display:blo
 html.lk-vault #cntop .cn-drop>a:hover,html.lk-vault #cntop .cn-drop>button:hover{background:#f4e8d6!important;color:var(--v-rose)!important}
 }
 
-/* "הזכות" באותה שורה של הכותרת ובאותו גופן; החצים בקישורים לא יורדים שורה */
-html.lk-vault #lkv-merit h2.lkv-hk2::before{display:none}
-html.lk-vault #lkv-merit h2.lkv-hk2{flex-wrap:wrap;row-gap:4px}
-html.lk-vault #lkv-merit .lkv-hk{color:var(--v-gold-7);display:inline-flex;align-items:center;gap:14px;white-space:nowrap}
-html.lk-vault #lkv-merit .lkv-hk::after{content:"";width:clamp(24px,4vw,50px);height:1px;background:var(--v-gold-3)}
+/* "הזכות" באותה שורה של הכותרת, בגופן הכותרות, כותרת ממורכזת מעל התמונה והטקסט עם קו זהב בכל צד (כמו שאר הכותרות) */
+html.lk-vault #lkv-merit h2.lkv-hk2{grid-column:1/-1;order:0;justify-content:center!important;text-align:center!important;flex-wrap:nowrap;margin:0 0 6px}
+html.lk-vault #lkv-merit h2.lkv-hk2::before,html.lk-vault #lkv-merit h2.lkv-hk2::after{display:block!important;content:"";flex:0 0 clamp(24px,6vw,60px);height:1px;background:var(--v-gold-3)}
+html.lk-vault #lkv-merit h2.lkv-hk2 span{font:inherit!important;letter-spacing:inherit}
+html.lk-vault #lkv-merit h2.lkv-hk2 .lkv-hk,html.lk-vault #lkv-merit h2.lkv-hk2 .lkv-hd{color:var(--v-gold-7);white-space:nowrap}
+html.lk-vault #lkv-merit h2.lkv-hk2 .lkv-hd{margin:0 -4px}
 html.lk-vault #lkv-merit .lkv-mt a{white-space:nowrap}
+@media(max-width:760px){html.lk-vault #lkv-merit h2.lkv-hk2{display:block!important}html.lk-vault #lkv-merit h2.lkv-hk2::before,html.lk-vault #lkv-merit h2.lkv-hk2::after,html.lk-vault #lkv-merit h2.lkv-hk2 .lkv-hd{display:none!important}html.lk-vault #lkv-merit h2.lkv-hk2 .lkv-hk{display:flex;justify-content:center;align-items:center;gap:12px;margin-bottom:4px}html.lk-vault #lkv-merit h2.lkv-hk2 .lkv-hk::before,html.lk-vault #lkv-merit h2.lkv-hk2 .lkv-hk::after{content:"";width:34px;height:1px;background:var(--v-gold-3)}html.lk-vault #lkv-merit h2.lkv-hk2 .lkv-ht{display:block}}
 /* תקנון בתוך העיצוב */
 html.lk-vault #lkv-info .lkv-terms p{margin:0 0 12px}
 /* תרומה ישירה בדף החבילות: כפתורים בצבעי האתר */
