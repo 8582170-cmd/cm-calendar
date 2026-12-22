@@ -477,3 +477,16 @@ html.cnp .cn-tophall .cn-ttrack .prod .tag{font-size:12px;padding:3px 8px}
 html.cnp .cn-tophall .cn-ttrack .prod .cn-add{min-height:38px;padding:0 10px;font-size:14px}
 @media (max-width:760px){html.cnp .cn-tophall .cn-ttrack .prod{flex-basis:150px;width:150px}html.cnp .cn-tophall .cn-grid.cn-ttrack{gap:10px!important}}
 @media (prefers-reduced-motion:reduce){html.cnp .cn-tophall .cn-tmq{overflow-x:auto;-webkit-mask-image:none;mask-image:none}html.cnp .cn-tophall .cn-grid.cn-ttrack{animation:none}html.cnp .cn-tophall .cn-ttrack .prod[data-dup]{display:none}}
+/* תרומה מתוך הסל */
+.cddon{margin:14px 0 6px;padding:12px 0 4px;border-top:1px solid #EEF0F4}
+.cddon>b{display:block;font-size:16px;margin-bottom:10px}
+.cddb{display:flex;flex-wrap:wrap;gap:8px}
+.cddb button{border:1px solid #d9cfc0;background:#fff;border-radius:999px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;color:inherit}
+.cddb button.on{background:#8e4f57;border-color:#8e4f57;color:#fff}
+.cddo{display:flex;align-items:center;gap:8px;margin-top:10px}
+.cddo label{font-weight:700;white-space:nowrap}
+.cddo input{flex:1;min-width:0;height:42px;border:1px solid #d9cfc0;border-radius:10px;padding:0 10px;font:inherit;background:#fff}
+.cddo button{border:1px solid #c98f97;background:#fff;color:#8e4f57;border-radius:999px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer}
+html.lk-vault .cddon{border-top-color:#efe3d3}
+html.lk-vault .cddb button.on{background:var(--v-rose,#8e4f57);border-color:var(--v-rose,#8e4f57)}
+.cddn{margin:8px 0 0;font-size:12.5px;color:#7a6d6f;line-height:1.5}
