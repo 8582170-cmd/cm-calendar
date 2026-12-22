@@ -31,7 +31,7 @@ html.lk-v2:not(.v2bt) #v2halls .v2nav,html.lk-v2:not(.v2bt) #v2halls .v2hall{dis
 .v2hall>header{display:flex;align-items:center;gap:16px;margin-bottom:12px}
 .v2arch{flex:none;width:74px;height:92px;border-radius:40px 40px 10px 10px;overflow:hidden;border:3px solid #fff;outline:1px solid #e7c98d;box-shadow:0 6px 16px rgba(60,30,40,.15);background:#efe4d4}
 .v2arch img{width:100%;height:100%;object-fit:cover;display:block}
-.v2hall>header h3{margin:0;font-family:"ML Shaharit","Lia Shaharit",serif;font-weight:400;font-size:30px;color:#3a2a2c;line-height:1.1}
+.v2hall>header h3{margin:0;font-family:"ML Shekel","ML Shaharit","Lia Shaharit",serif;font-weight:400;font-size:30px;color:#3a2a2c;line-height:1.1}
 .v2hall>header .lkv-kick{margin:0;font-size:13px;color:#a08a6a;font-weight:700}
 .v2hall>header span{color:#6d5e60;font-size:14px}
 .v2arr{margin-inline-start:auto;display:flex;gap:8px}
@@ -68,7 +68,7 @@ html.lk-v2:not(.v2bt) #v2halls .v2nav,html.lk-v2:not(.v2bt) #v2halls .v2hall{dis
 @keyframes v2turn{to{transform:rotateX(70deg)}}
 .v2sp{position:absolute;inset:-30px;border-radius:50%;background:radial-gradient(circle,rgba(255,226,160,.85),rgba(255,226,160,0) 60%);opacity:0;animation:v2glow 1.4s 1.9s ease-out forwards}
 @keyframes v2glow{30%{opacity:1}100%{opacity:.25}}
-.v2kt{font-family:"ML Shaharit","Lia Shaharit",serif;font-size:clamp(26px,4vw,40px);color:#8e4f57;margin:8px 0 0;opacity:0;animation:v2in .8s 2.1s forwards}
+.v2kt{font-family:"ML Shekel","ML Shaharit","Lia Shaharit",serif;font-size:clamp(26px,4vw,40px);color:#8e4f57;margin:8px 0 0;opacity:0;animation:v2in .8s 2.1s forwards}
 @keyframes v2in{to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.v2kk,.v2lock .v2sh,.v2sp,.v2kt{animation:none!important;opacity:1}.v2kk{left:110px}}
 html.lk-v2.thx .done{border:0;background:none;box-shadow:none}
@@ -87,7 +87,7 @@ html.lk-v2.thx .done{border:0;background:none;box-shadow:none}
 .v2b1{background:#8e4f57;color:#fff}.v2b2{background:#25d366;color:#fff}
 .v2amb{background:linear-gradient(135deg,#fff8ea,#fff);border:1.5px solid #e7c98d;border-radius:22px;padding:20px 22px;display:flex;flex-direction:column;gap:10px}
 .v2amb .lkv-kick{margin:0;color:#a08a6a;font-weight:800;font-size:13px}
-.v2amb h3{margin:0;font-family:"ML Shaharit","Lia Shaharit",serif;font-weight:400;font-size:28px;color:#3a2a2c}
+.v2amb h3{margin:0;font-family:"ML Shekel","ML Shaharit","Lia Shaharit",serif;font-weight:400;font-size:28px;color:#3a2a2c}
 .v2amb p{margin:0;color:#4a3a3c;line-height:1.55}
 .v2al{display:flex;gap:8px}
 .v2al input{flex:1;min-width:0;border:1px solid #e2d2ba;border-radius:12px;padding:10px 12px;font:600 14px system-ui;direction:ltr;background:#fff;color:#3a2a2c}
@@ -100,7 +100,7 @@ html.lk-v2 #cnprods{min-width:0;max-width:100%}
 /* דף התודה: רק רגע המפתח והכרטיס, באמצע */
 html.lk-vault.thx #main>:not(.done):not(#v2key),html.lk-vault.thx .lkv-sec:not(#lkv-foot),html.lk-vault.thx #cnintro,html.lk-vault.thx #cnpaybar,html.lk-vault.thx #v2halls{display:none!important}
 html.lk-v2.thx .done{max-width:680px;margin:0 auto!important;text-align:center;padding-top:6px}
-html.lk-v2.thx .done h2{font-family:"ML Shaharit","Lia Shaharit",serif;font-weight:400;color:#3a2a2c}
+html.lk-v2.thx .done h2{font-family:"ML Shekel","ML Shaharit","Lia Shaharit",serif;font-weight:400;color:#3a2a2c}
 html.lk-v2.thx #tk:has(#v2card)>p:not(.msg),html.lk-v2.thx #tk:has(#v2card)>table,html.lk-v2.thx #tk:has(#v2card)>.np{display:none}
 html.lk-v2.thx #v2key{margin-top:20px}
 html.lk-vault.thx .givebox,html.lk-vault.thx .phonecard{display:none!important}
@@ -116,7 +116,7 @@ html.lk-v2 #lkv-feat{display:none!important}
 #v2ring{position:relative;overflow:hidden;padding:38px 0 26px;background:radial-gradient(ellipse 60% 70% at 50% 45%,#fffaf0 0%,#f4e9d8 55%,#e9dcc6 100%);font-family:"Noto Sans Hebrew",system-ui,sans-serif;direction:rtl;text-align:center}
 html.lk-v2:not(.lkr-home) #v2ring{display:none}
 #v2ring .lkv-w{position:relative;z-index:2}
-#v2ring h2{font-family:"ML Shaharit","Lia Shaharit",serif;font-weight:400;font-size:clamp(32px,4vw,48px);margin:2px 0 0;color:#3a2a2c}
+#v2ring h2{font-family:"ML Shekel","ML Shaharit","Lia Shaharit",serif;font-weight:400;font-size:clamp(32px,4vw,48px);margin:2px 0 0;color:#3a2a2c}
 #v2ring .lkv-kick{margin:0;color:#a08a6a;font-weight:800;font-size:14px}
 .v2dust{position:absolute;inset:0;pointer-events:none;z-index:1}
 .v2dust i{position:absolute;width:4px;height:4px;border-radius:50%;background:radial-gradient(circle,#fff6d8 0,#e7c98d 45%,rgba(231,201,141,0) 70%);opacity:0;animation:v2dust 9s linear infinite}

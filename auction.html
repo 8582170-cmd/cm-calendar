@@ -246,14 +246,14 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 <script src="/assets/orgpages.js?v=3"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
 <script src="/assets/auction-txt.js?v=2"></script>
-<script src="/assets/live.js?v=20"></script><script src="/assets/cine.js?v=40"></script>
+<script src="/assets/live.js?v=20"></script><script src="/assets/cine.js?v=41"></script>
 <script src="/assets/live3.js?v=1"></script>
 <script src="/assets/pkgscene.js?v=15"></script>
 <script src="/assets/addr.js?v=2" defer></script>
 <script src="/assets/intro-treasure.js?v=21"></script>
 <script src="/assets/journey.js?v=2"></script>
 <script src="/assets/live2.js?v=4"></script>
-<link rel="stylesheet" href="/assets/site-styles.css?v=48"><link rel="stylesheet" href="/assets/cine.css?v=65">
+<link rel="stylesheet" href="/assets/site-styles.css?v=48"><link rel="stylesheet" href="/assets/cine.css?v=66">
 </head>
 <body>
 <div id="crt" aria-hidden="true"><i class="cl"></i><i class="cr"></i><i class="vl"></i><div class="cm"><div class="ldr-o"><i class="r1"></i><i class="r2"></i><i class="r3"></i><svg class="st" viewBox="0 0 100 100"><path d="M50 4l9 31 31-9-22 24 22 24-31-9-9 31-9-31-31 9 22-24L10 26l31 9z" fill="#E6C36F"/></svg><b class="d d1"></b><b class="d d2"></b><b class="d d3"></b><b class="d d4"></b></div><p class="ldr-t">פותחים את המכירה<span>.</span><span>.</span><span>.</span></p></div></div>
@@ -680,8 +680,8 @@ function buyView(){
   function cineOn(){var k=cnK();return !!(k&&(k.on||k.prods)&&window.MLCine)}
   /* מראה "חדר האוצרות" (cfg.cine.look = 'vault', או ?look=vault לתצוגה מקדימה, ?look=off לכיבוי): רק עיצוב, בקובץ נפרד */
   /* המראה לפי הגדרת המכירה (cfg.cine.look: '' / vault / vault2), או לפי הכתובת לתצוגה: ?look=vault, ?look=vault2, ?look=vault3 (המראה הרגיל, בלי חדר האוצרות) */
-  function lookApply(){var q=Q.get('look'),k=cnK(),c0=(k&&k.look)||'',L0=q?(q==='vault'||q==='vault2'?q:''):(c0==='vault'||c0==='vault2'?c0:''),l=L0?'vault':'',v2=L0==='vault2',h=document.documentElement;h.classList.toggle('lk-vault',l==='vault');h.classList.toggle('lk-v2',v2);if(v2&&!$('lkcss2')){var l2=document.createElement('link');l2.id='lkcss2';l2.rel='stylesheet';l2.href='/assets/look-vault2.css?v=32';document.head.appendChild(l2)}
-    if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=41';document.head.appendChild(ln)}}
+  function lookApply(){var q=Q.get('look'),k=cnK(),c0=(k&&k.look)||'',L0=q?(q==='vault'||q==='vault2'?q:''):(c0==='vault'||c0==='vault2'?c0:''),l=L0?'vault':'',v2=L0==='vault2',h=document.documentElement;h.classList.toggle('lk-vault',l==='vault');h.classList.toggle('lk-v2',v2);if(v2&&!$('lkcss2')){var l2=document.createElement('link');l2.id='lkcss2';l2.rel='stylesheet';l2.href='/assets/look-vault2.css?v=33';document.head.appendChild(l2)}
+    if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=42';document.head.appendChild(ln)}}
   function cineInit(c){lookApply();var k=cnK();if(!k||!(k.on||k.prods)||!window.MLCine)return;
     if(cnI()&&$('cnintro'))MLCine.intro($('cnintro'),k,{title:c.title,logo:c.logo});
     cnExtra(c,k);var menu=[];if((S.pkgs||[]).length&&$('cnpk'))menu.push({id:'cnpk',t:X('pkgs')});if($('cnprods'))menu.push({id:'cnprods',t:X('prods')});if($('cnpot'))menu.push({id:'cnpot',t:'חצי קופה',more:1});if($('cndon'))menu.push({id:'cndon',t:'תרומה'});if($('cncen'))menu.push({id:'cncen',t:'מוקדי המכירה – לתשלום במזומן',more:1});if(c.terms)menu.push({href:'?s='+SLUG+'&view=terms',t:'תקנון',more:1});
