@@ -249,3 +249,105 @@ html.lk-vault #app>.band,html.lk-vault #app>.cdw,html.lk-vault #cncause{display:
 html.lk-vault #cnintro:has(.lkv-hero) .cn-bnr-b{display:none!important}
 html.lk-vault #cnintro:has(.lkv-hero){padding-bottom:0!important}
 html.lk-vault #app>.top.hhp{background:var(--v-sand-2)!important;color:var(--v-ink)!important}html.lk-vault #app>.top.hhp *{color:var(--v-ink)!important}
+html.lk-vault .cn-top .cn-drop .cn-mm{display:block!important}
+html.lk-vault .cn-top .cn-drop .lkv-dm{display:none}
+@media (max-width:1000px){html.lk-vault .cn-top .cn-drop .lkv-dm{display:block;border-bottom:1px solid var(--v-line);padding-bottom:6px;margin-bottom:6px}html.lk-vault .cn-top .cn-drop .lkv-dm a{display:block;font-weight:800}}
+html.lk-vault .cn-top .cn-burger{display:flex!important;flex-direction:column!important;justify-content:center!important}html.lk-vault .cn-top .cn-burger span{background:var(--v-ink)!important}
+
+/* ===================== שלב 3: דפים נפרדים, חלקי דף הבית, דפי מידע ותחתית ===================== */
+html.lk-vault .lkv-sec{padding:clamp(36px,6vw,72px) 16px;color:var(--v-ink)}
+html.lk-vault .lkv-sand{background:var(--v-sand-2)}
+html.lk-vault .lkv-w{max-width:1168px;margin:0 auto}
+html.lk-vault .lkv-n{max-width:820px}
+html.lk-vault .lkv-sec h2{font-family:var(--v-disp);font-weight:400;font-synthesis:none;font-size:clamp(28px,4.2vw,40px);line-height:1.15;text-align:center;margin:0 0 22px;display:flex;align-items:center;justify-content:center;gap:14px}
+html.lk-vault .lkv-sec h2::before,html.lk-vault .lkv-sec h2::after{content:"";flex:0 0 clamp(24px,6vw,60px);height:1px;background:var(--v-gold-3)}
+html.lk-vault .lkv-sec h3{font-family:var(--v-disp);font-weight:400;font-size:26px;text-align:center;margin:36px 0 16px}
+html.lk-vault .lkv-kick{text-align:center;color:var(--v-gold-7);font-weight:800;font-size:14px;margin:0 0 6px}
+html.lk-vault .lkv-lead{font-size:18px;text-align:center;max-width:720px;margin:0 auto 12px}
+html.lk-vault .lkv-sec a{color:var(--v-rose);font-weight:700}
+html.lk-vault .lkv-more{text-align:center;margin:18px 0 0}
+/* איך זה עובד */
+html.lk-vault #lkv-how{padding-block:28px 10px;background:var(--v-sand)}
+html.lk-vault #lkv-how h2{font-size:26px;margin-bottom:14px}
+html.lk-vault #lkv-how ol{list-style:none;padding:0;margin:0 auto;max-width:1168px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+html.lk-vault #lkv-how li{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--v-line);border-radius:var(--v-r);padding:16px 18px;box-shadow:var(--v-sh)}
+html.lk-vault #lkv-how li .n{flex:0 0 40px;height:40px;border-radius:50%;border:1.5px solid var(--v-gold-3);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--v-gold-7);background:var(--v-cream)}
+html.lk-vault #lkv-how li div{display:flex;flex-direction:column}
+html.lk-vault #lkv-how li div b{font-size:18px}
+html.lk-vault #lkv-how li div span{color:var(--v-ink-2);font-size:15px}
+/* נתונים */
+html.lk-vault .lkv-stats{list-style:none;margin:28px 0 0;padding:20px 16px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;background:#fff;border:1px solid var(--v-line);border-radius:var(--v-r);text-align:center}
+html.lk-vault .lkv-stats b{display:block;font-family:var(--v-disp);font-weight:400;font-size:32px;color:var(--v-rose);direction:ltr}
+html.lk-vault .lkv-stats span{font-size:14px;color:var(--v-ink-2)}
+html.lk-vault #lkv-merit p{text-align:center}
+/* פיקוח */
+html.lk-vault .lkv-tc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+html.lk-vault .lkv-tc>div{background:#fff;border:1px solid var(--v-line);border-radius:var(--v-r);padding:18px 14px;text-align:center;display:flex;flex-direction:column;gap:6px;box-shadow:var(--v-sh)}
+html.lk-vault .lkv-tc>div b{font-size:17px}
+html.lk-vault .lkv-tc>div span{font-size:14px;color:var(--v-ink-2)}
+/* מכתבים */
+html.lk-vault .lkv-lets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;justify-content:center}
+html.lk-vault #lkv-trust .lkv-lets{grid-template-columns:repeat(2,minmax(0,280px))}
+html.lk-vault .lkv-let{margin:0;text-align:center}
+html.lk-vault .lkv-let img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:1px solid var(--v-line);background:var(--v-stone);box-shadow:var(--v-sh)}
+html.lk-vault .lkv-let figcaption{display:flex;flex-direction:column;gap:3px;margin-top:10px}
+html.lk-vault .lkv-let small{color:var(--v-ink-2);font-size:13px}
+html.lk-vault .lkv-let q{font-size:14px;color:var(--v-ink)}
+/* שאלות */
+html.lk-vault .lkv-faq details{background:#fff;border:1px solid var(--v-line);border-radius:12px;margin:8px 0;padding:0 16px}
+html.lk-vault .lkv-faq summary{cursor:pointer;font-weight:700;padding:14px 0;list-style:none;display:flex;justify-content:space-between;gap:10px}
+html.lk-vault .lkv-faq summary::after{content:"+";color:var(--v-rose);font-weight:800}
+html.lk-vault .lkv-faq details[open] summary::after{content:"−"}
+html.lk-vault .lkv-faq details>div{padding:0 0 14px;color:var(--v-ink-2)}
+/* סיום */
+html.lk-vault #lkv-close{background:var(--v-plum);text-align:center}
+html.lk-vault #lkv-close h2{color:#fff;display:block}
+html.lk-vault #lkv-close h2::before,html.lk-vault #lkv-close h2::after{display:none}
+html.lk-vault #lkv-close h2 em{display:block;font-style:normal;color:var(--v-gold-2)}
+html.lk-vault #lkv-close .lkv-cd{justify-content:center}
+html.lk-vault #lkv-close .lkv-more a{color:var(--v-gold-2)}
+html.lk-vault .lkv-btn{display:inline-block;background:var(--v-gold-2);color:var(--v-plum)!important;border-radius:999px;padding:14px 32px;font-weight:800;text-decoration:none;font-size:18px}
+html.lk-vault .lkv-allcat{text-align:center;margin:20px 0 0}
+html.lk-vault .lkv-allcat a{display:inline-block;border:1.5px solid var(--v-rose-300);color:var(--v-rose);border-radius:999px;padding:10px 24px;font-weight:800;text-decoration:none;background:#fff}
+/* דף מידע */
+html.lk-vault #lkv-info{min-height:60vh}
+html.lk-vault #lkv-info h1{font-family:var(--v-disp);font-weight:400;font-size:clamp(32px,5vw,46px);margin:4px 0 18px;text-align:center}
+html.lk-vault #lkv-info .lkv-body{font-size:17px;line-height:1.7}
+html.lk-vault #lkv-info .lkv-body h2{display:block;text-align:start;font-size:26px;margin:26px 0 8px}
+html.lk-vault #lkv-info .lkv-body h2::before,html.lk-vault #lkv-info .lkv-body h2::after{display:none}
+html.lk-vault #lkv-info .lead{font-size:19px;font-weight:600}
+html.lk-vault #lkv-info .trust-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+html.lk-vault #lkv-info .trust-card{background:#fff;border:1px solid var(--v-line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:4px}
+html.lk-vault #lkv-info .stats{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+html.lk-vault .lkv-back a{color:var(--v-ink);text-decoration:none;font-weight:700}
+/* תחתית */
+html.lk-vault .lkv-foot{background:var(--v-plum);color:#e9ddd2;padding:44px 16px calc(90px + env(safe-area-inset-bottom));font-size:15px}
+html.lk-vault .lkv-foot .lkv-w{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr;gap:28px}
+html.lk-vault .lkv-foot b{color:var(--v-gold-2);display:block;margin-bottom:8px}
+html.lk-vault .lkv-foot .lkv-fn{font-family:var(--v-disp);font-weight:400;font-size:22px;color:#fff}
+html.lk-vault .lkv-foot a{color:#fff;text-decoration:none}
+html.lk-vault .lkv-foot a:hover{text-decoration:underline}
+html.lk-vault .lkv-foot ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+html.lk-vault .lkv-foot p{margin:0 0 10px}
+html.lk-vault #app>p.msg{display:none}
+
+/* הניתוב: כל דף מציג רק את החלקים שלו (לא בזמן מסך התשלום) */
+html.lk-vault:not(.cpay):not(.lkr-home) #cnintro,html.lk-vault:not(.cpay):not(.lkr-home) #lkv-how,html.lk-vault:not(.cpay):not(.lkr-home) #lkv-merit,html.lk-vault:not(.cpay):not(.lkr-home) #lkv-trust,html.lk-vault:not(.cpay):not(.lkr-home) #lkv-faqh,html.lk-vault:not(.cpay):not(.lkr-home) #lkv-close,html.lk-vault:not(.cpay):not(.lkr-home) #app>.top.hhp,html.lk-vault:not(.cpay):not(.lkr-home) #app>.givebox{display:none!important}
+html.lk-vault:not(.cpay):not(.lkr-home) #app{padding-top:var(--lkv-th,110px)}
+html.lk-vault:not(.cpay):not(.lkr-info) #lkv-info{display:none!important}
+html.lk-vault:not(.cpay).lkr-home #cnprods .cn-hall:not(.cn-tophall),html.lk-vault:not(.cpay).lkr-home #cntools,html.lk-vault:not(.cpay).lkr-home #cnprods .psrch,html.lk-vault:not(.cpay).lkr-home #cnprods .bnote,html.lk-vault:not(.cpay).lkr-home #cnprods>h2,html.lk-vault:not(.cpay).lkr-home #cndon{display:none!important}
+html.lk-vault:not(.cpay):not(.lkr-home) .lkv-allcat{display:none}
+html.lk-vault:not(.cpay).lkr-catalog #cnpk,html.lk-vault:not(.cpay).lkr-catalog #cnbonus,html.lk-vault:not(.cpay).lkr-catalog #cndon{display:none!important}
+html.lk-vault:not(.cpay).lkr-packages .cols{display:none!important}
+html.lk-vault:not(.cpay).lkr-info #main>section:not(#lkv-info),html.lk-vault:not(.cpay).lkr-info #main>.cols,html.lk-vault:not(.cpay).lkr-info #main>div{display:none!important}
+html.lk-vault:not(.cpay).lkr-packages #cnpay,html.lk-vault:not(.cpay).lkr-catalog #cnpay{display:block}
+html.lk-vault.cpay #lkv-foot{display:none}
+@media (max-width:900px){
+  html.lk-vault #lkv-how ol{grid-template-columns:1fr}
+  html.lk-vault .lkv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.lk-vault .lkv-tc{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.lk-vault .lkv-lets,html.lk-vault #lkv-trust .lkv-lets{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.lk-vault .lkv-foot .lkv-w{grid-template-columns:1fr 1fr}
+  html.lk-vault #lkv-info .trust-cards,html.lk-vault #lkv-info .stats{grid-template-columns:1fr}
+}
+html.lk-vault:not(.cpay).lkr-info p.msg,html.lk-vault:not(.cpay).lkr-packages p.msg{display:none!important}

@@ -646,14 +646,58 @@ function buyView(){
   function cineOn(){var k=cnK();return !!(k&&(k.on||k.prods)&&window.MLCine)}
   /* מראה "חדר האוצרות" (cfg.cine.look = 'vault', או ?look=vault לתצוגה מקדימה, ?look=off לכיבוי): רק עיצוב, בקובץ נפרד */
   function lookApply(){var q=Q.get('look'),k=cnK(),l=q?(q==='vault'?'vault':''):(k&&k.look==='vault'?'vault':''),h=document.documentElement;h.classList.toggle('lk-vault',l==='vault');
-    if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=3';document.head.appendChild(ln)}}
+    if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=6';document.head.appendChild(ln)}}
   function cineInit(c){lookApply();var k=cnK();if(!k||!(k.on||k.prods)||!window.MLCine)return;
     if(cnI()&&$('cnintro'))MLCine.intro($('cnintro'),k,{title:c.title,logo:c.logo});
     cnExtra(c,k);var menu=[];if((S.pkgs||[]).length&&$('cnpk'))menu.push({id:'cnpk',t:X('pkgs')});if($('cnprods'))menu.push({id:'cnprods',t:X('prods')});if($('cnpot'))menu.push({id:'cnpot',t:'חצי קופה',more:1});if($('cndon'))menu.push({id:'cndon',t:'תרומה'});if($('cncen'))menu.push({id:'cncen',t:'מוקדי המכירה – לתשלום במזומן',more:1});if(c.terms)menu.push({href:'?s='+SLUG+'&view=terms',t:'תקנון',more:1});
     /* דפי הארגון (צור קשר, הצטרפות לרשימה ועוד) בתפריט העליון, במקום שורה נפרדת */
     if(window.MLOrg&&c.org){var OL=MLOrg.tabs(c.org);if(OL.length)orgBind(c.org);OL.forEach(function(x){if(menu.some(function(m){return m.t===x[1]}))return;if(x[2]==='pop')menu.push({pop:1,t:x[1]});else if(x[2]==='link')menu.push({href:x[3],t:x[1],same:1});else menu.push({href:'?s='+SLUG+'&view=org&p='+x[0],t:x[1],same:1})})}
     MLCine.top(k,{title:c.title,logo:c.logo,menu:menu,qv:!!k.prods,box:!!$('cartfab'),onBox:function(){cartOpen(true)}});
-    var r=S.open?AuctionPrice.price(S.products,pkArg(),items(),bpArr()):null;MLCine.count(r&&!r.error?r.count:0);lookTop(c,k)}
+    var r=S.open?AuctionPrice.price(S.products,pkArg(),items(),bpArr()):null;MLCine.count(r&&!r.error?r.count:0);lookTop(c,k);lookPages(c)}
+  /* מראה "חדר האוצרות": דפים נפרדים (דף בית, כל האוצרות, חבילות, שאלות ודפי מידע) לפי הכתובת (#/catalog וכו'),
+     והחלקים של דף הבית והתחתית מתוך /assets/auction/<מכירה>/vault.json (טקסטים שאושרו). רק תצוגה: הסל והתשלום משותפים */
+  function lookPages(c){var h=document.documentElement;if(!h.classList.contains('lk-vault')||$('lkv-how')||$('lkv-info'))return;
+    fetch('/assets/auction/'+encodeURIComponent(SLUG)+'/vault.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(V){if(!V||$('lkv-info'))return;
+      /* תאריכים מהניהול: {CLOSE} מועד הסגירה, {DRAW} מועד ההגרלה, {CENTERS_UNTIL} עד מתי במוקדים (בסגנון הקולנועי) */
+      var fd=function(t,o){try{return new Intl.DateTimeFormat('he-IL',Object.assign({timeZone:'Asia/Jerusalem'},o)).format(new Date(t))}catch(e){return ''}},ca0=c.closeAt?Date.parse(c.closeAt):NaN,dt0=c.drawTime?Date.parse(c.drawTime):NaN;
+      var TK={CLOSE:isFinite(ca0)?'יום '+fd(ca0,{weekday:'long'}).replace(/^יום\s*/,'')+', '+fd(ca0,{day:'numeric',month:'numeric'})+', בשעה '+fd(ca0,{hour:'2-digit',minute:'2-digit',hour12:false}):'',
+        DRAW:String(c.drawAt||'').trim()||(isFinite(dt0)?'יום '+fd(dt0,{weekday:'long'}).replace(/^יום\s*/,'')+', '+fd(dt0,{day:'numeric',month:'numeric'}):''),CENTERS_UNTIL:String(((c.cine||{}).centersUntil)||'').trim()};
+      var fillT=function(root){var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n,L0=[];while((n=w.nextNode()))if(/\{(CLOSE|DRAW|CENTERS_UNTIL)\}/.test(n.nodeValue))L0.push(n);L0.forEach(function(x){x.nodeValue=x.nodeValue.replace(/\{(CLOSE|DRAW|CENTERS_UNTIL)\}/g,function(m0,k0){return TK[k0]||''})})};
+      var main=$('main');if(!main)return;var termsU='?s='+encodeURIComponent(SLUG)+'&view=terms',fixL=function(x){return String(x||'').replace(/href="#terms"/g,'href="'+termsU+'"')};
+      var sec=function(id,cls,html){var e=document.createElement('section');e.id=id;e.className='lkv-sec '+(cls||'');e.innerHTML=html;return e};
+      var how=sec('lkv-how','lkv-how','<h2>איך זה עובד</h2><ol>'+(V.how||[]).map(function(x,i){return '<li><b class="n">'+(i+1)+'</b><div><b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></div></li>'}).join('')+'</ol>');
+      main.insertBefore(how,main.firstChild);
+      var cols=main.querySelector('.cols'),tail=cols?cols.nextSibling:null,ins=function(e){main.insertBefore(e,tail)};
+      var cat=document.createElement('p');cat.className='lkv-allcat';cat.innerHTML='<a href="#/catalog">לכל האוצרות ←</a>';var tp=$('cnprods');if(tp)tp.appendChild(cat);
+      var M=V.merit||{};ins(sec('lkv-merit','lkv-sand','<div class="lkv-w"><p class="lkv-kick">'+esc(M.k||'')+'</p><h2>'+esc(M.h||'')+'</h2><p class="lkv-lead">'+esc(M.p||'')+'</p>'+fixL(M.html||'')+'<ul class="lkv-stats">'+(V.stats||[]).map(function(x){return '<li><b>'+esc(x.n)+'</b><span>'+esc(x.t)+'</span></li>'}).join('')+'</ul></div>'));
+      var L=V.letters||[],lc=function(x){return '<figure class="lkv-let"><img src="'+esc(x.img)+'" alt="'+esc(x.name)+'" loading="lazy"><figcaption><b>'+esc(x.name)+'</b>'+(x.role?'<small>'+esc(x.role)+'</small>':'')+(x.quote?'<q>'+esc(x.quote)+'</q>':'')+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</figcaption></figure>'};
+      ins(sec('lkv-trust','','<div class="lkv-w"><p class="lkv-kick">אפשר לסמוך</p><h2>הגרלה בפיקוח רבני ומשפטי</h2><div class="lkv-tc">'+(V.trust||[]).map(function(x){return '<div><b>'+esc(x.t)+'</b><span>'+(x.tel?'<a href="tel:'+esc(x.tel)+'">'+esc(x.s)+'</a>':esc(x.s))+(x.a?' · <a href="'+esc(x.a)+'">'+esc(x.at||'')+'</a>':'')+'</span></div>'}).join('')+'</div>'
+        +'<h3>ברכות ומכתבי המלצה</h3><div class="lkv-lets">'+L.filter(function(x){return x.home&&!x.women}).map(lc).join('')+'</div>'+(L.some(function(x){return x.home&&x.women})?'<h3>ברכות הרבניות</h3><div class="lkv-lets">'+L.filter(function(x){return x.home&&x.women}).map(lc).join('')+'</div>':'')+'<p class="lkv-more"><a href="#/info/letters">לכל '+L.length+' הברכות ←</a></p></div>'));
+      var F=V.faq||[],fq=function(list){return list.map(function(x){return '<details><summary>'+x.q+'</summary><div>'+fixL(x.a)+'</div></details>'}).join('')};
+      ins(sec('lkv-faqh','lkv-sand','<div class="lkv-w lkv-n"><h2>שאלות נפוצות</h2><div class="lkv-faq">'+fq(F.filter(function(x){return x.home}))+'</div><p class="lkv-more"><a href="#/faq">לכל השאלות ←</a></p></div>'));
+      var Cl=V.closing||{};ins(sec('lkv-close','','<div class="lkv-w"><h2>'+esc(Cl.h||'')+'<em>'+esc(Cl.e||'')+'</em></h2><div class="lkv-cd lkv-cd2"></div><p><a class="lkv-btn" href="#/packages">'+esc(Cl.b||'')+'</a></p><p class="lkv-more"><a href="#cndon">'+esc(Cl.d||'')+'</a></p></div>'));
+      var info=sec('lkv-info','lkv-page','');main.appendChild(info);
+      var Fo=V.footer||{},ft=document.createElement('footer');ft.id='lkv-foot';ft.className='lkv-foot';
+      ft.innerHTML='<div class="lkv-w"><div><b class="lkv-fn">'+esc(Fo.name||'')+'</b><p>'+esc(Fo.merit||'')+'</p><p>'+(Fo.org||[]).map(esc).join('<br>')+'</p></div><div><b>קו אוצרותינו</b><p>'+(Fo.phones||[]).map(function(x){return '<a href="tel:'+esc(x.replace(/\D/g,''))+'">'+esc(x)+'</a>'}).join('<br>')+'</p><p>'+esc(Fo.points||'')+' · <a href="#cncen">לרשימה</a></p></div><div><b>מידע</b><ul>'+(Fo.links||[]).map(function(x){return '<li><a href="'+esc(x[1]==='#terms'?termsU:x[1])+'">'+esc(x[0])+'</a></li>'}).join('')+'</ul></div><div><b>ההגרלה</b><p>'+(Fo.draw||[]).map(esc).join('<br>')+'</p><p><a href="/auction-live?s='+encodeURIComponent(SLUG)+'">לצפייה בהגרלה החיה</a></p></div></div>';
+      document.body.appendChild(ft);[$('lkv-how'),$('lkv-merit'),$('lkv-trust'),$('lkv-faqh'),$('lkv-close'),ft].forEach(function(e){if(e)fillT(e)});
+      /* ספירה לאחור בסיום דף הבית */
+      var ca=c.closeAt?Date.parse(c.closeAt):NaN,cd2=$('lkv-close').querySelector('.lkv-cd2'),two=function(n){return(n<10?'0':'')+n};
+      var t2=function(){var ms=ca-Date.now();cd2.innerHTML=isFinite(ca)&&ms>0?[[Math.floor(ms/864e5),'ימים'],[Math.floor(ms%864e5/36e5),'שעות'],[Math.floor(ms%36e5/6e4),'דקות'],[Math.floor(ms%6e4/1e3),'שניות']].map(function(x){return '<span><b>'+two(x[0])+'</b>'+x[1]+'</span>'}).join(''):''};t2();setInterval(t2,1000);
+      /* הניתוב */
+      var page=function(k){var P=V.info||{},x=P[k];if(k==='faq')x={title:'שאלות נפוצות',lead:'כל מה שרציתם לדעת לפני שבוחרים',html:'<div class="lkv-faq">'+fq(F)+'</div>'};if(k==='letters')x={title:'ברכות ומכתבי המלצה',lead:'',html:'<div class="lkv-lets">'+L.map(lc).join('')+'</div>'};
+        if(!x)return false;info.innerHTML='<div class="lkv-w lkv-n"><p class="lkv-back"><a href="#/">→ חזרה</a></p>'+(x.lead?'<p class="lkv-kick">'+esc(x.lead)+'</p>':'')+'<h1>'+esc(x.title)+'</h1><div class="lkv-body">'+fixL(x.html)+'</div></div>';fillT(info);return true};
+      var setR=function(r){['home','catalog','packages','info'].forEach(function(n){h.classList.toggle('lkr-'+n,n===r)})};
+      var route=function(){var hs=location.hash||'',m=hs.match(/^#\/(\w*)(?:\/(\w+))?/);var th=$('cntop');if(th)h.style.setProperty('--lkv-th',th.offsetHeight+'px');
+        if(!m){if(/^#cn|^#lkv/.test(hs)){var tg=hs.slice(1);if(tg==='cnpk'||tg==='cnbonus'){setR('packages')}else if(tg==='cnprods'){setR('catalog')}else setR('home');setTimeout(function(){var el=$(tg);if(el)window.scrollTo({top:el.getBoundingClientRect().top+scrollY-120})},60);return}setR('home');return}
+        var a=m[1]||'',b=m[2]||'';if(a==='catalog')setR('catalog');else if(a==='packages')setR('packages');else if(a==='faq'&&page('faq'))setR('info');else if(a==='info'&&page(b))setR('info');else setR('home');
+        if(document.documentElement.classList.contains('cpay'))return;window.scrollTo(0,0)};
+      window.addEventListener('hashchange',route);route();
+      /* קישורים פנימיים לחלקים (מהתפריט הישן): מעבר לדף הנכון ואז גלילה */
+      document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#cn"],a[href^="#lkv"]');if(!a||a.getAttribute('href')==='#cncen')return;var hs=a.getAttribute('href');if(location.hash===hs)route();else{e.preventDefault();e.stopPropagation();location.hash=hs}},true);
+      var mn=document.querySelector('#cntop .cn-menu'),NL=[['#/packages','החבילות'],['#/catalog','כל האוצרות'],['#/info/draw','ההגרלה והפיקוח'],['#/faq','שאלות נפוצות']],nh=NL.map(function(x){return '<a href="'+x[0]+'">'+x[1]+'</a>'}).join('');
+      if(mn)mn.innerHTML=nh;var dm=document.querySelector('#cntop .lkv-dm');if(dm)dm.innerHTML=nh;var br=document.querySelector('#cntop .cn-brand');if(br)br.setAttribute('href','#/');
+      [].forEach.call(document.querySelectorAll('.lkv-bt button[data-to]'),function(b){b.dataset.to=b.dataset.to==='cnpk'?'#/packages':'#/catalog'});
+    })}
   /* מראה "חדר האוצרות": פס ספירה לאחור מעל הסרגל, חיפוש וטלפון בסרגל, וכיתוב מעל הפתיח כשהסרטון מסתיים. רק תצוגה */
   function lookTop(c,k){if(!document.documentElement.classList.contains('lk-vault'))return;var t=$('cntop');if(!t||t.querySelector('.lkv-strip'))return;
     var ca=c.closeAt?Date.parse(c.closeAt):NaN,two=function(n){return(n<10?'0':'')+n},ct='';
@@ -663,6 +707,12 @@ function buyView(){
     var tick=function(){if(!isFinite(ca)){st.textContent=c.title||'';return}var L=left();st.innerHTML=L?'<span>המכירה נסגרת '+esc(ct)+'</span> · <b>נשארו '+(L[0]?L[0]+' ימים ':'')+two(L[1])+':'+two(L[2])+':'+two(L[3])+'</b>':'<b>המכירה נסגרה</b>';
       if(cd){cd.innerHTML=L?[[L[0],'ימים'],[L[1],'שעות'],[L[2],'דקות'],[L[3],'שניות']].map(function(x){return '<span><b>'+two(x[0])+'</b>'+x[1]+'</span>'}).join(''):''}};
     tick();setInterval(tick,1000);
+    /* שורת התפריט: התפריט של המראה החדש. כל הפריטים של התפריט הקודם עוברים לסמל שלושת הקווים */
+    var mn=t.querySelector('.cn-menu'),dr=t.querySelector('.cn-drop'),fq=document.querySelector('#main section.faq');if(fq&&!fq.id)fq.id='lkv-faq';
+    var NL=[['cnpk','החבילות'],['cnprods','כל האוצרות'],['lkv-trust','ההגרלה והפיקוח'],['lkv-faq','שאלות נפוצות']].filter(function(x){return $(x[0])}),nh=NL.map(function(x){return '<a href="#'+x[0]+'" data-lk="'+x[0]+'">'+x[1]+'</a>'}).join('');
+    var lkGo=function(e){var a=e.target.closest('a[data-lk]');if(!a)return;e.preventDefault();var el=$(a.dataset.lk);if(el)window.scrollTo({top:el.getBoundingClientRect().top+scrollY-120,behavior:'smooth'})};
+    if(mn){mn.innerHTML=nh;mn.addEventListener('click',lkGo);t.classList.remove('cn-hasmore')}
+    if(dr&&nh){var dm=document.createElement('div');dm.className='lkv-dm';dm.innerHTML=nh;dr.insertBefore(dm,dr.firstChild);dm.addEventListener('click',lkGo)}
     var box=t.querySelector('.cn-box'),sb=document.createElement('label');sb.className='lkv-srch';sb.innerHTML='<span class="sr">חיפוש אוצר</span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="חיפוש לפי קוד או שם" autocomplete="off">';
     var si=sb.querySelector('input'),go=function(){var g=document.querySelector('#cntools .cn-search input');if(g){g.value=si.value;g.dispatchEvent(new Event('input',{bubbles:true}))}var pr=$('cnprods');if(pr&&si.value)window.scrollTo({top:pr.getBoundingClientRect().top+scrollY-130,behavior:'smooth'})},sto=0;
     si.oninput=function(){clearTimeout(sto);sto=setTimeout(go,350)};si.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();clearTimeout(sto);go()}};
@@ -672,7 +722,7 @@ function buyView(){
     var hp=ht.split('|'),hv=document.createElement('div');hv.className='lkv-hero';hv.innerHTML=(k.heroK?'<p class="lkv-k">'+esc(k.heroK)+'</p>':'')+'<h2>'+esc(hp[0])+(hp[1]?'<em>'+esc(hp[1])+'</em>':'')+'</h2><div class="lkv-cd"></div><div class="lkv-bt">'+($('cnpk')?'<button type="button" data-to="cnpk">'+esc(k.heroB1||'לחבילות האוצרות')+'</button>':'')+($('cnprods')?'<button type="button" class="s" data-to="cnprods">'+esc(k.heroB2||'או לבחירת אוצרות בודדים')+' ←</button>':'')+'</div>';
     bm.appendChild(hv);var hm=hv.cloneNode(true);hm.classList.add('lkv-hm');bm.parentNode.insertBefore(hm,bm.nextSibling);/* בנייד: מתחת לסרטון, כי הוא נמוך מדי לכיתוב */
     var cds=[hv.querySelector('.lkv-cd'),hm.querySelector('.lkv-cd')];cd={set innerHTML(h){cds.forEach(function(x){x.innerHTML=h})}};tick();
-    [hv,hm].forEach(function(x){x.onclick=function(e){var b=e.target.closest('button[data-to]');e.stopPropagation();if(!b)return;var el=$(b.dataset.to);if(el)window.scrollTo({top:el.getBoundingClientRect().top+scrollY-110,behavior:'smooth'})}});
+    [hv,hm].forEach(function(x){x.onclick=function(e){var b=e.target.closest('button[data-to]');e.stopPropagation();if(!b)return;if(b.dataset.to.charAt(0)==='#'){location.hash=b.dataset.to;return}var el=$(b.dataset.to);if(el)window.scrollTo({top:el.getBoundingClientRect().top+scrollY-110,behavior:'smooth'})}});
     var v=bm.querySelector('video'),shown=false,show=function(){if(shown)return;shown=true;bm.classList.add('lkv-on');hm.classList.add('on')};
     if(!v||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches))show();else{v.addEventListener('ended',show);v.addEventListener('timeupdate',function(){if(v.duration&&v.currentTime>=v.duration-0.35)show()});setTimeout(show,14000)}}
   /* כניסה עם מנעול (cfg.lockIn): מסך מלא, לחיצה על המנעול פותחת אותו ומגלה ספירה לאחור וסכום שנצבר. פעם אחת למבקר, עם דילוג */
