@@ -737,3 +737,4 @@ html.lk-vault.lk-v2 dialog.bpdlg .bpa .ghost{border:1.5px solid #dcb3b9!importan
 html.lk-vault.lk-v2 dialog.bpdlg>.dlgx{background:#fff!important;border:1px solid #ecdcc4!important;color:var(--v-ink-2)!important;top:12px!important;inset-inline-end:12px!important}
 html.lk-vault.lk-v2 dialog.bpdlg .bpl li{background:#fff;border:1px solid #efe3d3;border-radius:12px;padding:8px 10px;margin:6px 0}
 html.lk-vault.lk-v2 dialog.bpdlg .bpq button{border-radius:50%!important;color:var(--v-rose)!important}
+html.lk-vault .lkv-body .lkv-stats-pg{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0 24px}html.lk-vault .lkv-body .lkv-lets{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0 28px}@media(max-width:760px){html.lk-vault .lkv-body .lkv-stats-pg,html.lk-vault .lkv-body .lkv-lets{grid-template-columns:repeat(2,minmax(0,1fr))}}
