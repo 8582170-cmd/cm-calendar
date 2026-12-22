@@ -765,3 +765,7 @@ html.lk-vault #lkv-info .lkv-terms p{margin:0 0 12px}
 html.lk-vault #cndon h2{font-family:var(--v-disp)!important;font-weight:400!important}
 html.lk-vault #cndonadd{background:var(--v-rose)!important;color:#fff!important;border:0!important;border-radius:999px!important;padding:12px 30px!important;font-weight:700}
 html.lk-vault #cndon .cxam button.on{background:var(--v-rose)!important;color:#fff!important;border-color:var(--v-rose)!important}
+/* כותרת אולם המחיר (לפי מחיר): קטנה יותר, קרובה לגודל של מספר המוצרים, בלי לחזור על המחיר */
+html.lk-vault .cn-hall .cn-hh{align-items:baseline;gap:4px 14px;margin-bottom:18px}
+html.lk-vault .cn-hall .cn-hh h3{font-size:clamp(24px,2.3vw,30px)!important;line-height:1.15}
+html.lk-vault .cn-hall .cn-hh p{font-size:17px}
