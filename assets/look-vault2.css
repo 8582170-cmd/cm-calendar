@@ -221,3 +221,11 @@ html.lk-vault.lk-v2 dialog.bpdlg .lkv-dgi,html.lk-vault.lk-v2 dialog.bpdlg .upi{
 .v2it img{transform:translateZ(0)}
 .v2it.front{transition:box-shadow .5s ease}
 .v2info{min-height:170px;contain:layout}
+
+/* תנועה חלקה בקשת: בלי שכבות נפרדות לתמונות (הן גרמו לחיתוך עגול מחדש בכל פריים), ובלי צל שמשתנה כשאוצר מגיע לחזית
+   (צל גדול שמשתנה מצייר את כל האוצר מחדש). המסגרת של האוצר שבחזית היא שכבה קבועה שרק מופיעה בעמעום */
+.v2it{will-change:auto;transition:none}
+.v2it img{transform:none}
+.v2it,.v2it.front{box-shadow:0 16px 40px rgba(60,30,40,.22)}
+.v2it::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 7px #e7c98d;opacity:0;transition:opacity .5s ease;pointer-events:none}
+.v2it.front::after{opacity:1}
