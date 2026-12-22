@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;500;600;700;800&display=swap");
 /* מראה "חדר האוצרות" למכירה (html.lk-vault): שילוב של העיצוב הקולנועי הקיים עם עיצוב "אוצרותינו" החדש.
    רק צבעים, גופנים, מסגרות וריווחים. לא משנה נתונים, סל, חישובים או תשלום.
    מופעל מהגדרות הסגנון הקולנועי (look = vault), או ?look=vault לתצוגה מקדימה. הפתיח (#cnintro) לא משתנה. */
@@ -10,7 +11,7 @@ html.lk-vault{
   --v-sh:0 1px 2px rgba(58,42,44,.06),0 6px 18px rgba(58,42,44,.08);--v-sh2:0 10px 30px rgba(58,42,44,.16);
   --v-r:16px;--v-r-lg:22px;
   --v-disp:"ML Paren","ML Shaharit","ML Einstein","Lia Shaharit","Frank Ruhl Libre",serif;
-  --v-body:"ML Paren","ML Einstein","FbEinstein","Noto Sans Hebrew","Rubik",system-ui,sans-serif;
+  --v-body:"Noto Sans Hebrew","ML Einstein","Rubik",system-ui,sans-serif;
   --cn-rose:var(--v-rose);--cn-band:var(--v-rose);--cn-blush:var(--v-sand-2);--cn-dusty:var(--v-rose-300);--cn-ink:var(--v-ink);--cn-black:var(--v-plum);--cn-cream:var(--v-cream);
 }
 html.lk-vault body{background:var(--v-sand);color:var(--v-ink);font-family:var(--v-body)}
@@ -407,3 +408,108 @@ html.lk-vault:not(.cpay).lkr-home #cnprods{display:none!important}
 @media (max-width:760px){html.lk-vault .lkv-fg{grid-template-columns:1fr;gap:16px}html.lk-vault .lkv-fb h3{font-size:22px}html.lk-vault .lkv-fa{padding:10px 18px;font-size:15px}html.lk-vault .lkv-key{width:52px;height:52px}}
 /* בתמונות של המוצרים הלוגו כבר מופיע: הלוגו הנפרד משמש רק לקיר השותפים (לא פעמיים) */
 html.lk-vault .prod .lkv-lg[hidden],html.lk-vault .lkv-dlg[hidden],html.lk-vault .lkv-flg{display:none!important}
+
+/* כמו בצילום של האתר החדש: טקסט מודגש ב־Noto Sans Hebrew, כותרת גדולה, פס אמון מתחת לכפתורים */
+html.lk-vault .cn-top .cn-menu a,html.lk-vault .cn-top .cn-menu button{font-weight:800!important;font-size:16px!important}
+html.lk-vault .cn-top .lkv-ph{font-weight:800;font-size:16px}
+html.lk-vault .cn-top .cn-box{font-weight:800}
+html.lk-vault .lkv-hero{justify-content:center;padding-top:clamp(16px,4%,48px)}
+html.lk-vault .lkv-hero .lkv-k{font-family:var(--v-body)!important;font-weight:800;font-size:clamp(20px,2.6vw,36px);color:var(--v-plum-2)}
+html.lk-vault .lkv-hero h2{font-size:clamp(46px,7vw,104px)!important;line-height:1.08}
+html.lk-vault .lkv-cd b{font-size:34px;font-weight:800}
+html.lk-vault .lkv-cd span{min-width:76px;padding:8px 10px 6px;font-size:15px;font-weight:600}
+html.lk-vault .lkv-bt button{font-size:23px;padding:16px 50px;font-weight:800}
+html.lk-vault .lkv-bt button.s{font-size:20px;padding:12px 26px;font-weight:800;color:var(--v-rose)}
+html.lk-vault .lkv-tp{display:flex;gap:26px;margin:22px 0 0;background:rgba(255,255,255,.88);border-radius:999px;padding:12px 28px;font-weight:700;font-size:16px;color:var(--v-ink);box-shadow:var(--v-sh)}
+html.lk-vault .lkv-tp span{display:flex;align-items:center;gap:7px}
+html.lk-vault .lkv-tp svg{color:var(--v-gold-7)}
+@media (max-width:760px){html.lk-vault .lkv-hero h2{font-size:42px!important}html.lk-vault .lkv-cd span{min-width:56px}html.lk-vault .lkv-cd b{font-size:24px}html.lk-vault .lkv-bt button{font-size:18px;padding:13px 30px}html.lk-vault .lkv-bt button.s{font-size:15px}html.lk-vault .lkv-tp{flex-direction:column;gap:6px;border-radius:16px;font-size:14px;padding:10px 16px}}
+html.lk-vault .cn-top .cn-menu{flex:0 0 auto!important;overflow:visible!important}
+html.lk-vault .cn-top .lkv-srch{flex:1 1 150px!important;width:auto!important;min-width:120px;max-width:330px}
+@media (max-width:1250px){html.lk-vault .cn-top .cn-menu a,html.lk-vault .cn-top .cn-menu button{font-size:14.5px!important;padding:6px 5px!important}}
+@media (max-width:1120px){html.lk-vault .cn-top .cn-box .lb{display:none}}
+@media (min-width:1001px){html.lk-vault .cn-top .cn-menu,html.lk-vault .cn-top.cn-ov .cn-menu{display:flex!important;visibility:visible!important;position:static!important}}
+
+/* ===================== חבילות, כרטיסי מתנה, הגרלות מיוחדות, הזכות ופיקוח: כמו באתר החדש ===================== */
+html.lk-vault .lkv-hide{display:none!important}
+/* אוצר הנחת: פס כהה לרוחב */
+html.lk-vault .lkv-free{max-width:950px;margin:0 auto 34px;display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:22px;background:var(--v-wine);color:#fff;border-radius:var(--v-r-lg);padding:20px 24px;box-shadow:var(--v-sh2)}
+html.lk-vault .lkv-fim{width:62px;height:99px;border-radius:10px;background-color:var(--v-stone);border:2px solid rgba(233,211,166,.5)}
+html.lk-vault .lkv-ft small{display:block;color:var(--v-gold-2);font-weight:800;font-size:13px}
+html.lk-vault .lkv-ft>b{display:block;font-family:var(--v-disp)!important;font-weight:400!important;font-size:30px;line-height:1.1}
+html.lk-vault .lkv-ft p{margin:4px 0 0;color:#f1e6dc;font-size:15px}
+html.lk-vault .lkv-fpr{font-size:16px;color:var(--v-gold-2)}
+html.lk-vault .lkv-fpr b{font-size:34px;color:#fff;font-weight:800}
+html.lk-vault .lkv-fb2{border:2px solid var(--v-gold-3);background:transparent;color:var(--v-gold-2);border-radius:999px;padding:12px 24px;font-weight:800;font-size:16px;cursor:pointer}
+html.lk-vault .lkv-fb2:hover{background:rgba(233,211,166,.12)}
+/* כרטיסי החבילות הקבועות: ארבעה בשורה */
+html.lk-vault .pkc{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;max-width:1168px;margin:0 auto!important;gap:24px!important}
+html.lk-vault .pkc-c{position:relative;display:flex!important;flex-direction:column;padding:0 0 20px!important;overflow:visible!important;width:auto!important;min-width:0!important}
+html.lk-vault .pkc-c .pkc-img{display:block!important;margin:0 0 4px!important;border-radius:var(--v-r-lg) var(--v-r-lg) 0 0!important;border-bottom:0!important;width:100%!important}
+html.lk-vault .pkc-c.lkv-hide{display:none!important}
+html.lk-vault .lkv-mg .lkv-stats{order:3}
+html.lk-vault .pkc-c>h3{display:none!important}
+html.lk-vault .pkc-c .pkc-s{display:none!important}
+html.lk-vault .lkv-pn{font-family:var(--v-disp)!important;font-weight:400!important;color:var(--v-gold-2);font-size:32px;text-align:center;margin:12px 16px 2px}
+html.lk-vault .pkc-c .pkc-p{order:0;text-align:center;font-size:44px!important;line-height:1.05;margin:2px 0 0!important}
+html.lk-vault .lkv-was{text-align:center;color:#e7d9cd;font-size:14px;margin:0 16px 12px;padding-bottom:12px;border-bottom:1px solid rgba(233,211,166,.28)}
+html.lk-vault .lkv-was s{opacity:.85}
+html.lk-vault .lkv-chk{list-style:none;margin:0 18px 14px;padding:0;display:grid;gap:5px;font-size:15px}
+html.lk-vault .lkv-chk li::before{content:"✓";color:var(--v-gold-3);margin-inline-end:8px}
+html.lk-vault .pkc-c .pkc-bn{margin:0 16px 16px!important;padding:12px!important}
+html.lk-vault .pkc-c .pkc-bt{display:block;text-align:center;font-weight:800;font-size:15px}
+html.lk-vault .pkc-c .pkc-bi{display:flex!important;justify-content:center;gap:8px;flex-wrap:wrap}
+html.lk-vault .pkc-c .bnt{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:90px;text-align:center;font-weight:700;font-size:13px}
+html.lk-vault .pkc-c .bnt img{width:78px!important;height:78px!important;object-fit:contain;padding:4px}
+html.lk-vault .pkc-c .bnt+.bnt::before{content:"או";position:relative;margin-inline-start:-8px;color:var(--v-gold-3);font-weight:800;font-size:13px;align-self:center;order:-1;display:none}
+html.lk-vault .pkc-c .pkc-b{margin:auto 18px 0!important;min-height:52px;font-size:17px!important}
+html.lk-vault .lkv-rec{position:absolute;top:-14px;inset-inline:0;margin:0 auto;width:max-content;background:var(--v-rose);color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:5px 16px;z-index:3;box-shadow:var(--v-sh)}
+html.lk-vault .pkc-c:has(.lkv-rec){border:2px solid var(--v-gold-3)!important;box-shadow:0 0 0 4px rgba(217,183,121,.25),var(--v-sh2)!important}
+html.lk-vault .pkc-c:has(.lkv-rec) .pkc-b{background:linear-gradient(180deg,#E9D3A6,#D9B779)!important}
+/* כרטיסי מתנה בקנייה בודדת */
+html.lk-vault #cnpk #cnbonus{max-width:1168px;margin:40px auto 0!important;padding:0!important;display:block!important;background:none!important}
+html.lk-vault .lkv-bon h3{display:flex;align-items:center;justify-content:center;gap:8px;font-family:var(--v-body)!important;font-weight:800!important;font-size:19px;margin:0 0 14px}
+html.lk-vault .lkv-bon h3 svg{color:var(--v-gold-7)}
+html.lk-vault .lkv-bg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+html.lk-vault .lkv-bg>div{background:#fff;border:1px solid var(--v-line);border-radius:var(--v-r);padding:16px;text-align:center;font-size:17px;line-height:1.6}
+html.lk-vault .lkv-bg b{color:var(--v-rose);font-weight:800}
+/* הגרלות מיוחדות */
+html.lk-vault #lkv-spec{background:var(--v-sand)}
+html.lk-vault .lkv-sg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+html.lk-vault .lkv-sp{background:#fff;border:1px solid var(--v-line);border-radius:var(--v-r-lg);overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--v-sh)}
+html.lk-vault .lkv-sp.dark{background:#4F3438;color:#fff;border-color:#4F3438}
+html.lk-vault .lkv-spi{position:relative;display:block;width:100%;aspect-ratio:2/1;border:0;padding:0;background:var(--v-stone);cursor:pointer;overflow:hidden}
+html.lk-vault .lkv-spi>img{width:100%;height:100%;object-fit:cover;display:block}
+html.lk-vault .lkv-spb{padding:22px 24px 24px;display:flex;flex-direction:column;gap:8px;flex:1}
+html.lk-vault .lkv-tag{align-self:flex-start;border:1px solid var(--v-rose-300);color:var(--v-rose);background:var(--v-rose-50);border-radius:999px;padding:3px 12px;font-weight:800;font-size:13px}
+html.lk-vault .lkv-sp.dark .lkv-tag{background:transparent;border-color:var(--v-gold-3);color:var(--v-gold-2)}
+html.lk-vault .lkv-spb h3{margin:4px 0 0;font-size:40px;text-align:start}
+html.lk-vault .lkv-sp.dark .lkv-spb h3{color:var(--v-gold-2)}
+html.lk-vault .lkv-spb p{margin:0;font-weight:700;font-size:17px}
+html.lk-vault .lkv-sp.dark .lkv-fr{border-color:rgba(233,211,166,.3)}
+html.lk-vault .lkv-sp.dark .lkv-fp,html.lk-vault .lkv-sp.dark .lkv-fp b{color:#fff}
+/* הזכות: קשת עם תמונה ליד הטקסט */
+html.lk-vault .lkv-mg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}
+html.lk-vault .lkv-mg .lkv-stats{grid-column:1/-1}
+html.lk-vault .lkv-arch{border-radius:999px 999px 10px 10px;overflow:hidden;border:6px solid #fff;outline:1px solid var(--v-gold-3);outline-offset:-14px;box-shadow:var(--v-sh2);aspect-ratio:4/3.2;order:2}
+html.lk-vault .lkv-arch img{width:100%;height:100%;object-fit:cover;display:block}
+html.lk-vault .lkv-mg .lkv-mt{order:1}
+html.lk-vault .lkv-mg .lkv-mt h2{justify-content:flex-start;text-align:start}
+html.lk-vault .lkv-mg .lkv-mt h2::after{display:none}
+html.lk-vault .lkv-mg .lkv-mt p,html.lk-vault .lkv-mg .lkv-kick{text-align:start!important}
+html.lk-vault .lkv-mg .lkv-lead{margin:0 0 12px}
+/* אייקונים בכרטיסי הפיקוח */
+html.lk-vault .lkv-ic{width:46px;height:46px;border-radius:50%;background:var(--v-sand-2);color:var(--v-gold-7);display:flex;align-items:center;justify-content:center;margin:0 auto 4px}
+@media (max-width:900px){
+  html.lk-vault .pkc{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:18px!important}
+  html.lk-vault .lkv-free{grid-template-columns:auto 1fr;gap:12px 16px}
+  html.lk-vault .lkv-fpr,html.lk-vault .lkv-fb2{grid-column:span 1}
+  html.lk-vault .lkv-bg,html.lk-vault .lkv-sg{grid-template-columns:1fr}
+  html.lk-vault .lkv-mg{grid-template-columns:1fr}
+}
+@media (max-width:560px){html.lk-vault .pkc{grid-template-columns:1fr!important}html.lk-vault .lkv-spb h3{font-size:32px}}
+/* סיום: כפתור בצבע המותג וספירה שקופה, כמו באתר החדש */
+html.lk-vault #lkv-close .lkv-btn{background:var(--v-rose);color:#fff!important}
+html.lk-vault #lkv-close .lkv-cd span{background:rgba(255,255,255,.06);border-color:rgba(233,211,166,.35);color:#e9ddd2;box-shadow:none}
+html.lk-vault #lkv-close .lkv-cd b{color:#fff}
+html.lk-vault .pkc-c .pkc-img{order:-1}html.lk-vault .pkc-c .pkc-bn{order:5}html.lk-vault .pkc-c .pkc-b{order:6;margin-top:auto!important}html.lk-vault .pkc-c .pkc-bn{margin-top:4px!important}
