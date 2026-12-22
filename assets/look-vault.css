@@ -541,3 +541,22 @@ html.lk-vault .lkv-hero .lkv-tp{margin-top:2.2vh}
 html.lk-vault .cn-top .cn-brand{margin-inline-end:10px}
 html.lk-vault .cn-top .lkv-srch{max-width:340px!important}}
 @media(max-width:1360px) and (min-width:1001px){html.lk-vault .cn-top .lkv-srch{max-width:230px!important}}
+/* פתיח: הילה לבנה ובוהקת מאחורי הכיתוב וכותרת בגופן האתר החדש, כמו בעיצוב שלהם */
+html.lk-vault .lkv-hero{background:radial-gradient(ellipse 70% 58% at 50% 30%,rgba(251,246,238,.93) 0%,rgba(251,246,238,.78) 45%,rgba(251,246,238,0) 75%)!important}
+html.lk-vault .lkv-hero h2{font-family:var(--v-disp)!important;font-weight:400!important;color:var(--v-ink);text-shadow:none!important;font-size:clamp(44px,min(6.4vw,11vh),112px)!important;line-height:1.12}
+html.lk-vault .lkv-hero h2 em{font-family:var(--v-disp)!important;color:var(--v-rose)}
+html.lk-vault .lkv-hero .lkv-k{font-weight:800!important;color:#5b2e38!important}
+html.lk-vault .lkv-hero .lkv-k::before,html.lk-vault .lkv-hero .lkv-k::after{background:var(--v-gold-5,#c9a45c)!important;opacity:1!important}
+html.lk-vault .lkv-hero .lkv-cd b{font-weight:800}
+html.lk-vault .lkv-hero{background:radial-gradient(ellipse 72% 60% at 50% 30%,rgba(251,246,238,.96) 0%,rgba(251,246,238,.84) 45%,rgba(251,246,238,0) 76%)!important}
+html.lk-vault .lkv-hero h2{font-size:clamp(44px,min(7vw,12vh),120px)!important;line-height:1.08}
+/* פתיח: כל התמונה של הסרטון נראית (בלי חיתוך), בפינות מעוגלות כמו באתר החדש */
+@media(min-width:761px){
+html.lk-vault #cnintro{background:var(--v-cream,#fbf6ee)!important;padding:12px 12px 0}
+html.lk-vault #cnintro .cn-bnr-m{aspect-ratio:16/9!important;height:auto!important;border-radius:24px}
+html.lk-vault .lkv-hero{justify-content:flex-start!important;padding:4.2% 16px 2.4%!important}
+html.lk-vault .lkv-hero .lkv-k{font-size:clamp(18px,2vw,36px)!important}
+html.lk-vault .lkv-hero h2{font-size:clamp(44px,5.4vw,118px)!important}
+html.lk-vault .lkv-hero .lkv-cd{margin:1.2vw 0 1.6vw}
+html.lk-vault .lkv-hero .lkv-tp{margin-top:auto!important}
+}
