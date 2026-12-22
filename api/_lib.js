@@ -140,14 +140,30 @@ function reqMeta(req) {
   return { ip, ip_geo: [String(H['x-vercel-ip-country'] || ''), city].filter(Boolean).join(' · ').slice(0, 80) || null, ...(ua ? { ua } : {}) };
 }
 /* opts.meta: מוסיף את ip/ip_geo לרשומה. אם העמודות עוד לא נוספו במסד הנתונים, שומרים בלעדיהן */
+/* Supabase מחזיר לכל היותר 1000 שורות בבקשה (max_rows), גם כשמבקשים limit גבוה יותר, ובלי שום סימן לכך שהרשימה נחתכה.
+   לכן קריאה שהחזירה בדיוק 1000 שורות, בלי offset בכתובת, ממשיכה לבד לעמודים הבאים עד ה-limit שביקשו (או עד הסוף).
+   כל עמוד הוא פנייה נפרדת (מגבלת 50 הפניות בבקשה ב-Cloudflare), ולכן עד 40 עמודים (40 אלף שורות); מעבר לזה נזרקת שגיאה, ולא חוזרת רשימה חסרה */
+const PAGE = 1000;
 async function db(path, opts = {}) {
+  const res = await db1(path, opts), read = !opts.method || opts.method === 'GET';
+  if (!read || !Array.isArray(res) || res.length !== PAGE || /[?&]offset=/.test(path) || (opts.headers && (opts.headers.Range || opts.headers.range))) return res;
+  const m = /[?&]limit=(\d+)/.exec(path), lim = m ? +m[1] : Infinity; if (lim <= PAGE) return res;
+  const base = path.replace(/([?&])limit=\d+&?/, '$1').replace(/[?&]$/, ''), sep = base.includes('?') ? '&' : '?', out = res.slice();
+  for (let off = PAGE, n = 1; off < lim; off += PAGE, n++) {
+    if (n >= 40) throw new Error('db too many rows (over 40000): ' + path.split('?')[0]);
+    const L = await db1(base + sep + 'limit=' + Math.min(PAGE, lim - off) + '&offset=' + off, opts);
+    if (!Array.isArray(L)) break; out.push(...L); if (L.length < Math.min(PAGE, lim - off)) break;
+  }
+  return out;
+}
+async function db1(path, opts = {}) {
   if (opts.meta && opts.body && /^(POST|PATCH)$/.test(opts.method || '')) {
     const { meta, ...rest } = opts; let o = null; try { o = JSON.parse(rest.body); } catch (e) {}
-    if (!o || typeof o !== 'object' || Array.isArray(o)) return db(path, rest);
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return db1(path, rest);
     /* אם חסרות עמודות במסד הנתונים: מנסים שוב עם פחות שדות (קודם רק IP, ואז בלי כלום) */
     const tries = [meta, meta.ip ? { ip: meta.ip, ip_geo: meta.ip_geo } : null, {}].filter(Boolean);
     for (let i = 0; i < tries.length; i++) {
-      try { return await db(path, { ...rest, body: JSON.stringify({ ...o, ...tries[i] }) }); }
+      try { return await db1(path, { ...rest, body: JSON.stringify({ ...o, ...tries[i] }) }); }
       catch (e) { if (i === tries.length - 1 || !/PGRST204|column|schema cache/i.test(e.message)) throw e; }
     }
   }
