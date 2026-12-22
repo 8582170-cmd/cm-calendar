@@ -13,11 +13,6 @@ html.cpay #v2prog,html.cdon #v2prog,html.thx #v2prog{display:none}
 #v2prog i s{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#c9a45c,#8e4f57);transition:width .5s}
 #v2prog em{font-style:normal;background:#8e4f57;color:#fff;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:800;white-space:nowrap}
 @media(max-width:760px){#v2prog{bottom:84px;padding:8px 12px}#v2prog b{font-size:13px}}
-/* מגירת הסל בסגנון תיבת אוצר */
-html.lk-v2 #cartdr{background:linear-gradient(180deg,#4a2a33 0,#4a2a33 96px,#fbf6ee 96px)!important}
-html.lk-v2 #cartdr .cdh,html.lk-v2 #cartdr>header,html.lk-v2 #cartdr h2{color:#f3e3c2!important}
-html.lk-v2 #cartdr .cdl{background:#fff;border:1px solid #ecdcc4;border-radius:14px;padding:10px 12px;margin:0 0 8px;box-shadow:0 2px 8px rgba(60,30,40,.06)}
-html.lk-v2 #cartdr .cdl.bn{background:linear-gradient(90deg,#fff8ea,#fff);border-color:#e7c98d}
 /* ---- 2. אולמות לפי סוג אוצר ---- */
 #v2halls{display:none}
 html.lk-v2.lkr-catalog #v2halls{display:block}

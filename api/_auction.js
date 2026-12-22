@@ -152,19 +152,21 @@ async function pickRep(s, link, typed) {
 const nedTid = (o) => { const a = String((((o || {}).callback || {}).phonecc || {}).all || '').split('#'); return a[0] === 'OK' && /^\d{5,12}$/.test(a[2] || '') && Math.abs((+a[10] || 0) - (+o.amount || 0)) < 0.01 ? a[2] : ''; };
 async function nedPhone(s, oid, force) {
   const P = (s.cfg || {}).pay || {}; if (!P.apiKey || !/^\d{3,10}$/.test(String(P.mosad || '')) || ((s.cfg || {}).ivr || {}).cc && (s.cfg.ivr.cc.type || 'nedarim_plus') !== 'nedarim_plus') return { skip: 'config' };
-  const o = (await db('auction_order?id=eq.' + oid + '&select=id,no,amount,status,name,phone,email,answers,callback&limit=1'))[0]; if (!o || o.status !== 'paid') return { skip: 'order' };
+  const o = (await db('auction_order?id=eq.' + oid + '&select=id,no,amount,status,name,phone,email,answers,callback,lines,pkg_id,pkgs,don&limit=1'))[0]; if (!o || o.status !== 'paid') return { skip: 'order' };
+  /* תרומה בלי כרטיסים: קטגוריה וסוג קבלה משלה (אם הוגדרו) */
+  const isDon = !(o.lines || []).length && !o.pkg_id && !(o.pkgs || []).length && +o.don > 0, GR = (isDon && P.groupeDon) || P.groupe, RT = (isDon && P.rcpTypeDon) || P.rcpType;
   const tid = nedTid(o); if (!tid) return { skip: 'tid' };
   const N = (o.callback || {}).ned || {}; if (N.rcp === 'OK' && !force) return { skip: 'done' };
   const call = async (url, p) => { const q = new URLSearchParams({ MosadId: String(P.mosad), ApiPassword: P.apiKey, ...p }); const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: q.toString(), signal: AbortSignal.timeout(20000) }); const x = (await r.text()).trim(); try { const j = JSON.parse(x); return j.Result === 'OK' ? 'OK' : String(j.Message || j.Result || x).slice(0, 200); } catch (e) { return x.slice(0, 200); } };
   const an = o.answers || {}, adr = [an.addr, an.city].filter(Boolean).join(', '), up = { Action: 'UpdateRagil', TransactionId: tid, RagilId: tid };
-  if (P.groupe) up.Groupe = String(P.groupe).slice(0, 500);
+  if (GR) up.Groupe = String(GR).slice(0, 500);
   /* שם: כשימות שואלים את שם בעל הכרטיס (nameStt) - לא נוגעים בו בנדרים; שם הרוכש נכנס להערת העסקה */
   const nameStt = !!((((s.cfg || {}).ivr || {}).cc || {}).nameStt);
   if (o.name && !nameStt) up.ClientName = String(o.name).slice(0, 100);
-  up.Avour = ('רכישה ' + (o.no || '') + (o.name ? ' · רוכש: ' + o.name : '')).replace(/[<>]/g, '').slice(0, 480); if (adr) up.Adresse = adr.slice(0, 100); if (o.phone) up.Phone = String(o.phone).slice(0, 50); if (o.email) up.Mail = String(o.email).slice(0, 50);
+  up.Avour = ((isDon ? 'תרומה ' : 'רכישה ') + (o.no || '') + (o.name ? ' · רוכש: ' + o.name : '')).replace(/[<>]/g, '').slice(0, 480); if (adr) up.Adresse = adr.slice(0, 100); if (o.phone) up.Phone = String(o.phone).slice(0, 50); if (o.email) up.Mail = String(o.email).slice(0, 50);
   const res = { tid, at: new Date().toISOString() };
   try { res.upd = await call('https://matara.pro/nedarimplus/Reports/Manage3.aspx', up); } catch (e) { res.upd = 'ERR ' + e.message; }
-  if (P.rcpType && N.rcp !== 'OK') { try { res.rcp = await call('https://matara.pro/nedarimplus/Reports/Tamal3.aspx', { Action: 'TamalCreate', TransactionId: tid, TamalType: P.rcpType }); } catch (e) { res.rcp = 'ERR ' + e.message; } } else if (N.rcp === 'OK') res.rcp = 'OK';
+  if (RT && N.rcp !== 'OK') { try { res.rcp = await call('https://matara.pro/nedarimplus/Reports/Tamal3.aspx', { Action: 'TamalCreate', TransactionId: tid, TamalType: RT }); } catch (e) { res.rcp = 'ERR ' + e.message; } } else if (N.rcp === 'OK') res.rcp = 'OK';
   const o2 = (await db('auction_order?id=eq.' + oid + '&select=callback&limit=1'))[0] || {};
   await db('auction_order?id=eq.' + oid, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { ...(o2.callback || {}), ned: res } }) });
   return res;
@@ -482,8 +484,8 @@ function cleanCfg(old, b) {
   if (b.repCard != null) c.repCard = b.repCard === true;
   if (b.progress && typeof b.progress === 'object') c.progress = { on: !!b.progress.on, amount: b.progress.amount !== false, reps: b.progress.reps !== false, groups: b.progress.groups !== false, products: b.progress.products !== false };
   if (b.pay && typeof b.pay === 'object') { const p = { ...(c.pay || {}) }; if (b.pay.prov != null) p.prov = ['nedarim', 'kehilot', 'site'].includes(b.pay.prov) ? b.pay.prov : 'nedarim';
-    if (b.pay.mosad != null) p.mosad = String(b.pay.mosad).replace(/\D/g, '').slice(0, 10); if (b.pay.apiValid != null) p.apiValid = clean(b.pay.apiValid, 60); if (b.pay.groupe != null) p.groupe = clean(b.pay.groupe, 60);
-    if (b.pay.apiKey) { const k = String(b.pay.apiKey).trim(); if (/^npk_[^\s,&=]{6,200}$/.test(k)) p.apiKey = k; } if (b.pay.clearApiKey) delete p.apiKey; if (b.pay.rcpType != null) p.rcpType = ['405', '400', '320'].includes(String(b.pay.rcpType)) ? String(b.pay.rcpType) : ''; c.pay = p; }
+    if (b.pay.mosad != null) p.mosad = String(b.pay.mosad).replace(/\D/g, '').slice(0, 10); if (b.pay.apiValid != null) p.apiValid = clean(b.pay.apiValid, 60); if (b.pay.groupe != null) p.groupe = clean(b.pay.groupe, 60); if (b.pay.groupeDon != null) p.groupeDon = clean(b.pay.groupeDon, 60);
+    if (b.pay.apiKey) { const k = String(b.pay.apiKey).trim(); if (/^npk_[^\s,&=]{6,200}$/.test(k)) p.apiKey = k; } if (b.pay.clearApiKey) delete p.apiKey; if (b.pay.rcpType != null) p.rcpType = ['405', '400', '320'].includes(String(b.pay.rcpType)) ? String(b.pay.rcpType) : ''; if (b.pay.rcpTypeDon != null) p.rcpTypeDon = ['405', '400'].includes(String(b.pay.rcpTypeDon)) ? String(b.pay.rcpTypeDon) : ''; c.pay = p; }
   if (b.give && typeof b.give === 'object' && c.give) c.give = { ...c.give, on: !!b.give.on, mode: b.give.mode === 'button' ? 'button' : 'progress', prog: !!b.give.prog, ...(b.give.joint != null ? { joint: !!b.give.joint } : {}), ...(b.give.jointReps != null ? { jointReps: !!b.give.jointReps } : {}) };
   if (b.mailName != null) c.mailName = clean(b.mailName, 60);
   if (Array.isArray(b.notify)) c.notify = [...new Set(b.notify.map(mailN).filter(Boolean))].slice(0, 10);

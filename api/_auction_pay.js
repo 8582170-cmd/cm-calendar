@@ -12,7 +12,7 @@ const clean = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, ' ').replace
 const KESHER = 'https://kesherhk.info/ConnectToKesher/ConnectToKesher';
 
 /* מה מוגדר במכירה (מה שמנהל המכירה הזין) */
-const orgNed = sale => { const p = (sale.cfg || {}).pay || {}; return /^\d{3,10}$/.test(String(p.mosad || '')) && String(p.apiValid || '').length >= 4 ? { mosad: String(p.mosad), apiValid: String(p.apiValid), groupe: clean(p.groupe, 60) } : null; };
+const orgNed = sale => { const p = (sale.cfg || {}).pay || {}; return /^\d{3,10}$/.test(String(p.mosad || '')) && String(p.apiValid || '').length >= 4 ? { mosad: String(p.mosad), apiValid: String(p.apiValid), groupe: clean(p.groupe, 60), groupeDon: clean(p.groupeDon, 60) } : null; };
 const siteNed = () => env('NEDARIM_MOSAD') && env('NEDARIM_API_VALID') ? { mosad: env('NEDARIM_MOSAD'), apiValid: env('NEDARIM_API_VALID'), groupe: env('NEDARIM_GROUPE') || '' } : null;
 const orgKesher = sale => { const k = (((sale.cfg || {}).pay || {}).kesher) || {}; return /^https:\/\/[^\s"<>]+$/.test(k.pageUrl || '') && k.userName && k.password ? { pageUrl: k.pageUrl, pageId: String(k.pageId || ''), userName: String(k.userName), password: String(k.password) } : null; };
 function kehilotReady(sale) { return !!(sale && orgKesher(sale)); }
@@ -27,13 +27,15 @@ function provs(sale, S) {
 }
 
 /* טופס התשלום המוטמע של נדרים פלוס: כל 19 השדות חייבים להישלח, גם ריקים (כמו ב-checkout.js). שם, טלפון ומייל ממלא הדפדפן */
+const isDonOrder = o => !!o && !(o.lines || []).length && !o.pkg_id && !(o.pkgs || []).length && +o.don > 0;
 function nedTx(acc, sale, order, desc, opt) {
   opt = opt || {};
   return {
     Mosad: acc.mosad, ApiValid: acc.apiValid, Zeout: '', PaymentType: opt.hk ? 'HK' : 'Ragil',
     Amount: String(order.amount), Tashlumim: opt.hk ? (opt.months > 0 ? String(opt.months) : '') : '1', Currency: '1',
     FirstName: '', LastName: '', Street: '', City: '', Phone: '', Mail: order.email || '',
-    Groupe: acc.groupe || '', Comment: clean(desc, 180) + ' · ' + order.id.slice(2, 10),
+    /* תרומה בלי כרטיסים: קטגוריה משלה (אם הוגדרה) ותיאור 'תרומה' */
+    Groupe: (isDonOrder(order) && acc.groupeDon) || acc.groupe || '', Comment: clean(isDonOrder(order) ? 'תרומה: ' + String(desc).replace(/^מכירה סינית:\s*/, '') : desc, 180) + ' · ' + order.id.slice(2, 10),
     Param1: order.id, Param2: opt.p2 || 'auction:' + sale.slug,
     CallBack: SITE() + '/api/nedarim-callback', CallBackMailError: env('NEDARIM_CALLBACK_MAIL_ERROR')
   };
