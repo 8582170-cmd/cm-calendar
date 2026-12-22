@@ -111,17 +111,19 @@ function winName(mode, x) {
 /* שם הזוכה מתפרסם רק אחרי שהמנהל אישר אותו (cfg.namePub[מזהה ההגרלה] = {n: השם שאושר}). עד אז לציבור: מספר הרכישה ושתי הספרות או האותיות האחרונות של הטלפון או המייל.
    rows: שורות auction_draw (עם ticket_id). מחזיר Map: מזהה ההגרלה -> {name, city, pend}. שלוש קריאות למסד לכל היותר */
 async function pubWho(s, rows, mode, withCity) {
-  const NP = (s.cfg || {}).namePub || {}, out = new Map(), cids = [...new Set(rows.map(r => r.customer_id).filter(Boolean))], tids = [...new Set(rows.filter(r => !NP[r.id]).map(r => r.ticket_id).filter(Boolean))];
-  const [CU, TK] = await Promise.all([cids.length ? db('auction_customer?id=in.(' + cids.join(',') + ')&select=id,city,phone,email').catch(() => []) : [], tids.length ? db('auction_ticket?id=in.(' + tids.join(',') + ')&select=id,order_id').catch(() => []) : []]);
+  /* namePol: auto = השם מתפרסם מיד (בלי אישור), ono / tail = האם להציג עד האישור את מספר הרכישה / את הטלפון או המייל בכוכביות */
+  const POL = { auto: false, ono: true, tail: true, ...((s.cfg || {}).namePol || {}) }, NP = POL.auto ? {} : (s.cfg || {}).namePub || {}, out = new Map(), cids = [...new Set(rows.map(r => r.customer_id).filter(Boolean))], tids = [...new Set(rows.filter(r => !NP[r.id]).map(r => r.ticket_id).filter(Boolean))];
+  const [CU, TK] = await Promise.all([cids.length ? db('auction_customer?id=in.(' + cids.join(',') + ')&select=id,name,city,phone,email').catch(() => []) : [], tids.length ? db('auction_ticket?id=in.(' + tids.join(',') + ')&select=id,order_id').catch(() => []) : []]);
   const oids = [...new Set((TK || []).map(x => x.order_id).filter(Boolean))], O = oids.length ? await db('auction_order?id=in.(' + oids.map(x => '"' + x + '"').join(',') + ')&select=id,no').catch(() => []) : [];
   const cu = new Map((CU || []).map(x => [x.id, x])), tk = new Map((TK || []).map(x => [x.id, x.order_id])), oo = new Map((O || []).map(x => [x.id, x.no]));
   for (const r of rows) {
     const c = cu.get(r.customer_id) || {}, np = NP[r.id];
+    if (POL.auto) { out.set(r.id, { name: winName(mode, c), city: withCity ? c.city || '' : '', pend: false }); continue; }
     if (np && np.n) { out.set(r.id, { name: winName(mode, { name: np.n }), city: withCity ? c.city || '' : '', pend: false }); continue; }
     /* טלפון: שתי הספרות הראשונות, כוכבית לכל ספרה באמצע, ושתי האחרונות (05******67). מייל: שתי האותיות האחרונות לפני ה־@ */
     const no = oo.get(tk.get(r.ticket_id)), ph = String(c.phone || '').replace(/\D/g, '').replace(/^972/, '0'), em = String(c.email || '').split('@')[0];
     const tail = ph.length >= 6 ? '\u200E' + ph.slice(0, 2) + '*'.repeat(ph.length - 4) + ph.slice(-2) : em.length >= 2 ? '\u200E****' + em.slice(-2) + '@' : '';
-    out.set(r.id, { name: '', city: '', pend: true, ono: no ? String(no) : '', tail });
+    out.set(r.id, { name: '', city: '', pend: true, ono: POL.ono && no ? String(no) : '', tail: POL.tail ? tail : '' });
   }
   return out;
 }
@@ -483,6 +485,7 @@ function cleanCfg(old, b) {
   if (Array.isArray(b.faq)) c.faq = b.faq.map(x => ({ q: clean(x && x.q, 300), a: clean(x && x.a, 3000) })).filter(x => x.q && x.a).slice(0, 60);
   iso('openAt'); iso('closeAt'); iso('drawTime');
   if (b.winners != null) c.winners = !!b.winners;
+  if (b.namePol && typeof b.namePol === 'object') c.namePol = { auto: !!b.namePol.auto, ono: b.namePol.ono !== false, tail: b.namePol.tail !== false };
   if (b.winNames != null) c.winNames = ['first', 'full'].includes(b.winNames) ? b.winNames : '';
   if (b.winCity != null) c.winCity = !!b.winCity;
   if (b.drawOrder != null) c.drawOrder = [...new Set((Array.isArray(b.drawOrder) ? b.drawOrder : []).map(x => Math.floor(+x)).filter(x => x > 0))].slice(0, 2000); /* סדר ההגרלות (מזהי מוצרים) */
@@ -1330,7 +1333,7 @@ module.exports = async (req, res) => {
       const W = await db('auction_draw?sale_id=eq.' + s.id + '&select=*&order=id.asc&limit=5000') || [];
       const TS = await tStats(s), by = {};
       if (TS) Object.keys(TS.a || {}).forEach(k => { by[k] = +TS.a[k] || 0; }); else (await all('auction_ticket?sale_id=eq.' + s.id + '&void=is.false&select=product_id')).forEach(t => { by[t.product_id] = (by[t.product_id] || 0) + 1; });
-      return json(res, 200, { open: isOpen(s), draws: await withWho(s, W), counts: by, altPub: (s.cfg || {}).altPub || {}, namePub: (s.cfg || {}).namePub || {} });
+      return json(res, 200, { open: isOpen(s), draws: await withWho(s, W), counts: by, altPub: (s.cfg || {}).altPub || {}, namePub: (s.cfg || {}).namePub || {}, namePol: { auto: false, ono: true, tail: true, ...((s.cfg || {}).namePol || {}) } });
     }
     /* פרסום שם של זוכה: name = השם לפרסום (כפי שנרשם, או מתוקן). בלי name: הסתרה חוזרת. מקבל עד 30 בבת אחת (ids) */
     if (a === 'namePub') {
