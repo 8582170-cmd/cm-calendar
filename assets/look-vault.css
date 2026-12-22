@@ -351,3 +351,59 @@ html.lk-vault.cpay #lkv-foot{display:none}
   html.lk-vault #lkv-info .trust-cards,html.lk-vault #lkv-info .stats{grid-template-columns:1fr}
 }
 html.lk-vault:not(.cpay).lkr-info p.msg,html.lk-vault:not(.cpay).lkr-packages p.msg{display:none!important}
+
+/* גופנים כמו באתר החדש: איינשטיין לטקסט, שחרית לכותרות, בכל החלקים */
+html.lk-vault body,html.lk-vault body :where(p,span,a,li,div,button,input,select,textarea,label,small,b,strong,em,q,summary,td,th,figcaption,dd,dt){font-family:var(--v-body)!important}
+html.lk-vault body :where(h1,h2,h3,.cn-hh h3,.cdh h2,.pkc-c h3,.nm-d){font-family:var(--v-disp)!important;font-weight:400!important;font-synthesis:none}
+html.lk-vault .cn-grid .prod .nm,html.lk-vault .lkv-tc b,html.lk-vault #lkv-how li div b{font-family:var(--v-body)!important}
+html.lk-vault .lkv-stats b{font-family:var(--v-disp)!important}
+
+/* לוגו נותן החסות בכרטיס ובחלון המוצר */
+html.lk-vault .prod .lkv-lg[hidden]{display:flex!important;position:absolute;bottom:10px;inset-inline-start:10px;z-index:3;gap:4px;background:rgba(255,255,255,.94);border-radius:10px;padding:4px 8px;box-shadow:0 2px 8px rgba(58,42,44,.18);max-width:60%}
+html.lk-vault .prod .lkv-lg img{position:static!important;inset:auto!important;width:auto!important;height:28px!important;max-width:100px;object-fit:contain!important;background:none!important;transform:none!important}
+html.lk-vault .lkv-dlg[hidden]{display:flex!important;align-items:center;gap:10px;background:var(--v-sand-2);border-radius:12px;padding:10px 14px;margin:10px 0}
+html.lk-vault .lkv-dlg small{color:var(--v-ink-2)}
+html.lk-vault .lkv-dlg img{height:48px;max-width:150px;object-fit:contain;background:#fff;border-radius:8px;padding:4px}
+@media (max-width:760px){html.lk-vault .prod .lkv-lg img{height:20px!important;max-width:70px}}
+
+/* קיר השותפים: שלוש שורות לוגואים שזזות לאט */
+html.lk-vault #lkv-partners{overflow:hidden}
+html.lk-vault .lkv-wr{overflow:hidden;margin:10px 0;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+html.lk-vault .lkv-wt{display:flex;gap:12px;width:max-content;animation:lkvmq calc(var(--n) * 3.2s) linear infinite}
+html.lk-vault .lkv-wr:nth-child(odd) .lkv-wt{animation-direction:reverse}
+html.lk-vault .lkv-wt span{flex:0 0 150px;height:70px;background:#fff;border:1px solid var(--v-line);border-radius:12px;display:flex;align-items:center;justify-content:center;padding:8px}
+html.lk-vault .lkv-wt img{max-width:100%;max-height:100%;object-fit:contain}
+html.lk-vault .lkv-wr:hover .lkv-wt{animation-play-state:paused}
+@keyframes lkvmq{from{transform:translateX(0)}to{transform:translateX(50%)}}
+html.lk-vault:not(.cpay):not(.lkr-home) #lkv-partners{display:none!important}
+@media (prefers-reduced-motion:reduce){html.lk-vault .lkv-wt{animation:none;flex-wrap:wrap;width:auto;justify-content:center}}
+html.lk-vault.cnp .cn-grid:not(.cn-ttrack)>.prod .im .lkv-lg img,html.lk-vault.cnp:not(.cnq) .cn-grid:not(.cn-ttrack)>.prod .im .lkv-lg img,html.lk-vault.cnp .cn-grid .prod .im .lkv-lg img{position:static!important;inset:auto!important;width:auto!important;height:34px!important;max-width:110px!important;object-fit:contain!important;background:none!important;transform:none!important}
+@media (max-width:760px){html.lk-vault.cnp .cn-grid:not(.cn-ttrack)>.prod .im .lkv-lg img,html.lk-vault.cnp:not(.cnq) .cn-grid:not(.cn-ttrack)>.prod .im .lkv-lg img{height:22px!important;max-width:70px!important}}
+
+/* אוצרות נבחרים: כרטיסים גדולים, שניים בשורה */
+html.lk-vault #lkv-feat{background:var(--v-sand)}
+html.lk-vault .lkv-fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+html.lk-vault .lkv-fc{background:#fff;border:1px solid var(--v-line);border-radius:var(--v-r-lg);overflow:hidden;box-shadow:var(--v-sh);display:flex;flex-direction:column;transition:box-shadow .25s,transform .25s}
+html.lk-vault .lkv-fc:hover{box-shadow:var(--v-sh2);transform:translateY(-3px)}
+html.lk-vault .lkv-fi{position:relative;display:block;width:100%;aspect-ratio:16/9;border:0;padding:0;margin:0;background:var(--v-stone);cursor:pointer;overflow:hidden}
+html.lk-vault .lkv-fi>img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 1s}
+html.lk-vault .lkv-fc:hover .lkv-fi>img{transform:scale(1.03)}
+html.lk-vault .lkv-key{position:absolute;top:14px;inset-inline-start:14px;width:62px;height:62px;border-radius:50%;background:rgba(255,252,246,.96);border:2px solid var(--v-gold-3);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(58,42,44,.18)}
+html.lk-vault .lkv-key small{font-size:9px;color:var(--v-ink-2);line-height:1}
+html.lk-vault .lkv-key b{font-size:19px;line-height:1.1;color:var(--v-ink)}
+html.lk-vault .lkv-flg{position:absolute;bottom:14px;inset-inline-start:14px;background:rgba(255,255,255,.95);border-radius:12px;padding:6px 10px;box-shadow:0 2px 8px rgba(58,42,44,.18)}
+html.lk-vault .lkv-flg img{height:40px;max-width:140px;object-fit:contain;display:block}
+html.lk-vault .lkv-fb{padding:18px 20px 20px;display:flex;flex-direction:column;gap:6px;flex:1}
+html.lk-vault .lkv-fb h3{margin:0;font-size:26px;text-align:start}
+html.lk-vault .lkv-fb p{margin:0;color:var(--v-ink-2);font-size:15px}
+html.lk-vault .lkv-fdr{align-self:flex-start;background:var(--v-rose-50);color:var(--v-rose);border:1px solid var(--v-rose-300);border-radius:999px;padding:2px 12px;font-weight:800;font-size:13px}
+html.lk-vault .lkv-fr{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:12px;border-top:1px solid var(--v-line)}
+html.lk-vault .lkv-fp{color:var(--v-ink-2);font-size:14px}
+html.lk-vault .lkv-fp b{font-size:28px;color:var(--v-rose);font-weight:800}
+html.lk-vault .lkv-fa{background:var(--v-rose);color:#fff;border:0;border-radius:999px;padding:12px 26px;font:800 16px var(--v-body);cursor:pointer;box-shadow:0 3px 10px rgba(142,79,87,.25)}
+html.lk-vault .lkv-fa:hover{background:var(--v-rose-h)}
+html.lk-vault:not(.cpay):not(.lkr-home) #lkv-feat{display:none!important}
+html.lk-vault:not(.cpay).lkr-home #cnprods{display:none!important}
+@media (max-width:760px){html.lk-vault .lkv-fg{grid-template-columns:1fr;gap:16px}html.lk-vault .lkv-fb h3{font-size:22px}html.lk-vault .lkv-fa{padding:10px 18px;font-size:15px}html.lk-vault .lkv-key{width:52px;height:52px}}
+/* בתמונות של המוצרים הלוגו כבר מופיע: הלוגו הנפרד משמש רק לקיר השותפים (לא פעמיים) */
+html.lk-vault .prod .lkv-lg[hidden],html.lk-vault .lkv-dlg[hidden],html.lk-vault .lkv-flg{display:none!important}
