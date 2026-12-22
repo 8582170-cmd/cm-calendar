@@ -110,3 +110,41 @@ html.lk-v2.thx #tk:has(#v2card)>p:not(.msg),html.lk-v2.thx #tk:has(#v2card)>tabl
 html.lk-v2.thx #v2key{margin-top:20px}
 html.lk-vault.thx .givebox,html.lk-vault.thx .phonecard{display:none!important}
 .v2amb .v2b2{flex:none}
+/* כל אולם על רקע של חדר האוצרות מהפתיח (בהיר ורך, כדי שהכרטיסים יבלטו) */
+.v2hall{position:relative;isolation:isolate;padding:18px 18px 8px;border-radius:26px;overflow:hidden}
+.v2hall::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--v2bg) var(--v2bp,50% 60%)/cover no-repeat;filter:saturate(.85)}
+.v2hall::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(251,246,238,.72) 0%,rgba(251,246,238,.86) 45%,rgba(251,246,238,.94) 100%)}
+.v2hall>header h3{text-shadow:0 1px 12px rgba(251,246,238,.9)}
+@media(max-width:760px){.v2hall{padding:14px 10px 4px;border-radius:20px}}
+/* ---- קשת האוצרות ---- */
+html.lk-v2 #lkv-feat{display:none!important}
+#v2ring{position:relative;overflow:hidden;padding:38px 0 26px;background:radial-gradient(ellipse 60% 70% at 50% 45%,#fffaf0 0%,#f4e9d8 55%,#e9dcc6 100%);font-family:"Noto Sans Hebrew",system-ui,sans-serif;direction:rtl;text-align:center}
+html.lk-v2:not(.lkr-home) #v2ring{display:none}
+#v2ring .lkv-w{position:relative;z-index:2}
+#v2ring h2{font-family:"ML Shaharit","Lia Shaharit",serif;font-weight:400;font-size:clamp(32px,4vw,48px);margin:2px 0 0;color:#3a2a2c}
+#v2ring .lkv-kick{margin:0;color:#a08a6a;font-weight:800;font-size:14px}
+.v2dust{position:absolute;inset:0;pointer-events:none;z-index:1}
+.v2dust i{position:absolute;width:4px;height:4px;border-radius:50%;background:radial-gradient(circle,#fff6d8 0,#e7c98d 45%,rgba(231,201,141,0) 70%);opacity:0;animation:v2dust 9s linear infinite}
+.v2dust i:nth-child(3n){width:6px;height:6px}
+@keyframes v2dust{0%{transform:translateY(20px);opacity:0}20%{opacity:.9}80%{opacity:.7}100%{transform:translateY(-90px);opacity:0}}
+.v2stage{position:relative;z-index:2;height:380px;perspective:1300px;perspective-origin:50% 35%;margin-top:10px;cursor:grab;touch-action:pan-y;user-select:none;outline:none}
+.v2stage:active{cursor:grabbing}
+.v2ringin{position:absolute;left:50%;top:30px;width:0;height:0;transform-style:preserve-3d}
+.v2it{position:absolute;left:-120px;top:0;width:240px;height:300px;padding:0;border:0;border-radius:120px 120px 18px 18px;overflow:hidden;background:#efe4d4;box-shadow:0 16px 40px rgba(60,30,40,.22);cursor:pointer;backface-visibility:hidden;transition:box-shadow .3s}
+.v2it img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.v2it .v2k{top:auto;bottom:12px;right:50%;transform:translateX(50%)}
+.v2it.front{box-shadow:0 0 0 4px #fff,0 0 0 6px #e7c98d,0 24px 60px rgba(201,164,92,.55)}
+.v2floor{position:absolute;left:50%;top:330px;width:min(900px,90%);height:60px;transform:translateX(-50%);background:radial-gradient(ellipse at center,rgba(120,80,50,.28),rgba(120,80,50,0) 70%);filter:blur(4px)}
+.v2info{position:relative;z-index:2;max-width:520px;margin:4px auto 0;min-height:150px}
+.v2info h3{margin:0;font-size:22px;font-weight:800;color:#3a2a2c}
+.v2info p{margin:4px 0 0;color:#6d5e60;font-weight:600}
+.v2ir{display:flex;justify-content:center;align-items:baseline;gap:14px;margin:8px 0}
+.v2ir span{color:#6d5e60;font-size:14px}.v2ir b{color:#8e4f57;font-size:26px;font-weight:800}.v2ir small{color:#8a6a2f;font-weight:800;font-size:15px}
+.v2ib{display:flex;justify-content:center;gap:10px}
+.v2ib .v2add{padding:12px 34px;font-size:16px}
+.v2more{border:1.5px solid #8e4f57;background:#fff;color:#8e4f57;border-radius:999px;padding:11px 24px;font:800 15px "Noto Sans Hebrew",system-ui;cursor:pointer}
+.v2nv{position:absolute;z-index:3;top:210px;left:0;right:0;display:flex;justify-content:space-between;padding:0 max(14px,calc(50% - 560px));pointer-events:none}
+.v2nv button{pointer-events:auto;width:48px;height:48px;border-radius:50%;border:1px solid #e2d2ba;background:rgba(255,255,255,.92);font-size:26px;color:#8e4f57;cursor:pointer;box-shadow:0 4px 14px rgba(60,30,40,.12)}
+#v2ring .lkv-allcat{position:relative;z-index:2;margin:10px 0 0}
+@media(max-width:760px){.v2stage{height:300px;perspective:900px}.v2it{left:-85px;width:170px;height:220px;border-radius:85px 85px 14px 14px}.v2floor{top:250px}.v2nv{top:160px}.v2nv button{width:40px;height:40px}}
+@media(prefers-reduced-motion:reduce){.v2dust{display:none}}
