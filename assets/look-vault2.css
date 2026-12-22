@@ -167,3 +167,4 @@ html.lk-v2 .pkc-bi .bnt img{transition:transform .25s ease,box-shadow .25s ease;
 html.lk-v2 .pkc-bi .bnt:hover{z-index:6;transition:z-index 0s}
 html.lk-v2 .pkc-bi .bnt:hover img{transform:scale(2.1);box-shadow:0 14px 34px rgba(30,10,15,.45);border-radius:12px;background:#fff}
 @media(prefers-reduced-motion:reduce){html.lk-v2 .pkc-bi .bnt img{transition:none}}
+html.lk-v2 .lkv-free .v2fsave{display:inline-block;margin-top:6px;background:linear-gradient(135deg,#f6e2b0,#d4ac62);color:#3a2a2c;border-radius:999px;padding:4px 14px;font-size:13.5px;font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,.2)}
