@@ -25,10 +25,13 @@ header h1{font-size:clamp(28px,5vw,48px)}
 main{max-width:1100px;margin:0 auto;padding:10px 5% 60px;display:flex;flex-direction:column;gap:26px}
 #stage{min-height:300px;border-radius:22px;border:1px solid rgb(230 195 111 / .35);background:rgb(255 255 255 / .04);display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;overflow:hidden}
 #stage .wait{color:var(--mute);font-size:22px;padding:40px 10px}#stage .wait b{display:block;font-size:30px;color:#fff;margin-bottom:6px;font-family:"Frank Ruhl Libre",serif}
-#stage .dfx.in{width:100%;min-height:360px;background:transparent}
+#stage .dfx.in{width:100%;min-height:0;height:100%;background:transparent}
+/* המסך הגדול בגובה קבוע שנכנס בחלון: הקופסה והסצנה מוקטנות לפי הגובה, בלי לעוות */
+@media (min-width:700px){#stage{height:max(360px,calc(100vh - 150px))}}
+#stage canvas{width:auto!important;height:auto!important;max-width:100%!important;max-height:calc(100vh - 290px)}#stage:fullscreen canvas{max-height:calc(100vh - 140px)}#stage:-webkit-full-screen canvas{max-height:calc(100vh - 140px)}
 /* מסך מלא: רק המסך הגדול (#stage) */
 .fsw{display:flex;justify-content:center;margin-top:-14px}.fsw button{font:inherit;font-weight:700;font-size:16px;min-height:44px;padding:0 22px;border-radius:999px;border:1px solid rgb(230 195 111 / .55);background:transparent;color:#E8D49A;cursor:pointer}.fsw button:hover,.fsw button:focus-visible{background:rgb(230 195 111 / .14)}
-#stage:fullscreen{border-radius:0;border:0;min-height:100vh;background:#0d1530}#stage:-webkit-full-screen{border-radius:0;border:0;min-height:100vh;background:#0d1530}#stage:fullscreen .dfx.in{min-height:100vh}
+#stage:fullscreen{border-radius:0;border:0;height:100vh;background:#0d1530}#stage:-webkit-full-screen{border-radius:0;border:0;height:100vh;background:#0d1530}
 h2{font-size:26px;margin-bottom:10px}
 .res{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;padding:0;margin:0;list-style:none}
 .res li{display:flex;gap:12px;align-items:center;border:1px solid rgb(255 255 255 / .16);border-radius:14px;padding:12px 14px;background:rgb(255 255 255 / .05)}
@@ -113,6 +116,10 @@ function audio(url){
   b.onclick=function(){if(cur()){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{try{var r=rq.call(st);if(r&&r.catch)r.catch(function(){})}catch(e){}}};
   var up=function(){b.textContent=cur()?'יציאה ממסך מלא':'⛶ מסך מלא'};document.addEventListener('fullscreenchange',up);document.addEventListener('webkitfullscreenchange',up)})();
 /* זוכה שהמנהל עוד לא פרסם את שמו: מספר הרכישה וסוף הטלפון או המייל */
+/* נתוני מסך הזוכה. showK: מה מוצג עכשיו, כדי לעדכן כשהמנהל מפרסם או מסתיר את השם */
+var showId=null,showK='';
+function revD(r){return {product:r.product.num+' · '+r.product.name,round:r.round,draws:r.product.draws,serial:r.serial,name:r.pend?'':r.name,city:r.pend?pendLab(r):r.city,note:r.pend?'ממתין לפרסום השם':''}}
+function revK(r){return [r.pend?1:0,r.name,r.city,r.ono,r.tail].join('|')}
 function pendLab(r){return [r.ono?'רכישה '+r.ono:'',r.tail||''].filter(Boolean).join(' · ')}
 function draw(j){if(j&&j.audio!==undefined)audio(j.audio||'');
   if(!$('hd').innerHTML){$('hd').innerHTML=(j.logo?'<img src="'+esc(j.logo)+'" alt="">':'')+'<h1>'+esc(j.title)+'</h1><span class="live"><i></i> ההגרלה בשידור חי</span>';document.title='ההגרלה בשידור חי · '+j.title;if(j.color&&/^#[0-9a-f]{6}$/i.test(j.color))document.documentElement.style.setProperty('--navy',j.color)}
@@ -130,13 +137,16 @@ function draw(j){if(j&&j.audio!==undefined)audio(j.audio||'');
   var fresh=R.filter(function(r){return !seen[r.id]});
   if(fresh.length){
     var r=fresh[fresh.length-1];fresh.forEach(function(x){seen[x.id]=1});
-    var show=function(){$('stage').innerHTML='';showing=MLDrawFX.reveal($('stage'),{product:r.product.num+' · '+r.product.name,round:r.round,draws:r.product.draws,serial:r.serial,name:r.pend?'':r.name,city:r.pend?pendLab(r):r.city,note:r.pend?'ממתין לפרסום השם':''},{conf:j.conf})};
+    var show=function(){$('stage').innerHTML='';showing=MLDrawFX.reveal($('stage'),revD(r),{conf:j.conf});showId=r.id;showK=revK(r)};
     rollId=null;last=r;
     if(rollEl&&rollEl.flip){var re=rollEl;rollEl=null;re.flip(r.serial,function(){re.stop();show()})}
     else{if(rollEl){rollEl.stop();rollEl=null}show()}
   }else if(!rollEl&&!showing){
     $('stage').innerHTML=last?'':'<div class="wait"><b>'+(j.open?'המכירה עדיין פתוחה':'ממתינים להתחלת ההגרלות')+'</b>הדף מתעדכן לבד. ברגע שמגרילים, תראו את זה כאן.</div>';
-    if(last&&!$('stage').firstChild)showing=MLDrawFX.reveal($('stage'),{product:last.product.num+' · '+last.product.name,round:last.round,draws:last.product.draws,serial:last.serial,name:last.name,city:last.city},{conf:false});
+    if(last&&!$('stage').firstChild){showing=MLDrawFX.reveal($('stage'),revD(last),{conf:false});showId=last.id;showK=revK(last)}
+  }else if(showing&&!rollEl&&showId!=null){
+    /* השם פורסם (או הוסתר) אחרי שהזוכה הוצג: מעדכנים את המסך, בלי קונפטי */
+    var cr=R.filter(function(x){return x.id===showId})[0];if(cr&&revK(cr)!==showK){showing.close();$('stage').innerHTML='';showing=MLDrawFX.reveal($('stage'),revD(cr),{conf:false});showK=revK(cr);last=cr}
   }
   $('rs').hidden=!R.length;$('rl').innerHTML=R.map(function(r){return '<li>'+(r.product.img?'<img src="'+esc(r.product.img)+'" alt="">':'')+'<div class="s">'+esc(r.serial)+'</div><div><b>'+(r.pend?esc(pendLab(r))+' <small style="display:inline;font-weight:400">· ממתין לפרסום השם</small>':esc(r.name))+'</b><small>'+esc(r.product.num+' · '+r.product.name+(r.product.draws>1?' (הגרלה '+r.round+')':''))+(r.city?' · '+esc(r.city):'')+'</small></div></li>'}).join('');
   $('ps').hidden=!j.products.length;$('pl').innerHTML=j.products.map(function(p){return '<span class="'+(p.done>=p.draws?'ok':'')+'">'+esc(p.num+' · '+p.name)+(p.done>=p.draws?' ✓':'')+'</span>'}).join('');
