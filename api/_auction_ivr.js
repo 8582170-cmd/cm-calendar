@@ -453,7 +453,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
   }
   /* בחבילה לבחירה חופשית: כמה כרטיסים נותרו לבחירה (מושמע בכל כניסה לבחירת מוצר ולתפריט) */
   st.incOf = p => { const k = st.pkg; if (!k || k.kind !== 'free' || !p || (Array.isArray(k.products) && k.products.length && !k.products.map(String).includes(String(p.id)))) return 0; /* מוצר שהחבילה לא חלה עליו: לא "ייכלל בחבילה" */ const q = quote(), left = !q.error && q.left && q.left.tickets != null ? q.left.tickets : (q.error === 'empty' ? +k.qty || 0 : 0); if (!(left > 0)) return 0; const pm = pmOf(k), had = (st.cart.find(x => x.p === p.id) || {}).n || 0; return Math.max(0, pm ? Math.min(left, pm - had) : left); }; /* כמה כרטיסים במוצר הזה עוד ייכללו בחבילה */
-  st.leftSay = () => { const k = st.pkg; if (!k || k.kind !== 'free') return ''; const q = quote(), left = !q.error && q.left && q.left.tickets != null ? q.left.tickets : (q.error === 'empty' ? +k.qty || 0 : null); if (left == null) return ''; return left ? [M(s, 'pkgLeft', { 'טקסט': left === 1 ? 'כרטיס אחד' : left + ' כרטיסים' }), pmOf(k) ? M(s, 'pkgPer', { 'כרטיסים': pmOf(k) }) : ''].filter(Boolean).join('.') : M(s, 'pkgDone'); };
+  st.leftSay = () => { const k = st.pkg; if (!k || k.kind !== 'free') return ''; const q = quote(), left = !q.error && q.left && q.left.tickets != null ? q.left.tickets : (q.error === 'empty' ? +k.qty || 0 : null); if (left == null) return ''; return left ? [M(s, 'pkgLeft', { 'טקסט': left === 1 ? 'כרטיס אחד' : left + ' כרטיסים' }), pmOf(k) && left >= (+k.qty || 0) ? M(s, 'pkgPer', { 'כרטיסים': pmOf(k) }) : ''].filter(Boolean).join('.') : M(s, 'pkgDone'); }; /* המגבלה לכל מוצר נאמרת רק לפני שנבחר הכרטיס הראשון בחבילה */
   const goSum = () => {
     /* לפני התשלום: כרטיס בונוס שעוד לא נבחר לו מוצר - מזכירים פעם אחת לכל מחיר */
     { const q = quote(), g = !q.error ? (q.bgroups || []).find(x => x.n > x.picked && !(st.bpSaid || {})[x.price]) : null; if (g) { st.bpSaid = { ...(st.bpSaid || {}), [g.price]: 1 }; st.bpG = { pr: g.price, n: g.n - g.picked }; st.bpNext = 'SUM'; st.bpMode = 'left'; st.phase = 'bpick'; return; } }
@@ -648,7 +648,8 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
       { const g = (q.bgroups || []).find(x => x.n > (bg0[x.price] || 0)); if (g) { st.bpG = { pr: g.price, n: g.n - (bg0[g.price] || 0) }; st.bpNext = st.phase; st.bpMode = ''; st.phase = 'bpick'; } } st.msg.push(M(s, n === 1 ? 'added1' : 'addedN', { 'כרטיסים': n, 'מוצר': p.num }));
       if (NOMORE && !st.fromBrw && st.pkg && q.left && (q.left.tickets === 0 || q.left.credit === 0)) { if (!q.error) { st.pkgDoneGo = true; } }
       if (q.left && q.left.tickets != null && st.pkg) { const tot = +st.pkg.qty || 0, used = tot - q.left.tickets, L = (q.lines || []).find(x => String(x.p) === String(p.id)), paid = L ? L.n - L.pkg - (L.bonus || 0) : 0;
-        st.msg.push(M(s, 'pkgUsed', { 'מספר': used, 'כרטיסים': tot })); st.usedSaid = true;
+        /* בלי תפריט אחרי הוספה: לא אומרים "בחרתם X מתוך Y", רק כמה נותרו (בבקשת המוצר הבא) */
+        if (!(NOMORE && !st.fromBrw)) { st.msg.push(M(s, 'pkgUsed', { 'מספר': used, 'כרטיסים': tot })); st.usedSaid = true; }
         if (st.fromBrw && q.left.tickets) st.msg.push(M(s, 'pkgUsedLeft', { 'מספר': q.left.tickets })); else if (!q.left.tickets) st.msg.push(M(s, 'pkgDone'));
         if (paid > 0) st.msg.push(M(s, 'paidSep', { 'טקסט': paid === 1 ? 'כרטיס אחד' : paid + ' כרטיסים', 'סכום': nis(paid * +p.price) })); }
       if (q.left && q.left.credit != null && st.pkg) st.msg.push(q.left.credit ? M(s, 'creditLeft', { 'סכום': nis(q.left.credit) }) : M(s, 'creditDone'));
