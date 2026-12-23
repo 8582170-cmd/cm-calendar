@@ -25,8 +25,9 @@ async function run() {
 
   /* תשלומים: הספקים שנבחרו בהגדרות חייבים להיות מוגדרים */
   let cfg = {}; try { cfg = await loadConfig(); } catch (e) {}
-  const provReady = { nedarim: !!(env('NEDARIM_MOSAD') && env('NEDARIM_API_VALID')), paypal: !!(env('PAYPAL_CLIENT_ID') && env('PAYPAL_SECRET')), sumit: require('./_sumit').ready() };
-  const PN = { nedarim: 'נדרים פלוס', paypal: 'PayPal', sumit: 'SUMIT' };
+  /* אותם ספקים כמו ב-checkout.js (כולל יש חשבונית ו-UPAY) */
+  const provReady = { nedarim: !!(env('NEDARIM_MOSAD') && env('NEDARIM_API_VALID')), paypal: !!(env('PAYPAL_CLIENT_ID') && env('PAYPAL_SECRET')), sumit: require('./_sumit').ready(), yesh: require('./_yesh').ready(), upay: require('./_upay').ready() };
+  const PN = { nedarim: 'נדרים פלוס', paypal: 'PayPal', sumit: 'SUMIT', yesh: 'יש חשבונית', upay: 'UPAY' };
   const used = [cfg.pay || 'nedarim'].concat(Array.isArray(cfg.payAlso) ? cfg.payAlso : []);
   used.forEach(p => { if (PN[p] && !provReady[p]) add('pay', 'pay-' + p, 'bad', PN[p] + ' נבחר כאמצעי תשלום אבל לא מוגדר', 'לקוחות שיבחרו בו לא יוכלו לשלם', 'להשלים את המפתחות של ' + PN[p] + ' בהגדרות השרת, או להוריד אותו ב"תשלום ולקוחות חוזרים"'); });
   /* נדרים פלוס: מפתח API (להחזרים, קבלות והוראות קבע), עדכוני סירובים וחתימה */

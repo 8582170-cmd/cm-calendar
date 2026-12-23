@@ -93,7 +93,7 @@ var AU=null,AUurl='';
 /* קישור יוטיוב: נגן גלוי 356x200 (המינימום של יוטיוב הוא 200x200) שנפתח רק בלחיצה */
 function ytId(u){var m=u.match(/^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|live\/|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/);if(m)return{v:m[1]};
   m=u.match(/^https:\/\/(?:www\.)?youtube\.com\/channel\/(UC[\w-]{22})/);return m?{ch:m[1]}:null}
-function audio(url){
+function audio(url){if(Q.get('pv'))url='';/* תצוגה מקדימה בניהול: בלי קול */
   if(url===AUurl)return;AUurl=url;var ow=document.getElementById('ytw');if(ow)ow.remove();var old=document.getElementById('aud');if(old){old.remove();if(AU){AU.pause();AU=null}}
   if(!url)return;var b=document.createElement('button');b.type='button';b.id='aud';b.className='aud';b.innerHTML='<span class="dot" aria-hidden="true"></span><span>האזנה לשידור החי</span>';document.body.appendChild(b);
   var yt=ytId(url);
@@ -111,7 +111,7 @@ function audio(url){
   };
 }
 /* כפתור מסך מלא למסך הגדול. בדפדפן שלא תומך (למשל אייפון) הכפתור לא מוצג */
-(function(){var st=document.getElementById('stage'),w=document.getElementById('fsw'),b=document.getElementById('fsb'),rq=st.requestFullscreen||st.webkitRequestFullscreen;if(!rq||!w)return;w.hidden=false;
+(function(){var st=document.getElementById('stage'),w=document.getElementById('fsw'),b=document.getElementById('fsb'),rq=st.requestFullscreen||st.webkitRequestFullscreen;if(!rq||!w||Q.get('pv'))return;w.hidden=false;
   var cur=function(){return document.fullscreenElement||document.webkitFullscreenElement};
   b.onclick=function(){if(cur()){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{try{var r=rq.call(st);if(r&&r.catch)r.catch(function(){})}catch(e){}}};
   var up=function(){b.textContent=cur()?'יציאה ממסך מלא':'⛶ מסך מלא'};document.addEventListener('fullscreenchange',up);document.addEventListener('webkitfullscreenchange',up)})();
