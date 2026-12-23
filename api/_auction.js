@@ -103,6 +103,7 @@ const ROLL = 26000; /* משך הערבוב בהגרלה החיה, באלפיות
 function winName(mode, x) {
   const n = String((x && x.name) || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
   if (mode === 'full' && n.length) return n.join(' ');
+  if (mode === 'init' && n.length >= 2) return n[0].charAt(0) + '. ' + n[n.length - 1].charAt(0) + '.';
   if (mode === 'first' && n.length >= 2) return n[0] + ' ' + n.slice(1).map(w => w.charAt(0) + '.').slice(0, 1).join('');
   if (n.length >= 2) return n[0].charAt(0) + '. ' + n.slice(1).join(' ');
   if (n.length === 1) return n[0];
@@ -118,8 +119,10 @@ async function pubWho(s, rows, mode, withCity) {
   const cu = new Map((CU || []).map(x => [x.id, x])), tk = new Map((TK || []).map(x => [x.id, x.order_id])), oo = new Map((O || []).map(x => [x.id, x.no]));
   for (const r of rows) {
     const c = cu.get(r.customer_id) || {}, np = NP[r.id];
-    if (POL.auto) { out.set(r.id, { name: winName(mode, c), city: withCity ? c.city || '' : '', pend: false }); continue; }
-    if (np && np.n) { out.set(r.id, { name: winName(mode, { name: np.n }), city: withCity ? c.city || '' : '', pend: false }); continue; }
+    /* pre: תואר או טקסט לפני כל השמות. nt: המנהל סימן לזוכה הזה "בלי התואר". השם (גם מתוקן) מקוצר לפי צורת השם שנבחרה */
+    const pre = POL.pre ? POL.pre + ' ' : '';
+    if (POL.auto) { out.set(r.id, { name: pre + winName(mode, c), city: withCity ? c.city || '' : '', pend: false }); continue; }
+    if (np && np.n) { out.set(r.id, { name: (np.nt ? '' : pre) + (np.fl ? np.n : winName(mode, { name: np.n })), city: withCity ? c.city || '' : '', pend: false }); continue; }
     /* טלפון: שתי הספרות הראשונות, כוכבית לכל ספרה באמצע, ושתי האחרונות (05******67). מייל: שתי האותיות האחרונות לפני ה־@ */
     const no = oo.get(tk.get(r.ticket_id)), ph = String(c.phone || '').replace(/\D/g, '').replace(/^972/, '0'), em = String(c.email || '').split('@')[0];
     const tail = ph.length >= 6 ? '\u200E' + ph.slice(0, 2) + '*'.repeat(ph.length - 4) + ph.slice(-2) : em.length >= 2 ? '\u200E****' + em.slice(-2) + '@' : '';
@@ -140,7 +143,7 @@ function cfgOf(s) {
     repWeb: ['start', 'end', 'both', 'after', 'off'].includes(c.repWeb) ? c.repWeb : 'end', repPhone: ['start', 'pay', 'both', 'after', 'off'].includes(c.repPhone) ? c.repPhone : 'pay', repAfterWeb: !!c.repAfterWeb || c.repWeb === 'after', repAfterPhone: !!c.repAfterPhone || c.repPhone === 'after', /* לבקש קוד נציג גם אחרי התשלום (למי שלא הקיש לפני) */
     repSkip: c.repSkip !== false, priceMode: c.priceMode === 'one' ? 'one' : 'each',
     allowUnpaid: c.allowUnpaid === true, repOrders: ['pending', 'paid'].includes(c.repOrders) ? c.repOrders : 'off', cashRep: c.cashRep === true, repCard: c.repCard === true, hearCart: c.hearCart === true,
-    winNames: ['first', 'full'].includes(c.winNames) ? c.winNames : '', winCity: c.winCity !== false, progress: { on: !!(c.progress && c.progress.on), amount: !(c.progress && c.progress.amount === false), reps: !(c.progress && c.progress.reps === false), groups: !(c.progress && c.progress.groups === false), products: !(c.progress && c.progress.products === false) },
+    winNames: ['first', 'full', 'init'].includes(c.winNames) ? c.winNames : '', winCity: c.winCity !== false, progress: { on: !!(c.progress && c.progress.on), amount: !(c.progress && c.progress.amount === false), reps: !(c.progress && c.progress.reps === false), groups: !(c.progress && c.progress.groups === false), products: !(c.progress && c.progress.products === false) },
     color: /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '', logo: /^https:\/\//.test(c.logo || '') ? c.logo : '', terms: c.terms || '',
     banner: /^https:\/\//.test(c.banner || '') ? c.banner : '', video: /^https:\/\//.test(c.video || '') ? c.video : '', faq: Array.isArray(c.faq) ? c.faq : [], termsAgree: c.termsAgree !== false, intro: cleanIntro(c.intro), journey: cleanJourney(c.journey), scene: cleanScene(c.scene), catalog: cleanCat(c.catalog), detail: c.detail === true, logoSz: Math.max(40, Math.min(300, Math.round(+c.logoSz || 100))), logoX: Math.max(-50, Math.min(50, Math.round(+c.logoX || 0))), logoPos: cleanPos(c.logoPos), logoSway: cleanSway(c.logoSway), logoSwayT: cleanSwayT(c.logoSwayT), noHead: c.noHead === true, imgFit: c.imgFit === 'fill' ? 'fill' : '', descHide: c.descHide === true, prodBg: c.prodBg && (c.prodBg.preset || c.prodBg.img) ? cleanProdBg(c.prodBg) : null, lockIn: c.lockIn && c.lockIn.on ? cleanLockIn(c.lockIn) : null, cine: c.cine && (c.cine.on || c.cine.prods) ? cleanCine(c.cine) : null, cartBtn: c.cartBtn === true, tb: (c.tb && c.tb.on) ? tbOf(c) : null, fullW: c.fullW === true, bnFull: c.bnFull === true, noShelf: c.noShelf === true, imgNat: c.imgNat === true, noStrip: c.noStrip === true, look: LOOKS.includes(c.look) ? c.look : '', style: STYLES.includes(c.style) ? c.style : '', bannerMode: c.bannerMode === 'bg' ? 'bg' : '', vidMode: ['loop', 'bg'].includes(c.vidMode) ? c.vidMode : '', txt: txtOf(c.txt), wantMode: ['on', 'off'].includes(c.wantMode) ? c.wantMode : '', wantList: wantList(c.wantList), prodSize: ['sm', 'lg', 'xl'].includes(c.prodSize) ? c.prodSize : '', pages: PG.pagesOf(c.pages), notes: PG.notesOf(c.notes), fields: PG.fieldsOf(c.fields), live: PG.liveOf(c.live), loadFx: ['curtain', 'rings', 'text', 'off', 'logo'].includes(c.loadFx) ? c.loadFx : '', loadClr: /^(rose|#[0-9a-f]{6})$/.test(c.loadClr || '') ? c.loadClr : '' };
 }
@@ -485,8 +488,8 @@ function cleanCfg(old, b) {
   if (Array.isArray(b.faq)) c.faq = b.faq.map(x => ({ q: clean(x && x.q, 300), a: clean(x && x.a, 3000) })).filter(x => x.q && x.a).slice(0, 60);
   iso('openAt'); iso('closeAt'); iso('drawTime');
   if (b.winners != null) c.winners = !!b.winners;
-  if (b.namePol && typeof b.namePol === 'object') c.namePol = { auto: !!b.namePol.auto, ono: b.namePol.ono !== false, tail: b.namePol.tail !== false };
-  if (b.winNames != null) c.winNames = ['first', 'full'].includes(b.winNames) ? b.winNames : '';
+  if (b.namePol && typeof b.namePol === 'object') c.namePol = { auto: !!b.namePol.auto, ono: b.namePol.ono !== false, tail: b.namePol.tail !== false, pre: clean(b.namePol.pre || '', 30).replace(/\s+/g, ' ').trim() };
+  if (b.winNames != null) c.winNames = ['first', 'full', 'init'].includes(b.winNames) ? b.winNames : '';
   if (b.winCity != null) c.winCity = !!b.winCity;
   if (b.drawOrder != null) c.drawOrder = [...new Set((Array.isArray(b.drawOrder) ? b.drawOrder : []).map(x => Math.floor(+x)).filter(x => x > 0))].slice(0, 2000); /* סדר ההגרלות (מזהי מוצרים) */
   if (b.cd && typeof b.cd === 'object') c.cd = { open: b.cd.open !== false, close: b.cd.close !== false, draw: b.cd.draw !== false };
@@ -1333,7 +1336,7 @@ module.exports = async (req, res) => {
       const W = await db('auction_draw?sale_id=eq.' + s.id + '&select=*&order=id.asc&limit=5000') || [];
       const TS = await tStats(s), by = {};
       if (TS) Object.keys(TS.a || {}).forEach(k => { by[k] = +TS.a[k] || 0; }); else (await all('auction_ticket?sale_id=eq.' + s.id + '&void=is.false&select=product_id')).forEach(t => { by[t.product_id] = (by[t.product_id] || 0) + 1; });
-      return json(res, 200, { open: isOpen(s), draws: await withWho(s, W), counts: by, altPub: (s.cfg || {}).altPub || {}, namePub: (s.cfg || {}).namePub || {}, namePol: { auto: false, ono: true, tail: true, ...((s.cfg || {}).namePol || {}) } });
+      return json(res, 200, { open: isOpen(s), draws: await withWho(s, W), counts: by, altPub: (s.cfg || {}).altPub || {}, namePub: (s.cfg || {}).namePub || {}, namePol: { auto: false, ono: true, tail: true, pre: '', ...((s.cfg || {}).namePol || {}) }, winNames: (s.cfg || {}).winNames || '' });
     }
     /* פרסום שם של זוכה: name = השם לפרסום (כפי שנרשם, או מתוקן). בלי name: הסתרה חוזרת. מקבל עד 30 בבת אחת (ids) */
     if (a === 'namePub') {
@@ -1341,7 +1344,7 @@ module.exports = async (req, res) => {
       const D = await db('auction_draw?sale_id=eq.' + s.id + '&id=in.(' + ids.join(',') + ')&select=id,customer_id') || []; if (!D.length) return json(res, 404, { error: 'no' });
       const s0 = await load(s.slug, true), np = { ...(((s0 || s).cfg || {}).namePub || {}) }, hide = b.name === null || b.hide;
       let CU = new Map(); if (!hide && (b.name == null || b.name === '')) { const cids = [...new Set(D.map(d => d.customer_id).filter(Boolean))]; CU = new Map(((cids.length ? await db('auction_customer?id=in.(' + cids.join(',') + ')&select=id,name') : []) || []).map(x => [x.id, x.name])); }
-      for (const d of D) { if (hide) { delete np[d.id]; continue; } const n = clean(b.name != null && b.name !== '' ? b.name : CU.get(d.customer_id) || '', 80).replace(/\s+/g, ' ').trim(); if (n) np[d.id] = { n, by: u.email, at: new Date().toISOString() }; }
+      for (const d of D) { if (hide) { delete np[d.id]; continue; } const n = clean(b.name != null && b.name !== '' ? b.name : CU.get(d.customer_id) || '', 80).replace(/\s+/g, ' ').trim(); if (n) np[d.id] = { n, ...(b.nt ? { nt: true } : {}), ...(b.fl ? { fl: true } : {}), by: u.email, at: new Date().toISOString() }; }
       await db('auction_sale?id=eq.' + s.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ cfg: { ...((s0 || s).cfg || {}), namePub: np }, updated_at: new Date().toISOString() }) }); drop(s.slug);
       if (cfgOf(s).live.on) { const s2 = await load(s.slug, true).catch(() => null); if (s2) livePubBg(s2); }
       return json(res, 200, { namePub: np });
