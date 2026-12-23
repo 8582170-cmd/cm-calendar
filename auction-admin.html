@@ -803,7 +803,7 @@ function pay(){var p=S.cfg.pay||{},k=p.kesher||{},site=S.site||{};
 /* שמירת רשימה ארוכה (מוצרים, מגייסים): שולחים רק שורות שהשתנו, חדשות או למחיקה, ובחלקים של 30.
    השרת בתוכנית החינמית של Cloudflare מוגבל ל-50 פניות למסד בכל בקשה, ושמירה של כל הרשימה בבת אחת נעצרה באמצע (מחיקות ושינויים בסוף הרשימה לא נשמרו) */
 /* השוואה בלי תלות בסוג: שדות הטופס חוזרים כטקסט (2050 מול "2050", ריק מול null) */
-function rowKey(x){var n=function(v){if(v==null)return '';if(typeof v!=='object')return String(v);if(Array.isArray(v))return v.map(n);var o={};Object.keys(v).sort().forEach(function(k){if(k!=='_i')o[k]=n(v[k])});return o};return JSON.stringify(n(x))}
+function rowKey(x){/* 0 ו"0" כמו ריק: שדה מספר ריק בטבלה (למשל יעד) נקרא כריק ובמסד הוא 0. בלי זה כל השורות נראות כמשתנות ונשלחות שוב */var n=function(v){if(v==null||v===0||v==='0')return '';if(typeof v!=='object')return String(v);if(Array.isArray(v))return v.map(n);var o={};Object.keys(v).sort().forEach(function(k){if(k!=='_i')o[k]=n(v[k])});return o};return JSON.stringify(n(x))}
 function rowsBase(L){var b={};L.forEach(function(x){if(x.id)b[x.id]=rowKey(x)});return b}
 function saveRows(a,L,base,done){var mxS=L.reduce(function(m,x){return x.sort!=null&&!isNaN(+x.sort)?Math.max(m,+x.sort):m},L.length);/* מיקום בתצוגה: שורה קיימת שומרת על המיקום השמור שלה, שורה חדשה נכנסת בסוף */
   var src=L.filter(function(x){return !x._saved&&(!x.id||x.del||rowKey(x)!==base[x.id])}),R=src.map(function(x){return Object.assign({},x,{_i:x.id&&x.sort!=null&&!isNaN(+x.sort)?+x.sort:++mxS})}),errs=[],last=null;
