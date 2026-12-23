@@ -70,6 +70,8 @@ const LOADING = new Map();
 async function load(slug, fresh, ttl) {
   slug = String(slug || '').toLowerCase(); if (!SLUG.test(slug)) return null;
   const c = CACHE.get(slug); if (!fresh && c && Date.now() - c.at < (ttl || 20000)) return c.v;
+  /* מופע חדש של השרת (זיכרון ריק): לוקחים את המכירה מהזיכרון המשותף של מרכז הנתונים, אם היא בת פחות מאותו ttl. אף פעם לא ישנה יותר ממה שהיה עד עכשיו */
+  if (!fresh && !c) { const x = await saleCacheGet(slug); if (x && x.v && Date.now() - x.at < (ttl || 20000)) { const v = x.v; v.products.tb = tbOf(v.cfg); CACHE.set(slug, { at: x.at, v }); return v; } }
   /* כמה בקשות באותו רגע שצריכות את אותה מכירה: פנייה אחת למסד, וכולן מחכות לה */
   if (!fresh && LOADING.has(slug)) return LOADING.get(slug);
   const p = load0(slug, fresh); LOADING.set(slug, p);
@@ -89,9 +91,15 @@ async function load0(slug, fresh) {
     [P, K] = await Promise.all([db('auction_product?sale_id=eq.' + s.id + '&select=*&order=sort.asc,num.asc'), db('auction_pkg?sale_id=eq.' + s.id + '&select=*&order=sort.asc,id.asc')]);
   }
   const v = { ...s, products: P || [], pkgs: K || [] }; v.products.tb = tbOf(s.cfg); CACHE.set(slug, { at: Date.now(), v }); if (CACHE.size > 200) CACHE.delete(CACHE.keys().next().value);
+  saleCachePut(slug, v);
   return v;
 }
-const drop = slug => { CACHE.delete(String(slug || '').toLowerCase()); PUBC.delete(String(slug || '').toLowerCase()); require('./_lib').sharedDrop('auc:' + String(slug || '').toLowerCase()); };
+/* זיכרון משותף (Cache API של Cloudflare, רק במרכז הנתונים הזה, פנימי ולא ציבורי). במחשב / בבדיקות: אין, ולא קורה כלום */
+const saleCC = () => (typeof caches !== 'undefined' && caches.default) ? caches.default : null;
+const saleKey = slug => 'https://shared-cache.myluach.internal/v1/' + ((env('SUPABASE_URL').match(/\/\/([^.]+)/) || [])[1] || 'db') + '/sale/' + encodeURIComponent(slug);
+async function saleCacheGet(slug) { const C = saleCC(); if (!C) return null; try { const r = await C.match(saleKey(slug)); return r ? await r.json() : null; } catch (e) { return null; } }
+function saleCachePut(slug, v) { const C = saleCC(); if (!C) return; const p = C.put(saleKey(slug), new Response(JSON.stringify({ at: Date.now(), v }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=60' } })).catch(() => {}); if (globalThis.__waitUntil) globalThis.__waitUntil(p); }
+const drop = slug => { { const C = saleCC(); if (C) { const p = C.delete(saleKey(String(slug || '').toLowerCase())).catch(() => {}); if (globalThis.__waitUntil) globalThis.__waitUntil(p); } } CACHE.delete(String(slug || '').toLowerCase()); PUBC.delete(String(slug || '').toLowerCase()); require('./_lib').sharedDrop('auc:' + String(slug || '').toLowerCase()); };
 /* האם המכירה פתוחה לרכישה עכשיו */
 function isOpen(s) { if (!s || s.status !== 'open') return false; const c = s.cfg || {}; const t = Date.now(); if (c.openAt && Date.parse(c.openAt) > t) return false; if (c.closeAt && Date.parse(c.closeAt) <= t) return false; return true; }
 /* ההגדרות עם ברירות מחדל */
