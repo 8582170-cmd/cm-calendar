@@ -231,8 +231,11 @@ async function sendBatch(s, cur, n) {
   const per = ((await require('./_eventpay').prices().catch(() => ({}))).mailsPerGuest) || 2, xm = +(cur.paid || {}).xm || 0;
   let room = Math.max(0, (+(cur.paid || {}).emails || 0) - sentN - Math.max(0, xm - (per - 1) * sentN));
   const ok = [], bad = []; let stop = '';
+  const LW = require('./_lib').low;
   for (const r of Q) {
     if (room <= 0) { stop = 'quota'; break; }
+    /* מגבלת הפניות בבקשה: עוצרים ומשאירים מקום לסימון "נשלח" (אחרת מי שכבר קיבל היה מקבל שוב). השאר בריצה הבאה */
+    if (LW(10)) { stop = 'budget'; break; }
     const m = inviteMail(s, cur, r, site);
     try { await sendMail({ to: r.email, subject: (cur.mail && cur.mail.subject) || 'הזמנה', html: m.html, text: m.text, replyTo: (cur.paid && cur.paid.email) || undefined, fromName: senderName(cur.cfg), ...(m.attach ? { attach: m.attach } : {}), headers: { 'List-Unsubscribe': '<' + m.unsub + '>' } }, 'invite'); ok.push(r.id); room--; }
     catch (e) { if (/no mail provider/.test(e.message)) { stop = 'limit'; break; } bad.push(r.id); }
@@ -275,8 +278,9 @@ async function autoMails(cover, max) {
   const now = Date.now(), lo = new Date(now - 20 * 864e5).toISOString().slice(0, 10), hi = new Date(now + 62 * 864e5).toISOString().slice(0, 10);
   const site = (require('./_lib').env('SITE_URL') || 'https://www.myluach.org').replace(/\/$/, ''), { sendMail } = require('./_mail');
   const per = ((await require('./_eventpay').prices().catch(() => ({}))).mailsPerGuest) || 2; let budget = max;
+  const LW = require('./_lib').low;
   for (const s of Object.keys(idx)) {
-    if (budget <= 0) break;
+    if (budget <= 0 || LW(16)) break;
     if (!idx[s] || idx[s] < lo || idx[s] > hi) continue;
     let cur = await get(s).catch(() => null); if (!feat(cur, 'rem') || cur.disabled) continue; const c = cur.cfg || {};
     const rj = cur.rjobs || {}, due = mailJobs(c).filter(j => now >= j.at && now < j.at + 36 * 3600e3 && now < j.end && !(rj[j.key] && rj[j.key].done));
@@ -289,6 +293,7 @@ async function autoMails(cover, max) {
       let extra = +P.xm || 0, over = Math.max(0, extra - incl), room = Math.max(0, incl - extra) + Math.max(0, (+P.emails || 0) - invited - over), sentNow = 0;
       for (const r of who) {
         if (budget <= 0 || room <= 0) break;
+        if (LW(10)) { budget = 0; break; } /* מגבלת הפניות: עוצרים ושומרים מה נשלח. השאר בריצה הבאה */
         const mm = inviteMail(s, cur, r, site, job.kind), ML = c.ml || c.lang || 'he';
         const subj = { nr: (ML === 'en' ? 'Reminder: please RSVP · ' : ML === 'yi' ? 'דערמאנונג: ביטע באשטעטיגט · ' : 'תזכורת: נשמח לאישור הגעה · '), dr: (ML === 'en' ? 'Reminder · ' : ML === 'yi' ? 'דערמאנונג · ' : 'תזכורת לאירוע · '), ty: (ML === 'en' ? 'Thank you · ' : ML === 'yi' ? 'א דאנק · ' : 'תודה · ') }[job.kind] + (c.t || '');
         try { await sendMail({ to: r.email, subject: subj, html: mm.html, text: mm.text, replyTo: P.email || undefined, fromName: senderName(c), headers: { 'List-Unsubscribe': '<' + mm.unsub + '>' } }, 'invite-' + job.kind); did.add(r.id); budget--; room--; sentNow++; out[job.kind]++; }
@@ -311,6 +316,7 @@ async function autoCalls(cover, daysBefore) {
   const idx = (await require('./_lib').loadSetting('evpaid').catch(() => null)) || {}, { addD, iso, todayIL } = require('./_rem'), today = todayIL();
   const covered = cover.map(k => iso(addD(today, k))), site = (require('./_lib').env('SITE_URL') || 'https://www.myluach.org').replace(/\/$/, '');
   for (const s of Object.keys(idx)) {
+    if (require('./_lib').low(14)) break; /* מגבלת הפניות בבקשה. השאר מחר */
     const cur = await get(s).catch(() => null); if (!feat(cur, 'voice') || cur.disabled) continue; const c = cur.cfg || {}; if (!/^\d{4}-\d{2}-\d{2}$/.test(c.d || '')) continue;
     const [y, m, d] = c.d.split('-').map(Number); if (!covered.includes(iso(addD(new Date(y, m - 1, d, 12), -Math.max(0, daysBefore))))) continue;
     let L = await db('timer_recip?slug=eq.' + s + '&call_rem=eq.1&phone=not.is.null&status=neq.unsub&select=id,name,phone&limit=5000').catch(() => []); if (L && L.length) L = await V.drop(L); if (!L || !L.length) continue;
@@ -344,7 +350,7 @@ async function cleanMedia() {
 /* המשימה היומית: ממשיכה שליחות שנעצרו (למשל כשהגענו למגבלה היומית של ספקי המייל) */
 async function cronSend(max) {
   const Q = await db('timer_recip?status=eq.queued&select=slug&limit=2000').catch(() => []); const S = [...new Set((Q || []).map(x => x.slug))]; let sent = 0;
-  for (const s of S) { if (sent >= max) break; const cur = await get(s).catch(() => null); if (!cur || !cur.paid) continue; const r = await sendBatch(s, cur, Math.min(40, max - sent)); sent += r.sent || 0; if (r.stop === 'limit') break; }
+  for (const s of S) { if (sent >= max || require('./_lib').low(16)) break; const cur = await get(s).catch(() => null); if (!cur || !cur.paid) continue; const r = await sendBatch(s, cur, Math.min(40, max - sent)); sent += r.sent || 0; if (r.stop === 'limit') break; }
   return { sent };
 }
 async function galList(s) { const R2 = require('./_r2'), M = R2.media(); if (!M) return []; const L = await R2.list('timers/gal/' + s + '/', 1000, M); return L.map(x => ({ key: x.key, url: M.url + '/' + x.key })).reverse(); }

@@ -554,6 +554,8 @@ function cleanCfg(old, b) {
 async function saveList(table, s, list, mk) {
   const out = []; let sort = 0;
   for (const x of (Array.isArray(list) ? list : []).slice(0, 500)) {
+    /* מגבלת הפניות בבקשה: שורה שלא הספקנו מוחזרת כשגיאה, והניהול מציג מה לא נשמר */
+    if (require('./_lib').low(8)) { out.push({ id: x.id || null, error: 'לא נשמר (עומס בשרת). לחצו שוב על שמירה' }); continue; }
     if (x.id && x.del) {
       if (table === 'auction_product') { const t = await db('auction_ticket?product_id=eq.' + (+x.id) + '&select=id&limit=1'); if (t && t.length) { out.push({ id: x.id, error: 'יש כרטיסים על המוצר הזה. אפשר להסתיר אותו במקום למחוק' }); continue; } }
       if (table === 'auction_rep') { const t = await db('auction_order?rep_id=eq.' + (+x.id) + '&select=id&limit=1'); if (t && t.length) { out.push({ id: x.id, error: 'יש רכישות על שם המגייס. אפשר להשבית אותו במקום למחוק' }); continue; } }
@@ -600,7 +602,7 @@ async function syncGiveReps(s) {
   const G = await db('give_campaign?slug=eq.' + enc(g.slug) + '&select=id&limit=1'); if (!(G && G[0])) return 0;
   const [GR, AR] = await Promise.all([db('give_rep?campaign_id=eq.' + G[0].id + '&select=code&limit=5000'), db('auction_rep?sale_id=eq.' + s.id + '&active=eq.true&select=code,name,phone,email,goal&limit=5000')]);
   const have = new Set((GR || []).map(r => r.code)); let n = 0;
-  for (const r of (AR || []).filter(r => !have.has(r.code) && String(r.code).length <= 8).slice(0, 25)) { /* עד 25 בכל שמירה (מגבלת הפניות בשרת), השאר בשמירה הבאה */
+  for (const r of (AR || []).filter(r => !have.has(r.code) && String(r.code).length <= 8).slice(0, 25)) { if (require('./_lib').low(8)) break; /* עד 25 בכל שמירה (מגבלת הפניות בשרת), השאר בשמירה הבאה */
     if (have.has(r.code) || String(r.code).length > 8) continue;
     await db('give_rep', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ campaign_id: G[0].id, code: r.code, name: r.name || null, phone: r.phone || null, email: r.email || null, goal: +r.goal || 0, active: true, pin: String(1000 + crypto.randomBytes(2).readUInt16BE(0) % 9000) }) }); n++;
   }
@@ -1187,7 +1189,7 @@ module.exports = async (req, res) => {
       if (b.list) { const errs = await saveList('auction_rep', s, b.list, mkRep); if (errs.length) return json(res, 200, { errors: errs, reps: await db('auction_rep?sale_id=eq.' + s.id + '&select=*&order=code.asc&limit=2000') }); }
       if (b.list) { try { await syncGiveReps(s); } catch (e) { console.error('give reps sync', e.message); } }
       const L = await db('auction_rep?sale_id=eq.' + s.id + '&select=*&order=code.asc&limit=2000');
-      for (const r of (L || []).filter(r => !r.pin).slice(0, 25)) { /* עד 25 בכל טעינה: מגבלת 50 הפניות למסד בבקשה בשרת. השאר בטעינה הבאה */ r.pin = String(1000 + crypto.randomBytes(2).readUInt16BE(0) % 9000); await db('auction_rep?id=eq.' + r.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ pin: r.pin }) }).catch(() => {}); }
+      for (const r of (L || []).filter(r => !r.pin).slice(0, 25)) { if (require('./_lib').low(8)) break; /* עד 25 בכל טעינה: מגבלת 50 הפניות למסד בבקשה בשרת. השאר בטעינה הבאה */ r.pin = String(1000 + crypto.randomBytes(2).readUInt16BE(0) % 9000); await db('auction_rep?id=eq.' + r.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ pin: r.pin }) }).catch(() => {}); }
       /* רכישות בטלפון שלא הסתיימו (ניתוק באמצע), לפי נציג: 24 השעות האחרונות, בלי אלה שהמשיכו אותן בשיחה אחרת */
       const DRC = {}; try { const DL = (await db('auction_rep_draft?sale_id=eq.' + s.id + '&done_at=is.null&updated_at=gt.' + new Date(Date.now() - 24 * 3600e3).toISOString() + '&select=id,rep_id,data&limit=2000')) || [], hid = new Set(); DL.forEach(d => ((d.data || {}).chain || []).forEach(x => hid.add(x))); DL.filter(d => !hid.has(d.id)).forEach(d => { DRC[d.rep_id] = (DRC[d.rep_id] || 0) + 1; }); } catch (e) { }
       const CP = centerPhones(s); return json(res, 200, { reps: (L || []).map(r => ({ ...r, ctr: isCenter(s, r, CP), drafts: DRC[r.id] || 0, link: SITE() + '/auction?s=' + s.slug + '&m=' + r.code, page: SITE() + '/auction?s=' + s.slug + '&rep=' + r.token })) });

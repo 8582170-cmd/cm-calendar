@@ -341,6 +341,7 @@ function cleanCfg(old, b) {
 async function saveRows(table, s, list, mk) {
   const out = []; let sort = 0;
   for (const x of (Array.isArray(list) ? list : []).slice(0, 2000)) {
+    if (require('./_lib').low(8)) { out.push({ id: x.id || null, error: 'לא נשמר (עומס בשרת). לחצו שוב על שמירה' }); continue; } /* מגבלת הפניות בבקשה */
     if (x.id && x.del) {
       const col = table === 'give_rep' ? 'rep_id' : 'team_id', t = await db('give_donation?' + col + '=eq.' + (+x.id) + '&select=id&limit=1');
       if (t && t.length) { out.push({ id: x.id, error: 'יש תרומות על השם הזה. אפשר להסתיר במקום למחוק' }); continue; }

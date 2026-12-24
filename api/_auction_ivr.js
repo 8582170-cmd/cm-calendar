@@ -1081,7 +1081,7 @@ async function repDrafts0(s, repId, self) {
   return O.filter(d => !hid.has(d.id)).slice(-5);
 }
 async function repDraftSave(s, st, dId) {
-  for (const j of st.jobs) for (const x of (j.from || [])) if (!DDEL.has(x)) { DDEL.add(x); await db('auction_rep_draft?id=eq.' + x, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ done_at: new Date().toISOString(), done_by: dId }) }).catch(() => DDEL.delete(x)); } /* רכישה שהמשיכו והסתיימה: מסומנת (ולא נמחקת), כדי שבשיחה הזאת הרשימה תישאר כמו שהייתה */
+  { const DX = []; for (const j of st.jobs) for (const x of (j.from || [])) if (!DDEL.has(x) && /^[\w-]{1,64}$/.test(String(x))) { DDEL.add(x); DX.push(x); } /* בפנייה אחת למסד */ if (DX.length) await db('auction_rep_draft?id=in.(' + DX.map(x => '"' + x + '"').join(',') + ')&done_at=is.null', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ done_at: new Date().toISOString(), done_by: dId }) }).catch(() => DX.forEach(x => DDEL.delete(x))); } /* רכישה שהמשיכו והסתיימה: מסומנת (ולא נמחקת), כדי שבשיחה הזאת הרשימה תישאר כמו שהייתה */
   if (st.draft) { const sig = JSON.stringify(st.draft); if (DSIG.get(dId) === sig) return; DSIG.set(dId, sig); if (DSIG.size > 2000) DSIG.delete(DSIG.keys().next().value);
     await db('auction_rep_draft', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ id: dId, sale_id: s.id, rep_id: st.rep.id, data: st.draft, updated_at: new Date().toISOString() }) }); }
   else if (DSIG.get(dId) !== '') { DSIG.set(dId, ''); await db('auction_rep_draft?id=eq.' + dId, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); } /* הרכישה הסתיימה או בוטלה */
@@ -1112,9 +1112,12 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
   const BW = backWord(s), BWn = BW === 'אפס' ? 'אפס וסולמית' : BW; /* מילת החזרה במסכי הקשת מספר */
   /* רישום ההזמנות שהושלמו (פעם אחת לכל הזמנה) */
   let last = null;
+  /* כל ההזמנות שכבר נרשמו בשיחה: בפנייה אחת למסד (ולא פנייה לכל הזמנה בכל הקשה: מגבלת 50 הפניות בבקשה) */
+  const JID = st.jobs.map((_, i) => 'au' + crypto.createHash('sha256').update(call + ':' + s.slug + ':rp' + i).digest('hex').slice(0, 22));
+  const HAVE = new Map(JID.length ? ((await db('auction_order?id=in.(' + JID.join(',') + ')&select=id,amount,status&limit=' + JID.length).catch(() => [])) || []).map(x => [x.id, x]) : []);
   for (let i = 0; i < st.jobs.length; i++) {
-    const j = st.jobs[i], id = 'au' + crypto.createHash('sha256').update(call + ':' + s.slug + ':rp' + i).digest('hex').slice(0, 22);
-    let o = (await db('auction_order?id=eq.' + id + '&select=id,amount,status&limit=1').catch(() => []))[0];
+    const j = st.jobs[i], id = JID[i];
+    let o = HAVE.get(id);
     if (!o) {
       const r = await A().makeOrder(s, { pkg: j.pkg || null, pkgs: j.pkgs || null, bonus: j.bonus || '', items: j.items, bpick: j.bp || [], repId: j.fund || st.rep.id, repSrc: 'rep', phone: j.phone, name: j.name || '', city: j.city || '', addr: j.addr || '', fx: recFx(j, call, i, s) }, 'rep', null, id);
       if (r.error) return bye(pre.concat(T(r.message || 'לא הצלחנו לרשום את ההזמנה')));

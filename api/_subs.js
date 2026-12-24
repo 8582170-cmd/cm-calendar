@@ -109,6 +109,7 @@ async function renewMails() {
   const { loadSetting: ls, saveSetting } = require('./_lib'), done = (await ls('subrenew').catch(() => ({}))) || {}, site = (require('./_lib').env('SITE_URL') || 'https://www.myluach.org').replace(/\/$/, '');
   let sent = 0;
   for (const o of O) {
+    if (require('./_lib').low(8)) break; /* מגבלת הפניות: משאירים מקום לשמירת מה שנשלח. השאר מחר */
     if (!o.email || done[o.id] || o.coupon === 'AUTO' || (o.callback && o.callback.auto && o.callback.auto.state === 'active')) continue;
     const m = /^(gsub|rsub):([a-z0-9-]+):([my])$/.exec(o.plan); if (!m) continue;
     const end = Date.parse(o.paid_at) + PER[m[3]] * DAY, left = (end - now) / DAY;

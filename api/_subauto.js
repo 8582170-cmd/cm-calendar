@@ -58,6 +58,7 @@ async function sync() {
   const out = { checked: 0, renewed: 0, ended: 0, errors: 0 };
   const L = (await db('orders?select=id,plan,amount,email,user_id,paid_at,callback&status=eq.paid&callback->auto=not.is.null&limit=2000').catch(() => [])) || [];
   for (const o of L) {
+    if (require('./_lib').low(8)) break; /* מגבלת הפניות בבקשה. השאר בריצה הבאה */
     const A = { ...((o.callback || {}).auto || {}) }; if (!A.prov || A.state === 'ended') continue;
     out.checked++;
     try {

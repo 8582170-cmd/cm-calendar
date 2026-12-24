@@ -267,4 +267,9 @@ function json(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
-module.exports = { dbCount, shared, sharedDrop, loadConfigCached, reqMeta, cdUsable, loadSetting, saveSetting, bestPlan, planInfo, upsertProfile, getUser, PLAN_NAMES, PAID, LP, priceFor, loadConfig, publicPricing, checkCoupon, finalPrice, today, env, db, readBody, json };
+/* מגבלת הפניות של Cloudflare: low(k) = נשארו פחות מ-k פניות לבקשה הזאת (בלולאות: לעצור ולהשאיר מקום לשמירה). במחשב / בבדיקות: תמיד false */
+const subLeft = () => (typeof globalThis.__subLeft === 'function' ? globalThis.__subLeft() : 1e9);
+const low = k => subLeft() < (k || 10);
+/* רישום בקשה שהגיעה ל-40 פניות (מוצג בבדיקת המערכת): עד 30 אחרונות */
+globalThis.__subRecord = async label => { const o = (await loadSetting('subwarn').catch(() => null)) || {}, L = Array.isArray(o.list) ? o.list : []; L.unshift({ l: String(label || '').slice(0, 80), at: new Date().toISOString() }); await saveSetting('subwarn', { list: L.slice(0, 30) }); };
+module.exports = { subLeft, low, dbCount, shared, sharedDrop, loadConfigCached, reqMeta, cdUsable, loadSetting, saveSetting, bestPlan, planInfo, upsertProfile, getUser, PLAN_NAMES, PAID, LP, priceFor, loadConfig, publicPricing, checkCoupon, finalPrice, today, env, db, readBody, json };

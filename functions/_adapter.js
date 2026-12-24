@@ -1,13 +1,27 @@
 /* Cloudflare Pages Functions: מריץ את פונקציות השרת שב-api/ (שנכתבו בסגנון Node/Vercel: req, res)
    בתוך Cloudflare. ככה יש קוד אחד שעובד בשני המקומות. */
+import { AsyncLocalStorage } from 'node:async_hooks';
 const H = {};
+/* מונה פניות החוצה לכל בקשה (מגבלת Cloudflare בתוכנית החינמית: 50 בבקשה). globalThis.__subLeft() = כמה נשארו לבקשה הנוכחית.
+   ב-40 נרשמת אזהרה (בדיקת המערכת מציגה אותה), כדי שמקרה חדש שמתקרב למגבלה ייראה לפני שמשהו נכשל בשקט */
+const ALS = new AsyncLocalStorage(), SUBMAX = 50;
+if (!globalThis.__subPatched) {
+  globalThis.__subPatched = true; const f0 = globalThis.fetch;
+  globalThis.fetch = function (...a) {
+    const st = ALS.getStore();
+    if (st) { st.n++; if (st.n === 40 && !st.warned) { st.warned = true; console.warn('subrequests reached 40', st.label); try { if (globalThis.__subRecord) { const pr = Promise.resolve(globalThis.__subRecord(st.label)).catch(() => {}); if (globalThis.__waitUntil) globalThis.__waitUntil(pr); } } catch (e) {} } }
+    return f0.apply(this, a);
+  };
+  globalThis.__subLeft = () => { const st = ALS.getStore(); return st ? SUBMAX - st.n : 1e9; };
+}
 export function register(name, fn) { H[name] = fn; }
 function setEnv(env) {
   if (typeof process === 'undefined') globalThis.process = { env: {} };
   process.env = process.env || {};
   for (const [k, v] of Object.entries(env || {})) if (typeof v === 'string') process.env[k] = v;
 }
-export async function run(handler, context, extraQuery) {
+export function run(handler, context, extraQuery) { return ALS.run({ n: 0, label: '' }, () => run0(handler, context, extraQuery)); }
+async function run0(handler, context, extraQuery) {
   const { request, env } = context, t0 = Date.now();
   setEnv(env);
   /* עבודה ברקע אחרי שהתשובה כבר נשלחה (למשל מיילים אחרי תשלום), כדי שהמתקשר/הגולש לא יחכה לה */
@@ -35,6 +49,7 @@ export async function run(handler, context, extraQuery) {
     else if (/x-www-form-urlencoded/.test(ct)) body = Object.fromEntries(new URLSearchParams(txt));
     else body = txt;
   }
+  { const st = ALS.getStore(); if (st) st.label = (url.pathname + ' ' + [query.c, query.a, body && typeof body === 'object' ? body.a || body.action || body.act : ''].filter(Boolean).join(' ')).slice(0, 80); }
   const req = { method: request.method, url: url.pathname + url.search, headers, query, body, rawBody: typeof txt === 'string' ? txt : undefined };
   const out = { status: 200, headers: new Headers(), chunks: [] };
   let done; const finished = new Promise(r => { done = r; });

@@ -62,6 +62,12 @@ async function run() {
     if (miss.length) add('sys', 'sql', 'warn', 'חסרים חלקים במסד הנתונים', miss.join(' · '), 'להריץ ב־Supabase את הקבצים tools/supabase_timer.sql ו־tools/supabase_reminders.sql (בטוח להריץ שוב)');
 
     /* ---------- פעילות ---------- */
+    /* בקשות שהגיעו ל-40 פניות החוצה (מגבלת Cloudflare: 50). כל פעולה כזאת עלולה להיכשל בשקט כשהנתונים יגדלו */
+    try { const SW = await loadSetting('subwarn').catch(() => null), L = ((SW && SW.list) || []).filter(x => Date.now() - Date.parse(x.at) < 7 * 864e5);
+      if (L.length) { const by = {}; L.forEach(x => { by[x.l] = (by[x.l] || 0) + 1; });
+        add('act', 'subreq', 'warn', 'פעולות שמתקרבות למגבלת 50 הפניות של Cloudflare (7 ימים)', Object.entries(by).map(([k, n]) => k + ' (' + n + ')').join(' · '), 'לבדוק עם Claude את הפעולות האלה ולפצל אותן'); }
+      else add('act', 'subreq', 'ok', 'אין פעולות שמתקרבות למגבלת 50 הפניות של Cloudflare', '', '');
+    } catch (e) {}
     const last = await loadSetting('cronlast').catch(() => null);
     if (!last || !last.at) add('act', 'cronrun', 'bad', 'משימת הלילה לא רצה (אין שום ריצה רשומה)', 'בלי משימת הלילה לא יוצאות תזכורות ושליחות מתוזמנות', 'ב־Cloudflare: Workers & Pages ← ה־Worker של המשימות (הקוד בקובץ tools/cf-cron-worker.js) ← Settings ← Triggers: Cron "0 4 * * *", ובמשתנים CRON_SECRET כמו באתר');
     else { const h = (Date.now() - Date.parse(last.at)) / 3600e3;

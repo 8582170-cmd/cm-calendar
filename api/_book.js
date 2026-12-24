@@ -498,6 +498,7 @@ async function remind(extraDays) {
   const L = await db('book_appt?status=eq.confirmed&start_at=gt.' + enc(new Date(now).toISOString()) + '&start_at=lt.' + enc(new Date(to).toISOString()) + '&select=*&order=start_at.asc&limit=300').catch(() => []);
   const cache = new Map();
   for (const a of L || []) {
+    if (require('./_lib').low(8)) break; /* מגבלת הפניות בבקשה */
     if ((a.remind || {}).d1) continue;
     let B = cache.get(a.biz_id); if (!B) { B = await load(String(a.biz_id)); cache.set(a.biz_id, B); } if (!B || B.biz.status !== 'open' || (B.biz.cfg.notify || {}).remind === false) continue;
     const svc = B.svcs.find(s => s.id === a.svc_id), st = Date.parse(a.start_at);

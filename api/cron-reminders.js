@@ -28,6 +28,7 @@ async function calMail(X, rep) {
       const rows = await db('reminders?status=eq.active&select=id,email,name,rule,notice,token,last_sent&order=id&offset=' + from + '&limit=1000');
       if (!rows || !rows.length) break;
       for (const r of rows) {
+        if (require('./_lib').low(10)) { X.more = true; break; } /* מגבלת הפניות: ממשיכים בבקשה נוספת (מי שקיבל היום מסומן ולא יקבל שוב) */
         checked++;
         if (!rep && r.last_sent === tIso) continue;
         const hitN = await dueIn(r);
@@ -44,7 +45,7 @@ async function calMail(X, rep) {
           sent++;
         } catch (e) { failed++; console.error('reminder send', r.id, e.message); }
       }
-      if (rows.length < 1000) break;
+      if (rows.length < 1000 || X.more) break;
     }
   return { checked, sent, failed };
 }
@@ -57,6 +58,7 @@ async function calVoice(X, rep) {
     const vc = await voice.cfg();
     const vr = await db('voice_reminders?status=eq.active&select=id,phone,name,rule,notice,last_sent,channel&order=id&limit=5000').catch(() => []);
     for (const r of vr || []) {
+      if (require('./_lib').low(10)) { X.more = true; break; }
       const sms = r.channel === 'sms';
       if (sms ? !sOk : !vOk) continue;
       if (!rep && r.last_sent === tIso) continue;
@@ -91,6 +93,7 @@ async function calAppts(X, rep) {
       }
       const rel = ds => { const [y, m, d] = ds.split('-').map(Number), n = Math.round((new Date(y, m - 1, d, 12) - today) / 864e5); return n <= 2 ? when(n) : 'ביום ' + WD[new Date(y, m - 1, d, 12).getDay()]; };
       for (const [email, L] of Object.entries(by)) {
+        if (require('./_lib').low(10)) { X.more = true; break; }
         const line = a => rel(a.date) + (a.start_t ? ' ' + a.start_t + (a.end_t ? '–' + a.end_t : '') : '') + ' · ' + a.title + (a.place ? ' (' + a.place + ')' : '');
         try {
           await sendMail({ to: email, subject: L.length === 1 ? 'תזכורת לפגישה: ' + L[0].title : 'הפגישות שלך: ' + L.length + ' פגישות',
@@ -113,7 +116,7 @@ const timesOf = (S, a, b) => { const x = ((S[a] || {})[b] || {}); const T = Arra
 const hoursOf = timesOf;
 const PARTS = [['cal', 'mail'], ['cal', 'voice'], ['ev', 'mail'], ['ev', 'voice']];
 async function runPart(a, b, X, S) {
-  const rep = !!(((S[a] || {})[b] || {}).rep);
+  const rep = !X.cont && !!(((S[a] || {})[b] || {}).rep); /* בבקשת המשך: אף פעם לא שולחים שוב למי שכבר קיבל היום */
   if (a === 'cal' && b === 'mail') { const m = await calMail(X, rep); let ap = { asent: 0 }; try { ap = await calAppts(X, rep); } catch (e) { console.error('appt cron', e.message); } return { ...m, ...ap }; }
   if (a === 'cal' && b === 'voice') return calVoice(X, rep);
   if (a === 'ev' && b === 'mail') return evMail(X);
@@ -150,8 +153,8 @@ module.exports = async (req, res) => {
   /* מגבלת Cloudflare: עד 50 פניות לשרתים אחרים בבקשה אחת. לכן המשימה בשלושה שלבים, כל אחד בבקשה נפרדת עם מכסה משלו.
      שלב 1 (הבקשה מה-Worker): רושם שהמשימה התחילה ומפעיל את שלבים 2 ו-3, ואז תזכורות, הזמנות ותורים.
      שלב 2: מנויים, מיילי חידוש וניקוי. שלב 3: גיבוי, בדיקת אחסון ובדיקת מערכת. כל שלב רושם בסוף את התוצאה שלו (cronpart1..3) */
-  const stage = +((req.query || {}).stage) || 1, L = require('./_lib');
-  if (stage === 1) {
+  const stage = +((req.query || {}).stage) || 1, cont = +((req.query || {}).cont) || 0, L = require('./_lib');
+  if (stage === 1 && !cont) {
     try { await L.saveSetting('cronlast', { at: new Date().toISOString(), started: true }); } catch (e) {}
     for (const n of [2, 3]) { const p = fetch(site + '/api/cron-reminders?stage=' + n, { headers: { Authorization: 'Bearer ' + (secret || '') } }).then(r => r.text()).then(x => console.log('stage', n, x.slice(0, 200))).catch(e => console.error('stage', n, e.message)); if (globalThis.__waitUntil) globalThis.__waitUntil(p); }
   }
@@ -184,7 +187,7 @@ module.exports = async (req, res) => {
     try { r.health = await require('./_health').alert(); } catch (e) { r.health = 'err'; console.error('health', e.message); }
     await done(r); return json(res, 200, { stage, ...r });
   }
-  const days = X.days, S = await sched(), parts = {};
+  X.cont = cont; const days = X.days, S = await sched(), parts = {};
   try {
     /* כל חלק שלא נקבעו לו שעות בניהול רץ כאן, בבוקר (כמו תמיד) */
     for (const [a, b] of PARTS) { if (hoursOf(S, a, b).length) { parts[a + '-' + b] = 'scheduled'; continue; }
@@ -195,7 +198,9 @@ module.exports = async (req, res) => {
     /* תזכורות לתורים שנקבעו בזימון תורים */
     try { const bk = await require('./_book').remind(days.length - 1); if (bk.sent) console.log('book reminders', bk.sent); } catch (e) { console.error('book remind', e.message); }
     try { await L.saveSetting('cronlast', { at: new Date().toISOString(), sent, failed, vsent, vfailed, asent }); } catch (e) {}
-    await done({ sent, failed, vsent, vfailed, asent });
+    await done({ sent, failed, vsent, vfailed, asent, ...(X.more ? { more: true } : {}) });
+    /* לא הספקנו הכל (מגבלת הפניות): בקשה נוספת ממשיכה מאיפה שעצרנו, עד 8 פעמים. מה שכבר נשלח היום מסומן ולא יישלח שוב */
+    if (X.more && cont < 8) { const p = fetch(site + '/api/cron-reminders?stage=1&cont=' + (cont + 1), { headers: { Authorization: 'Bearer ' + (secret || '') } }).then(r => r.text()).then(x => console.log('cont', cont + 1, x.slice(0, 160))).catch(e => console.error('cont', e.message)); if (globalThis.__waitUntil) globalThis.__waitUntil(p); }
     json(res, 200, { date: tIso, days: days.length, checked, sent, failed, vsent, vfailed, asent, parts });
   } catch (e) {
     console.error('cron', e);
