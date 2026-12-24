@@ -1423,12 +1423,18 @@ function repLogin(){
 function PMN(k){return {cash:'מזומן',check:'צ\'ק',transfer:'העברה בנקאית',card:'אשראי'}[k]}
 function PML(j){return (j.pays&&j.pays.length?j.pays:['cash']).filter(function(k){return k!=='card'||j.cardOn})}
 function PMC(j){return PML(j).indexOf('card')>=0}
+/* בונוס כרטיסים (5=1 וכו'): המוקד בוחר לאיזה מוצרים נכנסים כרטיסי המתנה, לפי מחיר (רק מוצרים באותו מחיר). לא אוטומטי */
+function repBonusHtml(j){var tb=j.tb;if(!tb)return '';var EX=(tb.ex||[]).map(String),G={};
+  j.products.forEach(function(p){if(+p.price>0&&EX.indexOf(String(p.id))<0)(G[+p.price]=G[+p.price]||[]).push(p)});
+  return Object.keys(G).sort(function(a,b){return b-a}).map(function(pr){return '<div class="card" data-bg="'+pr+'" style="display:none;background:#F5EFE3;padding:12px 14px;gap:6px"><b data-bgt></b>'
+    +G[pr].map(function(p){return '<label class="row" style="align-items:center" for="rb'+p.id+'"><span>'+p.num+' · '+esc(p.name)+'</span><input id="rb'+p.id+'" data-bp="'+p.id+'" inputmode="numeric" placeholder="0" style="width:70px;height:40px;text-align:center;border:1px solid var(--line2);border-radius:8px"></label>'}).join('')+'</div>'}).join('');}
 function repForm(j){
   var st={paid:'שולם',pending:'ממתין לאישור',failed:'נכשל',refunded:'בוטל'};
   return '<section class="card"><h2 style="font-size:18px;font-family:Heebo">הזמנה עבור רוכש</h2><p class="msg" style="margin:0">'+(j.canOrder==='paid'?'הכרטיסים מקבלים מספרים מיד אחרי הרישום'+(PMC(j)?' (באשראי: מיד אחרי שהתשלום עובר)':'')+'.':'ההזמנה תיכנס להגרלה אחרי שמנהל המכירה יאשר שהתשלום התקבל'+(PMC(j)?'. באשראי: מיד אחרי שהתשלום עובר':'')+'.')+'</p>'
-   +'<div class="fields"><label class="f" for="rn">שם הרוכש<input id="rn"></label><label class="f" for="rp">טלפון<input id="rp" type="tel" dir="ltr"></label><label class="f" for="rm">מייל (לא חובה)<input id="rm" type="email" dir="ltr"></label><label class="f" for="rc">עיר<input id="rc"></label></div>'
-   +(j.pkgs.length?'<label class="f" for="rk">חבילה<select id="rk" style="height:46px;border:1px solid var(--line2);border-radius:10px;padding:0 10px"><option value="">בחרו חבילה (לא חובה)</option>'+j.pkgs.map(function(k){return '<option value="'+k.id+'">'+esc(k.name)+' · '+nis(k.price)+'</option>'}).join('')+'</select></label>':'')
+   +'<div class="fields"><label class="f" for="rn">שם הרוכש<input id="rn"></label><label class="f" for="rp">טלפון<input id="rp" type="tel" dir="ltr"></label><label class="f" for="rm">מייל (לא חובה)<input id="rm" type="email" dir="ltr"></label><label class="f" for="rc">עיר<input id="rc"></label><label class="f" for="ra">כתובת (לא חובה)<input id="ra"></label></div>'
+   +(j.pkgs.length?'<label class="f" for="rk">חבילה<select id="rk" style="height:46px;border:1px solid var(--line2);border-radius:10px;padding:0 10px"><option value="">בחרו חבילה (לא חובה)</option>'+j.pkgs.map(function(k){return '<option value="'+k.id+'">'+esc(k.name)+' · '+nis(k.price)+'</option>'}).join('')+'</select></label><label class="f" for="rg" id="rgw" style="display:none">מתנת החבילה (חובה לבחור)<select id="rg" style="height:46px;border:1px solid var(--line2);border-radius:10px;padding:0 10px"></select></label>':'')
    +'<div style="display:flex;flex-direction:column;gap:6px">'+j.products.map(function(p){return '<label class="row" style="align-items:center" for="rq'+p.id+'"><span>'+p.num+' · '+esc(p.name)+' · '+nis(p.price)+'</span><input id="rq'+p.id+'" data-rq="'+p.id+'" inputmode="numeric" placeholder="0" style="width:70px;height:40px;text-align:center;border:1px solid var(--line2);border-radius:8px"></label>'}).join('')+'</div>'
+   +repBonusHtml(j)
    +'<div class="fields"><label class="f" for="rh">אמצעי תשלום<select id="rh" style="height:46px;border:1px solid var(--line2);border-radius:10px;padding:0 10px">'+PML(j).map(function(k){return '<option value="'+k+'">'+PMN(k)+'</option>'}).join('')+'</select></label><label class="f" for="rr" id="rrw" hidden><span id="rrl">מספר צ\'ק</span> (לא חובה)<input id="rr" maxlength="60" dir="ltr"></label><label class="f" for="rt">הערה<input id="rt"></label></div>'
    +(PMC(j)?'<div id="rcard" hidden style="flex-direction:column;gap:10px"><div class="fields"><label class="f" for="rz">תעודת זהות של בעל הכרטיס <small>(לכרטיס ישראלי)</small><input id="rz" inputmode="numeric" maxlength="9" dir="ltr" autocomplete="off"></label><label class="f" for="rtl">מספר תשלומים<select id="rtl" style="height:46px;border:1px solid var(--line2);border-radius:10px;padding:0 10px">'+[1,2,3,4,5,6,7,8,9,10,11,12].map(function(n){return '<option value="'+n+'">'+(n===1?'תשלום אחד':n+' תשלומים')+'</option>'}).join('')+'</select></label></div><div id="rfw"></div></div>':'')
    +'<label class="f" for="rf">קוד מתרים (אם הרכישה דרך מתרים. לא חובה)<input id="rf" inputmode="numeric" dir="ltr" maxlength="10" autocomplete="off"></label>'
@@ -1439,8 +1445,18 @@ function repForm(j){
 function wireRepForm(j){
   var pk=function(){var v=$('rk')?$('rk').value:'';return v?j.pkgs.filter(function(k){return String(k.id)===v})[0]:null};
   var its=function(){return [].slice.call(document.querySelectorAll('[data-rq]')).map(function(x){return {p:+x.dataset.rq,n:Math.max(0,parseInt(x.value,10)||0)}}).filter(function(x){return x.n>0})};
-  var upd=function(){var r=AuctionPrice.price(j.products,pk(),its());$('rtot').textContent=r.error?(r.error==='empty'?'0 ₪':r.message):nis(r.amount);return r};
-  document.querySelector('.repw').addEventListener('input',upd);if($('rk'))$('rk').onchange=function(){this.options[0].text=this.value?'ללא חבילה':'בחרו חבילה (לא חובה)';upd()};
+  j.products.tb=j.tb||null;
+  var bps=function(){return [].slice.call(document.querySelectorAll('[data-bp]')).map(function(x){return {p:+x.dataset.bp,n:Math.max(0,parseInt(x.value,10)||0)}}).filter(function(x){return x.n>0})};
+  var gift=function(){var k=pk(),B=k&&k.bonus;return B&&B.mode==='choose'&&B.items&&B.items.length?B:null};
+  var giftUpd=function(){var B=gift(),w=$('rgw');if(!w)return;w.style.display=B?'':'none';if(B)$('rg').innerHTML='<option value="">בחרו מתנה</option>'+B.items.map(function(x){return '<option>'+esc(x)+'</option>'}).join('')};
+  /* כמה כרטיסי מתנה עוד לא נבחרו, לפי מחיר */
+  var bleft=0;
+  var upd=function(){var r=AuctionPrice.price(j.products,pk(),its(),bps());bleft=0;
+    [].forEach.call(document.querySelectorAll('[data-bg]'),function(el){var g=r.error?null:(r.bgroups||[]).filter(function(x){return +x.price===+el.dataset.bg})[0],n=g?g.n:0,pk2=g?g.picked:0,sel=[].reduce.call(el.querySelectorAll('[data-bp]'),function(a,x){return a+(parseInt(x.value,10)||0)},0);
+      el.style.display=n>0||sel>0?'':'none';if(n>0)bleft+=Math.max(0,n-pk2);
+      el.querySelector('[data-bgt]').textContent=n>0?'מגיעים '+n+' כרטיסים במתנה (מוצרים ב־'+el.dataset.bg+' ₪). נבחרו '+sel+' מתוך '+n+(sel>n?'. נבחרו יותר מדי':''):'נבחרו כרטיסי מתנה, אבל לפי הכמות לא מגיעה מתנה במחיר הזה'});
+    $('rtot').textContent=r.error?(r.error==='empty'?'0 ₪':r.message):nis(r.amount)+(r.bonus?' · כולל '+r.bonus+' כרטיסים במתנה':'');return r};
+  document.querySelector('.repw').addEventListener('input',upd);if($('rk'))$('rk').onchange=function(){this.options[0].text=this.value?'ללא חבילה':'בחרו חבילה (לא חובה)';giftUpd();upd()};
   var fr=null,ready=false,cardId=null,postF=function(d){fr&&fr.contentWindow&&fr.contentWindow.postMessage(d,'*')};
   var pmv=function(){return $('rh').value};
   var pmUpd=function(){var v=pmv(),cc=v==='card';var sr=v==='check'||v==='transfer';$('rrw').hidden=!sr;$('rrw').style.display=sr?'':'none';$('rrl').textContent=v==='check'?'מספר צ\'ק':'אסמכתא להעברה';
@@ -1458,10 +1474,13 @@ function wireRepForm(j){
         if(++n<20)setTimeout(poll,2000);else{alert('התשלום עבר. מספרי הכרטיסים יופיעו ברשימה בעוד כמה דקות.');location.reload()}}).catch(function(){if(++n<20)setTimeout(poll,2000)})})()}});
   $('rgo').onclick=function(){var b=this,r=upd(),m=$('rmsg'),pm=pmv();
     if(r.error){m.textContent=r.error==='empty'?'בוחרים כרטיסים.':r.message;m.className='msg bad';return}
+    if(bleft>0){m.textContent='לא נבחרו כל כרטיסי המתנה: נותרו עוד '+bleft+' לבחירה. בוחרים לאיזה מוצרים הם נכנסים (בתיבה הצבעונית).';m.className='msg bad';var bg=document.querySelector('[data-bg]:not([style*="none"])');if(bg)bg.scrollIntoView({block:'center'});return}
+    if([].some.call(document.querySelectorAll('[data-bg]'),function(el){var t=el.querySelector('[data-bgt]').textContent;return el.style.display!=='none'&&/יותר מדי|לא מגיעה/.test(t)})){m.textContent='נבחרו יותר כרטיסי מתנה ממה שמגיע. מתקנים את המספרים בתיבה הצבעונית.';m.className='msg bad';return}
+    if(gift()&&!$('rg').value){m.textContent='צריך לבחור את מתנת החבילה.';m.className='msg bad';$('rg').focus();return}
     var pin=pinOf()||($('rpin')?$('rpin').value.replace(/\D/g,''):'');if(j.needPin&&!pin){m.textContent='צריך קוד כניסה.';m.className='msg bad';return}
     if(pm==='card'){if(!ready){m.textContent='טופס התשלום עוד נטען. מחכים רגע ומנסים שוב.';m.className='msg bad';return}if($('rn').value.trim().split(/\s+/).length<2){m.textContent='נא למלא שם פרטי ושם משפחה של הרוכש.';m.className='msg bad';$('rn').focus();return}}
     b.disabled=true;m.textContent=pm==='card'?'מעבד את התשלום…':'רושמים…';m.className='msg';
-    post({a:'repOrder',s:SLUG,t:Q.get('rep'),pin:pin,name:$('rn').value,phone:$('rp').value,email:$('rm').value,city:$('rc').value,pkg:pk()?pk().id:null,items:its(),pm:pm,ref:$('rr').value,note:$('rt').value,fund:$('rf')?$('rf').value.replace(/\D/g,''):''}).then(function(x){
+    post({a:'repOrder',s:SLUG,t:Q.get('rep'),pin:pin,name:$('rn').value,phone:$('rp').value,email:$('rm').value,city:$('rc').value,addr:$('ra').value,pkg:pk()?pk().id:null,items:its(),bpick:bps(),bonus:gift()?$('rg').value:'',pm:pm,ref:$('rr').value,note:$('rt').value,fund:$('rf')?$('rf').value.replace(/\D/g,''):''}).then(function(x){
       if(x.id&&x.tx){try{if(pin)sessionStorage.setItem('arpin-'+Q.get('rep'),pin)}catch(e){}cardId=x.id;var tl=Math.max(1,Math.min(12,parseInt($('rtl').value,10)||1));
         postF({Name:'FinishTransaction2',Value:Object.assign({},x.tx,{Zeout:$('rz').value.replace(/\D/g,''),FirstName:$('rn').value.trim(),LastName:'',Phone:$('rp').value.trim(),Mail:$('rm').value.trim()},x.tx.PaymentType==='HK'?{}:{Tashlumim:String(tl)})});return}
       b.disabled=false;if(!x.id){if(x.error==='pin'){try{sessionStorage.removeItem('arpin-'+Q.get('rep'))}catch(e){}}m.textContent=x.message||'לא נרשם.';m.className='msg bad';return}

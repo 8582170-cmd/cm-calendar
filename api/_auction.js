@@ -237,7 +237,7 @@ async function makeOrder(s, b, channel, meta, id) {
   if (pr.error === 'empty' && don > 0) pr = { amount: 0, count: 0, lines: [], left: null, pkgPrice: 0, extra: 0, bonus: 0 };
   if (pr.error) return pr;
   /* מתנת בונוס לכל חבילה: b.bonus מחרוזת (חבילה אחת) או { מזהה חבילה: בחירה } */
-  const BV = []; for (const k of K) { const pick = b.bonus && typeof b.bonus === 'object' ? b.bonus[k.id] : (K.length === 1 ? b.bonus : ''); const BO = bonusOf(k, pick, channel === 'web'); if (BO.error) return BO; if (BO.value) BV.push(K.length > 1 ? k.name + ': ' + BO.value : BO.value); }
+  const BV = []; for (const k of K) { const pick = b.bonus && typeof b.bonus === 'object' ? b.bonus[k.id] : (K.length === 1 ? b.bonus : ''); const BO = bonusOf(k, pick, channel === 'web' || b.needBonus === true); /* needBonus: דף הנציג באתר (בקו הטלפון של הנציגים זה לא נדרש) */ if (BO.error) return BO; if (BO.value) BV.push(K.length > 1 ? k.name + ': ' + BO.value : BO.value); }
   if (BV.length) b.fx = Object.assign({}, b.fx, { bonus: BV.join(' · ') });
   const R = b.repId ? { rep: { id: b.repId }, src: b.repSrc || 'line' } : await pickRep(s, b.link, b.rep);
   if (R.error) return R;
@@ -619,7 +619,7 @@ const mkRep = x => {
   const pin = String(x.pin || '').replace(/\D/g, '');
   if (pin && (pin.length < 4 || pin.length > 6)) return { error: 'קוד כניסה של נציג: 4 עד 6 ספרות' };
   return { code, name: clean(x.name, 80) || null, phone: phoneN(x.phone) || null, phone2: phoneN(x.phone2) || null, catalogs: Math.max(0, Math.min(1e6, Math.floor(+x.catalogs || 0))), email: mailN(x.email) || null, grp: clean(x.grp, 60) || null, city: clean(x.city, 60) || null, addr: clean(x.addr, 120) || null, pub: x.pub === true, goal: Math.max(0, +x.goal || 0), active: x.active !== false,
-    perm: ['off', 'pending', 'paid'].includes(x.perm) ? x.perm : null, kind: ['center', 'fund'].includes(x.kind) ? x.kind : null, pay: payList(x.pay),
+    perm: ['off', 'pending', 'paid'].includes(x.perm) ? x.perm : null, kind: ['center', 'fund'].includes(x.kind) ? x.kind : null, pay: payList(x.pay), nopin: x.nopin === true,
     ...(pin ? { pin } : x.id ? {} : { pin: String(1000 + crypto.randomBytes(2).readUInt16BE(0) % 9000) }), ...(x.id ? {} : { token: crypto.randomBytes(12).toString('hex') }) };
 };
 
@@ -1056,19 +1056,19 @@ module.exports = async (req, res) => {
     if (a === 'rep' || a === 'repOrder') {
       res.setHeader('Cache-Control', 'private, no-store');
       const s = await load(b.s, a === 'repOrder'); const t = String(b.t || ''); if (!s || !/^[0-9a-f]{24}$/.test(t)) return json(res, 404, { error: 'no' });
-      const L = await db('auction_rep?sale_id=eq.' + s.id + '&token=eq.' + t + '&active=is.true&select=id,code,name,grp,goal,perm,pin,phone,phone2,kind,pay&limit=1'), r = L && L[0]; if (!r) return json(res, 404, { error: 'no' });
+      const L = await db('auction_rep?sale_id=eq.' + s.id + '&token=eq.' + t + '&active=is.true&select=id,code,name,grp,goal,perm,pin,phone,phone2,kind,pay,nopin&limit=1'), r = L && L[0]; if (!r) return json(res, 404, { error: 'no' });
       const c = cfgOf(s), perm = permOf(s, r, c);
       /* נציג רושם הזמנה עבור רוכש שמשלם לו במזומן / צ'ק (אם מנהל המכירה איפשר) */
       if (a === 'repOrder') {
         if (req.method !== 'POST') return json(res, 405, {});
         if (perm === 'off') return json(res, 403, { error: 'off', message: 'אין לך הרשאה לרשום הזמנות במכירה הזאת' });
-        if (r.pin && String(b.pin || '').replace(/\D/g, '') !== r.pin) return json(res, 403, { error: 'pin', message: 'קוד הכניסה שגוי' });
+        if (r.pin && !r.nopin && String(b.pin || '').replace(/\D/g, '') !== r.pin) return json(res, 403, { error: 'pin', message: 'קוד הכניסה שגוי' }); /* nopin: מנהל המכירה ביטל לנציג הזה את הצורך בקוד */
         if (!clean(b.name, 80) || !(phoneN(b.phone) || mailN(b.email))) return json(res, 400, { error: 'details', message: 'צריך שם, וטלפון או מייל של הרוכש' });
         const PM = paysOf(r, c), pm = PM.includes(b.pm) ? b.pm : !b.pm && PM.includes('cash') ? 'cash' : null; /* בלי pm: דף ישן שנשמר בדפדפן, ששולח רק מזומן */ if (!pm) return json(res, 400, { error: 'pm', message: 'אמצעי התשלום הזה לא מאופשר לך' });
         const S1 = pm === 'card' ? await site() : null; if (pm === 'card' && !PAY.provs(s, S1).length) return json(res, 409, { error: 'pay', message: 'התשלום באשראי עוד לא הוגדר במכירה הזאת' });
         /* מוקד שרושם רכישה על שם מתרים: הרכישה נספרת למתרים (rep_id), והמוקד נשמר ב-center_id */
         let fund = null; const fc = String(b.fund || '').replace(/\D/g, ''); if (fc) { const FL = repQ(fc) ? await db('auction_rep?sale_id=eq.' + s.id + '&' + repQ(fc) + '&active=is.true&select=id,code,name&limit=1').catch(() => []) : []; fund = FL && FL[0]; if (!fund) return json(res, 400, { error: 'fund', message: 'קוד המתרים לא נמצא' }); if (fund.id === r.id) fund = null; }
-        const R = await makeOrder(s, { ...b, rep: '', link: '', repId: fund ? fund.id : r.id, repSrc: 'rep' }, 'rep', reqMeta(req)); if (R.error) return json(res, 400, R);
+        const R = await makeOrder(s, { ...b, rep: '', link: '', repId: fund ? fund.id : r.id, repSrc: 'rep', needBonus: true }, 'rep', reqMeta(req)); if (R.error) return json(res, 400, R);
         if (fund) await db('auction_order?id=eq.' + R.order.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ center_id: r.id }) }).catch(() => {});
         const how = PAYM[pm], ref = pm === 'check' || pm === 'transfer' ? clean(b.ref, 60) : '', note = [ref ? (pm === 'check' ? "צ'ק " : 'אסמכתא ') + ref : '', clean(b.note, 300)].filter(Boolean).join(' · ');
         await db('auction_order?id=eq.' + R.order.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { byRep: r.id, method: how, note } }) }).catch(() => {});
@@ -1086,7 +1086,7 @@ module.exports = async (req, res) => {
       return json(res, 200, { sale: { title: c.title, slug: s.slug, phoneLine: c.phoneLine, open: isOpen(s) }, rep: { name: r.name || '', code: r.code, grp: r.grp || '', goal: +r.goal || 0 },
         amount: r2(O.reduce((t, o) => t + +o.amount, 0)), orders: O.length, tickets: O.reduce((t, o) => t + (o.lines || []).reduce((x, L) => x + +L.n, 0), 0),
         recent: O.slice(0, 20).map(o => ({ name: String(o.name || '').split(' ')[0] || 'רוכש', amount: +o.amount, channel: o.channel, at: o.paid_at })), link: SITE() + '/auction?s=' + s.slug + '&m=' + r.code,
-        canOrder: perm, pays: perm !== 'off' ? paysOf(r, c) : [], cardOn: perm !== 'off' && paysOf(r, c).includes('card') && PAY.provs(s, await site()).length > 0, center: perm !== 'off', needPin: !!r.pin, products: perm !== 'off' ? s.products.filter(p => p.active !== false).map(pubProd) : [], pkgs: perm !== 'off' ? s.pkgs.filter(pkgLive).map(pubPkg) : [],
+        canOrder: perm, pays: perm !== 'off' ? paysOf(r, c) : [], cardOn: perm !== 'off' && paysOf(r, c).includes('card') && PAY.provs(s, await site()).length > 0, center: perm !== 'off', needPin: !!r.pin && !r.nopin, tb: perm !== 'off' ? s.products.tb || null : null, products: perm !== 'off' ? s.products.filter(p => p.active !== false).map(pubProd) : [], pkgs: perm !== 'off' ? s.pkgs.filter(pkgLive).map(pubPkg) : [],
         pending: r2((mine || []).filter(o => o.status === 'pending' && (o.callback || {}).method !== 'אשראי').reduce((x, o) => x + +o.amount, 0)),
         mine: (mine || []).map(o => ({ id: o.id.slice(2, 10), name: o.name || '', phone: o.phone || '', amount: +o.amount, status: o.status, n: (o.lines || []).reduce((x, L) => x + +L.n, 0), method: (o.callback || {}).method || ((o.callback || {}).TransactionId ? 'אשראי' : ''), at: o.created_at })) });
     }
