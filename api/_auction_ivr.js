@@ -1278,6 +1278,8 @@ module.exports = async (req, res) => {
     if (q.hangup === 'yes') { const n = A().silN(iv); if (n && +iv.silY !== n && iv.token && !SILTRY.has(s.id + ':' + n)) { SILTRY.add(s.id + ':' + n); try { await Promise.race([A().silUpload(s, n), new Promise(r => setTimeout(r, 15000))]); } catch (e) { SILTRY.delete(s.id + ':' + n); console.log('auction ivr sil', e.message); } } }
     if (q.hangup === 'yes' && ['rep', 'orders', 'join', 'repme'].includes(q.mode)) return out('');
     if (q.hangup === 'yes') {
+      /* סוף השיחה: אם הסל הפך להזמנה שכבר שולמה, מוחקים אותו עכשיו (באמצע השיחה לא מוחקים, כי השחזור של כל הקשה נשען עליו) */
+      if (cartOn && row && row.base && row.base.ord) { const oP = ((await db('auction_order?id=eq.' + encodeURIComponent(row.base.ord) + '&select=status&limit=1').catch(() => [])) || [])[0]; if (oP && oP.status === 'paid') await dropCart(s, ph); }
       /* ניתוק אחרי תשלום, לפני שנמסרו הפרטים: עדיין מפיקים קבלה בנדרים (עם מה שיש) */
       if (((s.cfg || {}).pay || {}).apiKey) { const oH = (await db('auction_order?id=eq.' + orderId + '&select=id,status,channel,callback&limit=1').catch(() => []))[0]; if (oH && oH.status === 'paid' && oH.channel === 'phone' && !(oH.callback || {}).ned) await A().nedPhone(s, oH.id).catch(e => console.error('ned hangup', e.message));  if (oH && oH.status === 'paid' && oH.channel === 'phone') await A().nedPull(s).catch(e => console.error('ned pull', e.message)); }
       const ans0 = []; for (let i = 1; i <= 1500 && q['X' + i] != null; i++) ans0.push(q['X' + i]);
