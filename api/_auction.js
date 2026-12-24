@@ -237,7 +237,7 @@ async function makeOrder(s, b, channel, meta, id) {
   if (pr.error === 'empty' && don > 0) pr = { amount: 0, count: 0, lines: [], left: null, pkgPrice: 0, extra: 0, bonus: 0 };
   if (pr.error) return pr;
   /* מתנת בונוס לכל חבילה: b.bonus מחרוזת (חבילה אחת) או { מזהה חבילה: בחירה } */
-  const BV = []; for (const k of K) { const pick = b.bonus && typeof b.bonus === 'object' ? b.bonus[k.id] : (K.length === 1 ? b.bonus : ''); const BO = bonusOf(k, pick, channel === 'web' || b.needBonus === true); /* needBonus: דף הנציג באתר (בקו הטלפון של הנציגים זה לא נדרש) */ if (BO.error) return BO; if (BO.value) BV.push(K.length > 1 ? k.name + ': ' + BO.value : BO.value); }
+  const BV = []; for (const k of K) { const pick = b.bonus && typeof b.bonus === 'object' ? b.bonus[k.id] : (K.length === 1 ? b.bonus : ''); const BO = bonusOf(k, pick, channel === 'web'); /* נציג (בדף או בטלפון): מתנה לא חובה, הדף רק מזכיר */ if (BO.error) return BO; if (BO.value) BV.push(K.length > 1 ? k.name + ': ' + BO.value : BO.value); }
   if (BV.length) b.fx = Object.assign({}, b.fx, { bonus: BV.join(' · ') });
   const R = b.repId ? { rep: { id: b.repId }, src: b.repSrc || 'line' } : await pickRep(s, b.link, b.rep);
   if (R.error) return R;
@@ -1068,7 +1068,7 @@ module.exports = async (req, res) => {
         const S1 = pm === 'card' ? await site() : null; if (pm === 'card' && !PAY.provs(s, S1).length) return json(res, 409, { error: 'pay', message: 'התשלום באשראי עוד לא הוגדר במכירה הזאת' });
         /* מוקד שרושם רכישה על שם מתרים: הרכישה נספרת למתרים (rep_id), והמוקד נשמר ב-center_id */
         let fund = null; const fc = String(b.fund || '').replace(/\D/g, ''); if (fc) { const FL = repQ(fc) ? await db('auction_rep?sale_id=eq.' + s.id + '&' + repQ(fc) + '&active=is.true&select=id,code,name&limit=1').catch(() => []) : []; fund = FL && FL[0]; if (!fund) return json(res, 400, { error: 'fund', message: 'קוד המתרים לא נמצא' }); if (fund.id === r.id) fund = null; }
-        const R = await makeOrder(s, { ...b, rep: '', link: '', repId: fund ? fund.id : r.id, repSrc: 'rep', needBonus: true }, 'rep', reqMeta(req)); if (R.error) return json(res, 400, R);
+        const R = await makeOrder(s, { ...b, rep: '', link: '', repId: fund ? fund.id : r.id, repSrc: 'rep' }, 'rep', reqMeta(req)); if (R.error) return json(res, 400, R);
         if (fund) await db('auction_order?id=eq.' + R.order.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ center_id: r.id }) }).catch(() => {});
         const how = PAYM[pm], ref = pm === 'check' || pm === 'transfer' ? clean(b.ref, 60) : '', note = [ref ? (pm === 'check' ? "צ'ק " : 'אסמכתא ') + ref : '', clean(b.note, 300)].filter(Boolean).join(' · ');
         await db('auction_order?id=eq.' + R.order.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { byRep: r.id, method: how, note } }) }).catch(() => {});

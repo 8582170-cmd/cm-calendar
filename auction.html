@@ -1450,13 +1450,15 @@ function wireRepForm(j){
   var gift=function(){var k=pk(),B=k&&k.bonus;return B&&B.mode==='choose'&&B.items&&B.items.length?B:null};
   var giftUpd=function(){var B=gift(),w=$('rgw');if(!w)return;w.style.display=B?'':'none';if(B)$('rg').innerHTML='<option value="">בחרו מתנה</option>'+B.items.map(function(x){return '<option>'+esc(x)+'</option>'}).join('')};
   /* כמה כרטיסי מתנה עוד לא נבחרו, לפי מחיר */
-  var bleft=0;
+  var bleft=0,warnB='',warnG='';
   var upd=function(){var r=AuctionPrice.price(j.products,pk(),its(),bps());bleft=0;
     [].forEach.call(document.querySelectorAll('[data-bg]'),function(el){var g=r.error?null:(r.bgroups||[]).filter(function(x){return +x.price===+el.dataset.bg})[0],n=g?g.n:0,pk2=g?g.picked:0,sel=[].reduce.call(el.querySelectorAll('[data-bp]'),function(a,x){return a+(parseInt(x.value,10)||0)},0);
       el.style.display=n>0||sel>0?'':'none';if(n>0)bleft+=Math.max(0,n-pk2);
       el.querySelector('[data-bgt]').textContent=n>0?'מגיעים '+n+' כרטיסים במתנה (מוצרים ב־'+el.dataset.bg+' ₪). נבחרו '+sel+' מתוך '+n+(sel>n?'. נבחרו יותר מדי':''):'נבחרו כרטיסי מתנה, אבל לפי הכמות לא מגיעה מתנה במחיר הזה'});
-    $('rtot').textContent=r.error?(r.error==='empty'?'0 ₪':r.message):nis(r.amount)+(r.bonus?' · כולל '+r.bonus+' כרטיסים במתנה':'');return r};
-  document.querySelector('.repw').addEventListener('input',upd);if($('rk'))$('rk').onchange=function(){this.options[0].text=this.value?'ללא חבילה':'בחרו חבילה (לא חובה)';giftUpd();upd()};
+    $('rtot').textContent=r.error?(r.error==='empty'?'0 ₪':r.message):nis(r.amount)+(r.bonus?' · כולל '+r.bonus+' כרטיסים במתנה':'');
+    if(warnG&&$('rg')&&$('rg').value){warnG='';var gb2=$('rgo');if(gb2&&pmv)gb2.textContent=pmv()==='card'?'לתשלום באשראי':'רישום ההזמנה'}
+    if(warnB&&warnB!==bleft+'|'+JSON.stringify(its())){warnB='';var gb=$('rgo');if(gb&&pmv)gb.textContent=pmv()==='card'?'לתשלום באשראי':'רישום ההזמנה'}return r};
+  document.querySelector('.repw').addEventListener('input',upd);if($('rk'))$('rk').onchange=function(){this.options[0].text=this.value?'ללא חבילה':'בחרו חבילה (לא חובה)';warnG='';giftUpd();upd();var gb=$('rgo');if(gb)gb.textContent=pmv()==='card'?'לתשלום באשראי':'רישום ההזמנה'};
   var fr=null,ready=false,cardId=null,postF=function(d){fr&&fr.contentWindow&&fr.contentWindow.postMessage(d,'*')};
   var pmv=function(){return $('rh').value};
   var pmUpd=function(){var v=pmv(),cc=v==='card';var sr=v==='check'||v==='transfer';$('rrw').hidden=!sr;$('rrw').style.display=sr?'':'none';$('rrl').textContent=v==='check'?'מספר צ\'ק':'אסמכתא להעברה';
@@ -1474,9 +1476,11 @@ function wireRepForm(j){
         if(++n<20)setTimeout(poll,2000);else{alert('התשלום עבר. מספרי הכרטיסים יופיעו ברשימה בעוד כמה דקות.');location.reload()}}).catch(function(){if(++n<20)setTimeout(poll,2000)})})()}});
   $('rgo').onclick=function(){var b=this,r=upd(),m=$('rmsg'),pm=pmv();
     if(r.error){m.textContent=r.error==='empty'?'בוחרים כרטיסים.':r.message;m.className='msg bad';return}
-    if(bleft>0){m.textContent='לא נבחרו כל כרטיסי המתנה: נותרו עוד '+bleft+' לבחירה. בוחרים לאיזה מוצרים הם נכנסים (בתיבה הצבעונית).';m.className='msg bad';var bg=document.querySelector('[data-bg]:not([style*="none"])');if(bg)bg.scrollIntoView({block:'center'});return}
+    /* כרטיסי מתנה שלא נבחרו: רק הודעה. לחיצה נוספת ממשיכה, והשרת מכניס אותם למוצר שנרכשו ממנו הכי הרבה כרטיסים */
+    if(bleft>0&&warnB!==bleft+'|'+JSON.stringify(its())){warnB=bleft+'|'+JSON.stringify(its());m.textContent='שימו לב: לא נבחרו כל כרטיסי המתנה (נותרו עוד '+bleft+'). אפשר לבחור בתיבה הצבעונית, או ללחוץ שוב כדי להמשיך בלי לבחור. אז הם ייכנסו למוצר שנרכשו ממנו הכי הרבה כרטיסים.';m.className='msg bad';b.textContent='להמשיך בלי לבחור';return}
     if([].some.call(document.querySelectorAll('[data-bg]'),function(el){var t=el.querySelector('[data-bgt]').textContent;return el.style.display!=='none'&&/יותר מדי|לא מגיעה/.test(t)})){m.textContent='נבחרו יותר כרטיסי מתנה ממה שמגיע. מתקנים את המספרים בתיבה הצבעונית.';m.className='msg bad';return}
-    if(gift()&&!$('rg').value){m.textContent='צריך לבחור את מתנת החבילה.';m.className='msg bad';$('rg').focus();return}
+    /* מתנת חבילה שלא נבחרה: רק הודעה. לחיצה נוספת ממשיכה בלי מתנה */
+    if(gift()&&!$('rg').value&&warnG!==String(pk().id)){warnG=String(pk().id);m.textContent='שימו לב: לא נבחרה מתנת החבילה. אפשר לבחור מהרשימה, או ללחוץ שוב כדי להמשיך בלי מתנה.';m.className='msg bad';b.textContent='להמשיך בלי מתנה';$('rg').focus();return}
     var pin=pinOf()||($('rpin')?$('rpin').value.replace(/\D/g,''):'');if(j.needPin&&!pin){m.textContent='צריך קוד כניסה.';m.className='msg bad';return}
     if(pm==='card'){if(!ready){m.textContent='טופס התשלום עוד נטען. מחכים רגע ומנסים שוב.';m.className='msg bad';return}if($('rn').value.trim().split(/\s+/).length<2){m.textContent='נא למלא שם פרטי ושם משפחה של הרוכש.';m.className='msg bad';$('rn').focus();return}}
     b.disabled=true;m.textContent=pm==='card'?'מעבד את התשלום…':'רושמים…';m.className='msg';
