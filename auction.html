@@ -681,7 +681,7 @@ function buyView(){
   /* מראה "חדר האוצרות" (cfg.cine.look = 'vault', או ?look=vault לתצוגה מקדימה, ?look=off לכיבוי): רק עיצוב, בקובץ נפרד */
   /* המראה לפי הגדרת המכירה (cfg.cine.look: '' / vault / vault2), או לפי הכתובת לתצוגה: ?look=vault, ?look=vault2, ?look=vault3 (המראה הרגיל, בלי חדר האוצרות) */
   function lookApply(){var q=Q.get('look'),k=cnK(),c0=(k&&k.look)||'',L0=q?(q==='vault'||q==='vault2'?q:''):(c0==='vault'||c0==='vault2'?c0:''),l=L0?'vault':'',v2=L0==='vault2',h=document.documentElement;h.classList.toggle('lk-vault',l==='vault');h.classList.toggle('lk-v2',v2);if(v2&&!$('lkcss2')){var l2=document.createElement('link');l2.id='lkcss2';l2.rel='stylesheet';l2.href='/assets/look-vault2.css?v=33';document.head.appendChild(l2)}
-    if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=42';document.head.appendChild(ln)}}
+    if(l==='vault'&&!$('lkcss')){var ln=document.createElement('link');ln.id='lkcss';ln.rel='stylesheet';ln.href='/assets/look-vault.css?v=43';document.head.appendChild(ln)}}
   function cineInit(c){lookApply();var k=cnK();if(!k||!(k.on||k.prods)||!window.MLCine)return;
     if(cnI()&&$('cnintro'))MLCine.intro($('cnintro'),k,{title:c.title,logo:c.logo});
     cnExtra(c,k);var menu=[];if((S.pkgs||[]).length&&$('cnpk'))menu.push({id:'cnpk',t:X('pkgs')});if($('cnprods'))menu.push({id:'cnprods',t:X('prods')});if($('cnpot'))menu.push({id:'cnpot',t:'חצי קופה',more:1});if($('cndon'))menu.push({id:'cndon',t:'תרומה'});if($('cncen'))menu.push({id:'cncen',t:'מוקדי המכירה – לתשלום במזומן',more:1});if(c.terms)menu.push({href:'?s='+SLUG+'&view=terms',t:'תקנון',more:1});
@@ -793,7 +793,7 @@ function buyView(){
       var n=e.target.closest('.v2nav a');if(n){e.preventDefault();var t=$(n.getAttribute('href').slice(1));if(t)window.scrollTo({top:t.getBoundingClientRect().top+window.scrollY-120,behavior:'smooth'});return}
       var b=e.target.closest('[data-add],[data-det]');if(!b)return;var id=b.dataset.add||b.dataset.det,o=document.querySelector('#grid .cn-hall:not(.cn-tophall) .prod[data-pid="'+id+'"]');
       if(b.dataset.add){if(o){var ad=o.querySelector('.cn-add');if(ad)ad.click()}setTimeout(sync,30);b.textContent='✓ נוסף';setTimeout(function(){b.textContent='הוספה לסל'},1400)}else v2Det(id,b)});
-    document.addEventListener('click',function(){setTimeout(sync,60)});var si=document.querySelector('#cntools .cn-search input,.lkv-srch input');if(si)si.addEventListener('input',function(){if(si.value)setM('p')})}
+    document.addEventListener('click',function(){setTimeout(sync,60)});/* חיפוש: עובר לתצוגה לפי מחיר, שבה החיפוש מסנן. מאזינים על המסמך, כי שורת הכלים נבנית מחדש והקלט מתחלף */if(!window.__v2srch){window.__v2srch=1;document.addEventListener('input',function(e){var t=e.target;if(t&&t.matches&&t.matches('#cntools .cn-search input,.lkv-srch input')&&t.value&&document.documentElement.classList.contains('v2bt'))setM('p')})}}
   /* רגע המפתח אחרי התשלום */
   function v2Me(){try{return JSON.parse(localStorage.getItem('auction-buyer')||'null')||{}}catch(e){return {}}}
   /* שגרירים: מי שנכנס עם ?am= נשמר בדפדפן ל-30 יום, ונשלח עם הרכישה. הרכישה נרשמת על שם השגריר (בהזמנה, answers.amb) */

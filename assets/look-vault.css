@@ -800,3 +800,6 @@ html.lk-vault .bn2t em{font-style:normal;font-weight:800;color:var(--v-rose)}
 html.lk-vault .bn2m{font-size:13px;color:var(--v-ink-2);white-space:nowrap}
 html.lk-vault:not(.cpay).lkr-home #cnprods .bnote2{display:none!important}
 @media(max-width:760px){html.lk-vault #cnprods .bnote2{border-radius:18px;padding:10px 12px;gap:8px}html.lk-vault .bn2l{flex-basis:100%;justify-content:center;font-size:18px}html.lk-vault .bn2t{padding:5px 10px;font-size:14px}html.lk-vault .bn2t b{font-size:17px}}
+
+/* חיפוש: כרטיס שהחיפוש הסתיר נשאר מוסתר גם כשיש לכרטיסים display משלהם */
+html.lk-vault .cn-grid .prod[hidden],html.lk-vault.cnp .cn-grid .prod[hidden],html .cn-hall[hidden]{display:none!important}
