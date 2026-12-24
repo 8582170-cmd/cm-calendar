@@ -150,7 +150,7 @@ function cfgOf(s) {
   return { title: c.title || s.name || '', sub: c.sub || '', drawAt: c.drawAt || '', drawTime: c.drawTime || '', winners: c.winners !== false, cd: { open: !(c.cd && c.cd.open === false), close: !(c.cd && c.cd.close === false), draw: !(c.cd && c.cd.draw === false) }, openAt: c.openAt || '', closeAt: c.closeAt || '', phoneLine: c.phoneLine || '', goal: +c.goal || 0,
     repWeb: ['start', 'end', 'both', 'after', 'off'].includes(c.repWeb) ? c.repWeb : 'end', repPhone: ['start', 'pay', 'both', 'after', 'off'].includes(c.repPhone) ? c.repPhone : 'pay', repAfterWeb: !!c.repAfterWeb || c.repWeb === 'after', repAfterPhone: !!c.repAfterPhone || c.repPhone === 'after', /* לבקש קוד נציג גם אחרי התשלום (למי שלא הקיש לפני) */
     repSkip: c.repSkip !== false, priceMode: c.priceMode === 'one' ? 'one' : 'each',
-    allowUnpaid: c.allowUnpaid === true, repOrders: ['pending', 'paid'].includes(c.repOrders) ? c.repOrders : 'off', cashRep: c.cashRep === true, repCard: c.repCard === true, hearCart: c.hearCart === true,
+    allowUnpaid: c.allowUnpaid === true, repOrders: ['pending', 'paid'].includes(c.repOrders) ? c.repOrders : 'off', cashRep: c.cashRep === true, repCard: c.repCard === true, repPay: payList(c.repPay) || ['cash'], hearCart: c.hearCart === true,
     winNames: ['first', 'full', 'init'].includes(c.winNames) ? c.winNames : '', winCity: c.winCity !== false, progress: { on: !!(c.progress && c.progress.on), amount: !(c.progress && c.progress.amount === false), reps: !(c.progress && c.progress.reps === false), groups: !(c.progress && c.progress.groups === false), products: !(c.progress && c.progress.products === false) },
     color: /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '', logo: /^https:\/\//.test(c.logo || '') ? c.logo : '', terms: c.terms || '',
     banner: /^https:\/\//.test(c.banner || '') ? c.banner : '', video: /^https:\/\//.test(c.video || '') ? c.video : '', faq: Array.isArray(c.faq) ? c.faq : [], termsAgree: c.termsAgree !== false, intro: cleanIntro(c.intro), journey: cleanJourney(c.journey), scene: cleanScene(c.scene), catalog: cleanCat(c.catalog), detail: c.detail === true, logoSz: Math.max(40, Math.min(300, Math.round(+c.logoSz || 100))), logoX: Math.max(-50, Math.min(50, Math.round(+c.logoX || 0))), logoPos: cleanPos(c.logoPos), logoSway: cleanSway(c.logoSway), logoSwayT: cleanSwayT(c.logoSwayT), noHead: c.noHead === true, imgFit: c.imgFit === 'fill' ? 'fill' : '', descHide: c.descHide === true, prodBg: c.prodBg && (c.prodBg.preset || c.prodBg.img) ? cleanProdBg(c.prodBg) : null, lockIn: c.lockIn && c.lockIn.on ? cleanLockIn(c.lockIn) : null, cine: c.cine && (c.cine.on || c.cine.prods) ? cleanCine(c.cine) : null, cartBtn: c.cartBtn === true, tb: (c.tb && c.tb.on) ? tbOf(c) : null, fullW: c.fullW === true, bnFull: c.bnFull === true, noShelf: c.noShelf === true, imgNat: c.imgNat === true, noStrip: c.noStrip === true, look: LOOKS.includes(c.look) ? c.look : '', style: STYLES.includes(c.style) ? c.style : '', bannerMode: c.bannerMode === 'bg' ? 'bg' : '', vidMode: ['loop', 'bg'].includes(c.vidMode) ? c.vidMode : '', txt: txtOf(c.txt), wantMode: ['on', 'off'].includes(c.wantMode) ? c.wantMode : '', wantList: wantList(c.wantList), prodSize: ['sm', 'lg', 'xl'].includes(c.prodSize) ? c.prodSize : '', pages: PG.pagesOf(c.pages), notes: PG.notesOf(c.notes), fields: PG.fieldsOf(c.fields), live: PG.liveOf(c.live), loadFx: ['curtain', 'rings', 'text', 'off', 'logo'].includes(c.loadFx) ? c.loadFx : '', loadClr: /^(rose|#[0-9a-f]{6})$/.test(c.loadClr || '') ? c.loadClr : '' };
@@ -161,6 +161,10 @@ const pubPkg = k => ({ id: k.id, name: k.name, descr: k.descr || '', kind: k.kin
 const pkgLive = k => k.active !== false && (!(k.cfg || {}).until || (k.cfg.until + 'T23:59:59+02:00') >= new Date().toISOString());
 
 /* נציג לפי קוד נציג (2 עד 8 ספרות) או לפי מספר טלפון רשום, ראשי או נוסף (9 עד 10 ספרות) */
+/* אמצעי התשלום שמוקד יכול לרשום בדף האישי: ברירת מחדל במכירה (cfg.repPay), ואפשר לשנות לכל נציג (auction_rep.pay). null = לפי המכירה */
+const PAYM = { cash: 'מזומן', check: "צ'ק", transfer: 'העברה בנקאית', card: 'אשראי' };
+const payList = v => { if (!Array.isArray(v)) return null; const L = Object.keys(PAYM).filter(k => v.includes(k)); return L.length ? L : null; }; /* ריק = לפי ברירת המחדל */
+const paysOf = (r, c) => payList(r && r.pay) || payList(c.repPay) || ['cash'];
 /* מוקד או מתרים: רק מוקד רושם רכישות (מזומן וכו'). kind = center / fund ידנית בניהול; בלי סימון - מוקד אם הטלפון שלו ברשימת "מוקדי המכירה" שבאתר */
 const centerPhones = s => { const t = String((((s && s.cfg) || {}).cine || {}).centers || ''); return new Set(t.split('\n').map(l => phoneN(String(l.split('|')[2] || '').replace(/\D/g, ''))).filter(Boolean)); };
 const isCenter = (s, r, P) => { if (!r) return false; if (r.kind === 'center') return true; if (r.kind === 'fund') return false; P = P || centerPhones(s); return !!((r.phone && P.has(phoneN(r.phone))) || (r.phone2 && P.has(phoneN(r.phone2)))); };
@@ -513,6 +517,7 @@ function cleanCfg(old, b) {
   if (b.hearCart != null) c.hearCart = !!b.hearCart;
   if (b.repOrders != null) c.repOrders = ['pending', 'paid'].includes(b.repOrders) ? b.repOrders : 'off';
   if (b.repCard != null) c.repCard = b.repCard === true;
+  if (b.repPay != null) c.repPay = payList(b.repPay) || ['cash'];
   if (b.progress && typeof b.progress === 'object') c.progress = { on: !!b.progress.on, amount: b.progress.amount !== false, reps: b.progress.reps !== false, groups: b.progress.groups !== false, products: b.progress.products !== false };
   if (b.pay && typeof b.pay === 'object') { const p = { ...(c.pay || {}) }; if (b.pay.prov != null) p.prov = ['nedarim', 'kehilot', 'site'].includes(b.pay.prov) ? b.pay.prov : 'nedarim';
     if (b.pay.mosad != null) p.mosad = String(b.pay.mosad).replace(/\D/g, '').slice(0, 10); if (b.pay.apiValid != null) p.apiValid = clean(b.pay.apiValid, 60); if (b.pay.groupe != null) p.groupe = clean(b.pay.groupe, 60); if (b.pay.groupeDon != null) p.groupeDon = clean(b.pay.groupeDon, 60);
@@ -614,7 +619,7 @@ const mkRep = x => {
   const pin = String(x.pin || '').replace(/\D/g, '');
   if (pin && (pin.length < 4 || pin.length > 6)) return { error: 'קוד כניסה של נציג: 4 עד 6 ספרות' };
   return { code, name: clean(x.name, 80) || null, phone: phoneN(x.phone) || null, phone2: phoneN(x.phone2) || null, catalogs: Math.max(0, Math.min(1e6, Math.floor(+x.catalogs || 0))), email: mailN(x.email) || null, grp: clean(x.grp, 60) || null, city: clean(x.city, 60) || null, addr: clean(x.addr, 120) || null, pub: x.pub === true, goal: Math.max(0, +x.goal || 0), active: x.active !== false,
-    perm: ['off', 'pending', 'paid'].includes(x.perm) ? x.perm : null, kind: ['center', 'fund'].includes(x.kind) ? x.kind : null,
+    perm: ['off', 'pending', 'paid'].includes(x.perm) ? x.perm : null, kind: ['center', 'fund'].includes(x.kind) ? x.kind : null, pay: payList(x.pay),
     ...(pin ? { pin } : x.id ? {} : { pin: String(1000 + crypto.randomBytes(2).readUInt16BE(0) % 9000) }), ...(x.id ? {} : { token: crypto.randomBytes(12).toString('hex') }) };
 };
 
@@ -1051,7 +1056,7 @@ module.exports = async (req, res) => {
     if (a === 'rep' || a === 'repOrder') {
       res.setHeader('Cache-Control', 'private, no-store');
       const s = await load(b.s, a === 'repOrder'); const t = String(b.t || ''); if (!s || !/^[0-9a-f]{24}$/.test(t)) return json(res, 404, { error: 'no' });
-      const L = await db('auction_rep?sale_id=eq.' + s.id + '&token=eq.' + t + '&active=is.true&select=id,code,name,grp,goal,perm,pin,phone,phone2,kind&limit=1'), r = L && L[0]; if (!r) return json(res, 404, { error: 'no' });
+      const L = await db('auction_rep?sale_id=eq.' + s.id + '&token=eq.' + t + '&active=is.true&select=id,code,name,grp,goal,perm,pin,phone,phone2,kind,pay&limit=1'), r = L && L[0]; if (!r) return json(res, 404, { error: 'no' });
       const c = cfgOf(s), perm = permOf(s, r, c);
       /* נציג רושם הזמנה עבור רוכש שמשלם לו במזומן / צ'ק (אם מנהל המכירה איפשר) */
       if (a === 'repOrder') {
@@ -1059,12 +1064,18 @@ module.exports = async (req, res) => {
         if (perm === 'off') return json(res, 403, { error: 'off', message: 'אין לך הרשאה לרשום הזמנות במכירה הזאת' });
         if (r.pin && String(b.pin || '').replace(/\D/g, '') !== r.pin) return json(res, 403, { error: 'pin', message: 'קוד הכניסה שגוי' });
         if (!clean(b.name, 80) || !(phoneN(b.phone) || mailN(b.email))) return json(res, 400, { error: 'details', message: 'צריך שם, וטלפון או מייל של הרוכש' });
+        const PM = paysOf(r, c), pm = PM.includes(b.pm) ? b.pm : !b.pm && PM.includes('cash') ? 'cash' : null; /* בלי pm: דף ישן שנשמר בדפדפן, ששולח רק מזומן */ if (!pm) return json(res, 400, { error: 'pm', message: 'אמצעי התשלום הזה לא מאופשר לך' });
+        const S1 = pm === 'card' ? await site() : null; if (pm === 'card' && !PAY.provs(s, S1).length) return json(res, 409, { error: 'pay', message: 'התשלום באשראי עוד לא הוגדר במכירה הזאת' });
         /* מוקד שרושם רכישה על שם מתרים: הרכישה נספרת למתרים (rep_id), והמוקד נשמר ב-center_id */
         let fund = null; const fc = String(b.fund || '').replace(/\D/g, ''); if (fc) { const FL = repQ(fc) ? await db('auction_rep?sale_id=eq.' + s.id + '&' + repQ(fc) + '&active=is.true&select=id,code,name&limit=1').catch(() => []) : []; fund = FL && FL[0]; if (!fund) return json(res, 400, { error: 'fund', message: 'קוד המתרים לא נמצא' }); if (fund.id === r.id) fund = null; }
         const R = await makeOrder(s, { ...b, rep: '', link: '', repId: fund ? fund.id : r.id, repSrc: 'rep' }, 'rep', reqMeta(req)); if (R.error) return json(res, 400, R);
         if (fund) await db('auction_order?id=eq.' + R.order.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ center_id: r.id }) }).catch(() => {});
-        const how = 'מזומן', note = clean(b.note, 300); /* אצל מוקד: רק מזומן (צ'ק, העברה ואחר בוטלו) */
+        const how = PAYM[pm], ref = pm === 'check' || pm === 'transfer' ? clean(b.ref, 60) : '', note = [ref ? (pm === 'check' ? "צ'ק " : 'אסמכתא ') + ref : '', clean(b.note, 300)].filter(Boolean).join(' · ');
         await db('auction_order?id=eq.' + R.order.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { byRep: r.id, method: how, note } }) }).catch(() => {});
+        /* אשראי: אותו טופס נדרים פלוס כמו באתר המכירה (כולל תשלומים וקבלה). ההזמנה מסומנת שולמה כשנדרים מאשרים את התשלום */
+        if (pm === 'card') { let tx = null; try { tx = await PAY.webTx(s, R.order, S1, 'מכירה סינית: ' + c.title); } catch (e) { console.error('rep card', e.message); return json(res, 502, { error: 'pay', message: 'לא הצלחנו לפתוח את טופס התשלום: ' + String(e.message).slice(0, 120) }); }
+          if (!tx || !tx.tx) return json(res, 409, { error: 'pay', message: 'התשלום באשראי אפשרי כרגע רק כשהסליקה במכירה היא נדרים פלוס' });
+          return json(res, 200, { id: R.order.id, amount: R.order.amount, count: R.price.count, card: true, tx: tx.tx }); }
         let tickets = [];
         if (perm === 'paid') { await markPaid(R.order.id, { txn: 'rep:' + r.code + ':' + how, callback: { byRep: r.id, method: how, note } }); tickets = await ticketsOf(R.order, s); }
         else notify(s, 'נציג רשם הזמנה', '<p>' + require('./_mail').escH(r.name || r.code) + ' רשם הזמנה עבור ' + require('./_mail').escH(R.order.name || '') + ': ' + R.price.count + ' כרטיסים בסך ' + (+R.order.amount) + ' ₪ (' + require('./_mail').escH(how) + '). ההזמנה ממתינה לאישור קבלת התשלום בדף ההזמנות.</p>').catch(() => {});
@@ -1075,9 +1086,9 @@ module.exports = async (req, res) => {
       return json(res, 200, { sale: { title: c.title, slug: s.slug, phoneLine: c.phoneLine, open: isOpen(s) }, rep: { name: r.name || '', code: r.code, grp: r.grp || '', goal: +r.goal || 0 },
         amount: r2(O.reduce((t, o) => t + +o.amount, 0)), orders: O.length, tickets: O.reduce((t, o) => t + (o.lines || []).reduce((x, L) => x + +L.n, 0), 0),
         recent: O.slice(0, 20).map(o => ({ name: String(o.name || '').split(' ')[0] || 'רוכש', amount: +o.amount, channel: o.channel, at: o.paid_at })), link: SITE() + '/auction?s=' + s.slug + '&m=' + r.code,
-        canOrder: perm, center: perm !== 'off', needPin: !!r.pin, products: perm !== 'off' ? s.products.filter(p => p.active !== false).map(pubProd) : [], pkgs: perm !== 'off' ? s.pkgs.filter(pkgLive).map(pubPkg) : [],
-        pending: r2((mine || []).filter(o => o.status === 'pending').reduce((x, o) => x + +o.amount, 0)),
-        mine: (mine || []).map(o => ({ id: o.id.slice(2, 10), name: o.name || '', phone: o.phone || '', amount: +o.amount, status: o.status, n: (o.lines || []).reduce((x, L) => x + +L.n, 0), method: (o.callback || {}).method || '', at: o.created_at })) });
+        canOrder: perm, pays: perm !== 'off' ? paysOf(r, c) : [], cardOn: perm !== 'off' && paysOf(r, c).includes('card') && PAY.provs(s, await site()).length > 0, center: perm !== 'off', needPin: !!r.pin, products: perm !== 'off' ? s.products.filter(p => p.active !== false).map(pubProd) : [], pkgs: perm !== 'off' ? s.pkgs.filter(pkgLive).map(pubPkg) : [],
+        pending: r2((mine || []).filter(o => o.status === 'pending' && (o.callback || {}).method !== 'אשראי').reduce((x, o) => x + +o.amount, 0)),
+        mine: (mine || []).map(o => ({ id: o.id.slice(2, 10), name: o.name || '', phone: o.phone || '', amount: +o.amount, status: o.status, n: (o.lines || []).reduce((x, L) => x + +L.n, 0), method: (o.callback || {}).method || ((o.callback || {}).TransactionId ? 'אשראי' : ''), at: o.created_at })) });
     }
     /* --- מנהל המכירה --- */
     if (req.method !== 'POST') return json(res, 405, {});

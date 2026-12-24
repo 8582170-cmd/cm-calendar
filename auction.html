@@ -1419,28 +1419,51 @@ function repLogin(){
       try{sessionStorage.setItem('arpin-'+x.t,$('lp').value.replace(/\D/g,''))}catch(e){}
       location.href='?s='+SLUG+'&rep='+x.t}).catch(function(){b.disabled=false;m.textContent='אין חיבור לשרת.';m.className='msg bad'})};
 }
+/* פונקציה ולא משתנה: דף הנציג נבנה לפני ששורות ההשמה בקובץ רצות (repView נקרא מוקדם) */
+function PMN(k){return {cash:'מזומן',check:'צ\'ק',transfer:'העברה בנקאית',card:'אשראי'}[k]}
+function PML(j){return (j.pays&&j.pays.length?j.pays:['cash']).filter(function(k){return k!=='card'||j.cardOn})}
+function PMC(j){return PML(j).indexOf('card')>=0}
 function repForm(j){
   var st={paid:'שולם',pending:'ממתין לאישור',failed:'נכשל',refunded:'בוטל'};
-  return '<section class="card"><h2 style="font-size:18px;font-family:Heebo">הזמנה עבור רוכש</h2><p class="msg" style="margin:0">'+(j.canOrder==='paid'?'לרוכש שמשלם לך במזומן או בצ\'ק. הכרטיסים מקבלים מספרים מיד.':'לרוכש שמשלם לך במזומן או בצ\'ק. ההזמנה תיכנס להגרלה אחרי שמנהל המכירה יאשר שהתשלום התקבל.')+'</p>'
+  return '<section class="card"><h2 style="font-size:18px;font-family:Heebo">הזמנה עבור רוכש</h2><p class="msg" style="margin:0">'+(j.canOrder==='paid'?'הכרטיסים מקבלים מספרים מיד אחרי הרישום'+(PMC(j)?' (באשראי: מיד אחרי שהתשלום עובר)':'')+'.':'ההזמנה תיכנס להגרלה אחרי שמנהל המכירה יאשר שהתשלום התקבל'+(PMC(j)?'. באשראי: מיד אחרי שהתשלום עובר':'')+'.')+'</p>'
    +'<div class="fields"><label class="f" for="rn">שם הרוכש<input id="rn"></label><label class="f" for="rp">טלפון<input id="rp" type="tel" dir="ltr"></label><label class="f" for="rm">מייל (לא חובה)<input id="rm" type="email" dir="ltr"></label><label class="f" for="rc">עיר<input id="rc"></label></div>'
    +(j.pkgs.length?'<label class="f" for="rk">חבילה<select id="rk" style="height:46px;border:1px solid var(--line2);border-radius:10px;padding:0 10px"><option value="">בחרו חבילה (לא חובה)</option>'+j.pkgs.map(function(k){return '<option value="'+k.id+'">'+esc(k.name)+' · '+nis(k.price)+'</option>'}).join('')+'</select></label>':'')
    +'<div style="display:flex;flex-direction:column;gap:6px">'+j.products.map(function(p){return '<label class="row" style="align-items:center" for="rq'+p.id+'"><span>'+p.num+' · '+esc(p.name)+' · '+nis(p.price)+'</span><input id="rq'+p.id+'" data-rq="'+p.id+'" inputmode="numeric" placeholder="0" style="width:70px;height:40px;text-align:center;border:1px solid var(--line2);border-radius:8px"></label>'}).join('')+'</div>'
-   +'<div class="fields"><label class="f" for="rh">אמצעי תשלום<select id="rh" style="height:46px;border:1px solid var(--line2);border-radius:10px;padding:0 10px"><option>מזומן</option></select></label><label class="f" for="rt">הערה<input id="rt"></label></div>'
+   +'<div class="fields"><label class="f" for="rh">אמצעי תשלום<select id="rh" style="height:46px;border:1px solid var(--line2);border-radius:10px;padding:0 10px">'+PML(j).map(function(k){return '<option value="'+k+'">'+PMN(k)+'</option>'}).join('')+'</select></label><label class="f" for="rr" id="rrw" hidden><span id="rrl">מספר צ\'ק</span> (לא חובה)<input id="rr" maxlength="60" dir="ltr"></label><label class="f" for="rt">הערה<input id="rt"></label></div>'
+   +(PMC(j)?'<div id="rcard" hidden style="flex-direction:column;gap:10px"><div class="fields"><label class="f" for="rz">תעודת זהות של בעל הכרטיס <small>(לכרטיס ישראלי)</small><input id="rz" inputmode="numeric" maxlength="9" dir="ltr" autocomplete="off"></label><label class="f" for="rtl">מספר תשלומים<select id="rtl" style="height:46px;border:1px solid var(--line2);border-radius:10px;padding:0 10px">'+[1,2,3,4,5,6,7,8,9,10,11,12].map(function(n){return '<option value="'+n+'">'+(n===1?'תשלום אחד':n+' תשלומים')+'</option>'}).join('')+'</select></label></div><div id="rfw"></div></div>':'')
    +'<label class="f" for="rf">קוד מתרים (אם הרכישה דרך מתרים. לא חובה)<input id="rf" inputmode="numeric" dir="ltr" maxlength="10" autocomplete="off"></label>'
    +(j.needPin&&!pinOf()?'<label class="f" for="rpin">קוד הכניסה שלך (קיבלת אותו ממנהל המכירה)<input id="rpin" inputmode="numeric" type="password" dir="ltr" maxlength="6" autocomplete="off"></label>':'')
    +'<div class="tot"><span>לגבייה</span><b id="rtot">0 ₪</b></div><p class="msg" id="rmsg" aria-live="polite"></p><button type="button" class="go" id="rgo">רישום ההזמנה</button></section>'
-   +(j.mine.length?'<section class="sec"><h2 style="font-size:18px;font-family:Heebo">הזמנות שרשמת</h2>'+j.mine.map(function(o){return '<div class="card" style="flex-direction:row;justify-content:space-between;padding:12px 14px;gap:10px"><span>'+esc(o.name)+' · '+o.n+' כרטיסים · '+esc(o.method)+'</span><span><b>'+nis(o.amount)+'</b> · '+(st[o.status]||esc(o.status))+'</span></div>'}).join('')+'</section>':'');
+   +(j.mine.length?'<section class="sec"><h2 style="font-size:18px;font-family:Heebo">הזמנות שרשמת</h2>'+j.mine.map(function(o){return '<div class="card" style="flex-direction:row;justify-content:space-between;padding:12px 14px;gap:10px"><span>'+esc(o.name)+' · '+o.n+' כרטיסים · '+esc(o.method)+'</span><span><b>'+nis(o.amount)+'</b> · '+(o.method==='אשראי'&&o.status==='pending'?'התשלום לא הושלם':st[o.status]||esc(o.status))+'</span></div>'}).join('')+'</section>':'');
 }
 function wireRepForm(j){
   var pk=function(){var v=$('rk')?$('rk').value:'';return v?j.pkgs.filter(function(k){return String(k.id)===v})[0]:null};
   var its=function(){return [].slice.call(document.querySelectorAll('[data-rq]')).map(function(x){return {p:+x.dataset.rq,n:Math.max(0,parseInt(x.value,10)||0)}}).filter(function(x){return x.n>0})};
   var upd=function(){var r=AuctionPrice.price(j.products,pk(),its());$('rtot').textContent=r.error?(r.error==='empty'?'0 ₪':r.message):nis(r.amount);return r};
   document.querySelector('.repw').addEventListener('input',upd);if($('rk'))$('rk').onchange=function(){this.options[0].text=this.value?'ללא חבילה':'בחרו חבילה (לא חובה)';upd()};
-  $('rgo').onclick=function(){var b=this,r=upd(),m=$('rmsg');
+  var fr=null,ready=false,cardId=null,postF=function(d){fr&&fr.contentWindow&&fr.contentWindow.postMessage(d,'*')};
+  var pmv=function(){return $('rh').value};
+  var pmUpd=function(){var v=pmv(),cc=v==='card';var sr=v==='check'||v==='transfer';$('rrw').hidden=!sr;$('rrw').style.display=sr?'':'none';$('rrl').textContent=v==='check'?'מספר צ\'ק':'אסמכתא להעברה';
+    if($('rcard')){$('rcard').hidden=!cc;$('rcard').style.display=cc?'flex':'none'}
+    if(cc&&!fr){$('rfw').innerHTML='<iframe class="pay" id="rframe" title="טופס תשלום מאובטח" src="https://www.matara.pro/nedarimplus/iframe?language=he"></iframe>';fr=$('rframe');fr.addEventListener('load',function(){postF({Name:'GetHeight'})})}
+    $('rgo').textContent=cc?'לתשלום באשראי':'רישום ההזמנה'};
+  $('rh').onchange=pmUpd;pmUpd();
+  /* תשובות טופס נדרים פלוס */
+  window.addEventListener('message',function(e){if(!/^https:\/\/(www\.)?matara\.pro$/.test(e.origin))return;var d=e.data;if(!d||!d.Name)return;var m=$('rmsg'),b=$('rgo');
+    if(d.Name==='Height'){ready=true;fr.style.height=Math.max(430,parseInt(d.Value,10)+30)+'px'}
+    else if(d.Name==='TransactionResponse'){var v=d.Value||{};
+      if(v.Status==='Error'){b.disabled=false;var em=String(v.Message||'');m.textContent=/zeout/i.test(em)?'לכרטיס הזה נדרש מספר תעודת זהות של בעל הכרטיס.':(em||'התשלום לא עבר. בודקים את הפרטים ומנסים שוב.');m.className='msg bad';return}
+      m.textContent='התשלום עבר. מקבלים את מספרי הכרטיסים…';m.className='msg';var n=0;
+      (function poll(){get({a:'status',id:cardId}).then(function(x){if(x.status==='paid'){alert('התשלום התקבל'+(x.no?' · מספר רכישה '+x.no:'')+(x.tickets&&x.tickets.length?'\nמספרי הכרטיסים: '+x.tickets.map(function(t){return t.num+': '+t.serials.join(', ')}).join(' · '):''));location.reload();return}
+        if(++n<20)setTimeout(poll,2000);else{alert('התשלום עבר. מספרי הכרטיסים יופיעו ברשימה בעוד כמה דקות.');location.reload()}}).catch(function(){if(++n<20)setTimeout(poll,2000)})})()}});
+  $('rgo').onclick=function(){var b=this,r=upd(),m=$('rmsg'),pm=pmv();
     if(r.error){m.textContent=r.error==='empty'?'בוחרים כרטיסים.':r.message;m.className='msg bad';return}
     var pin=pinOf()||($('rpin')?$('rpin').value.replace(/\D/g,''):'');if(j.needPin&&!pin){m.textContent='צריך קוד כניסה.';m.className='msg bad';return}
-    b.disabled=true;m.textContent='רושמים…';m.className='msg';
-    post({a:'repOrder',s:SLUG,t:Q.get('rep'),pin:pin,name:$('rn').value,phone:$('rp').value,email:$('rm').value,city:$('rc').value,pkg:pk()?pk().id:null,items:its(),method:$('rh').value,note:$('rt').value,fund:$('rf')?$('rf').value.replace(/\D/g,''):''}).then(function(x){
+    if(pm==='card'){if(!ready){m.textContent='טופס התשלום עוד נטען. מחכים רגע ומנסים שוב.';m.className='msg bad';return}if($('rn').value.trim().split(/\s+/).length<2){m.textContent='נא למלא שם פרטי ושם משפחה של הרוכש.';m.className='msg bad';$('rn').focus();return}}
+    b.disabled=true;m.textContent=pm==='card'?'מעבד את התשלום…':'רושמים…';m.className='msg';
+    post({a:'repOrder',s:SLUG,t:Q.get('rep'),pin:pin,name:$('rn').value,phone:$('rp').value,email:$('rm').value,city:$('rc').value,pkg:pk()?pk().id:null,items:its(),pm:pm,ref:$('rr').value,note:$('rt').value,fund:$('rf')?$('rf').value.replace(/\D/g,''):''}).then(function(x){
+      if(x.id&&x.tx){try{if(pin)sessionStorage.setItem('arpin-'+Q.get('rep'),pin)}catch(e){}cardId=x.id;var tl=Math.max(1,Math.min(12,parseInt($('rtl').value,10)||1));
+        postF({Name:'FinishTransaction2',Value:Object.assign({},x.tx,{Zeout:$('rz').value.replace(/\D/g,''),FirstName:$('rn').value.trim(),LastName:'',Phone:$('rp').value.trim(),Mail:$('rm').value.trim()},x.tx.PaymentType==='HK'?{}:{Tashlumim:String(tl)})});return}
       b.disabled=false;if(!x.id){if(x.error==='pin'){try{sessionStorage.removeItem('arpin-'+Q.get('rep'))}catch(e){}}m.textContent=x.message||'לא נרשם.';m.className='msg bad';return}
       try{if(pin)sessionStorage.setItem('arpin-'+Q.get('rep'),pin)}catch(e){}
       alert('ההזמנה נרשמה: '+x.count+' כרטיסים, '+nis(x.amount)+(x.tickets&&x.tickets.length?'\nמספרי הכרטיסים: '+x.tickets.map(function(t){return t.num+': '+t.serials.join(', ')}).join(' · '):'\nממתינה לאישור מנהל המכירה'));location.reload();
