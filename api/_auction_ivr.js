@@ -734,7 +734,9 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
 /* הסל השמור לא משתנה באמצע השיחה (נכתב רק בניתוק, ביציאה או בשמירה), ולכן נשמר בזיכרון לכל השיחה: חוסך פנייה למסד בכל הקשה */
 const CROW = new Map();
 async function cartRow(s, ph, call) { if (!ph) return null; const k = s.id + ':' + ph, c = CROW.get(k); if (c && call && c.call === call && Date.now() - c.at < 30 * 60e3) return c.v;
-  const L = await db('auction_cart?sale_id=eq.' + s.id + '&phone=eq.' + ph + '&select=*&limit=1').catch(() => null); const v = (L && L[0]) || null; if (L && call) { CROW.set(k, { call, at: Date.now(), v }); if (CROW.size > 3000) CROW.delete(CROW.keys().next().value); } return v; }
+  const L = await db('auction_cart?sale_id=eq.' + s.id + '&phone=eq.' + ph + '&select=*&limit=1').catch(() => null); let v = (L && L[0]) || null;
+  /* סל שכבר הפך להזמנה (base.ord): בשיחה חדשה, אם ההזמנה שולמה הסל נמחק. אם לא שולמה, הסל נשאר ומוצע שוב (כך לא מאבדים בחירה ארוכה) */
+  if (v && v.base && v.base.ord && call && v.call_id !== call) { const o = ((await db('auction_order?id=eq.' + encodeURIComponent(v.base.ord) + '&select=status&limit=1').catch(() => [])) || [])[0]; if (o && o.status !== 'pending' && o.status !== 'failed') { await dropCart(s, ph); v = null; } } if (L && call) { CROW.set(k, { call, at: Date.now(), v }); if (CROW.size > 3000) CROW.delete(CROW.keys().next().value); } return v; }
 const startOf = (row, call) => !row ? null : row.call_id === call ? row.base : { pkg_id: row.pkg_id, pkgs: row.pkgs, items: row.items };
 async function saveCart(s, ph, call, row, st) {
   if (!ph) return; CROW.delete(s.id + ':' + ph);
@@ -750,6 +752,14 @@ async function paidOf(s, ph, since) {
 }
 /* לפני "יש לכם סל שמור": כמה רכישות כבר שולמו, כדי שהלקוח לא יחשוב שהתשלום הקודם נכשל */
 async function paidHead(s, ph) { const n = (await paidOf(s, ph)).length; return n === 1 ? M(s, 'paidOne') : n > 1 ? M(s, 'paidMany', { 'מספר': String(n) }) : ''; }
+/* ההזמנה נוצרה מהסל: לא מוחקים אותו באמצע השיחה (השחזור של כל הקשה בשיחה נשען עליו, ומחיקה העבירה את המתקשר להתחלה עם סל ריק).
+   מסמנים את ההזמנה בסל, ונקודת ההתחלה של השיחה נשארת זהה. המחיקה בשיחה הבאה, רק אם ההזמנה שולמה */
+async function markCart(s, ph, call, id) {
+  if (!ph) return; const row = await cartRow(s, ph, call); if (!row) return;
+  const base = { ...(startOf(row, call) || {}), ord: id }, v = { ...row, base, call_id: call };
+  CROW.set(s.id + ':' + ph, { call, at: Date.now(), v });
+  await db('auction_cart?sale_id=eq.' + s.id + '&phone=eq.' + ph, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ base, call_id: call }) }).catch(() => {});
+}
 async function dropCart(s, ph) { if (ph) CROW.delete(s.id + ':' + ph); if (ph) await db('auction_cart?sale_id=eq.' + s.id + '&phone=eq.' + ph, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }).catch(() => {}); }
 
 
@@ -1362,7 +1372,7 @@ module.exports = async (req, res) => {
         if (!o) {
           const r = await A().makeOrder(s, { pkg: st.pkg ? st.pkg.id : null, pkgs: st.pks && st.pks.length > 1 ? st.pks.map(k => k.id) : null, items: st.cart, bpick: st.bp, don: st.don || 0, bonus: st.pks && st.pks.length > 1 ? { ...st.bonusBy, ...(st.pkg && st.bonus ? { [st.pkg.id]: st.bonus } : {}) } : st.bonus || '', repId: st.rep ? st.rep.id : null, repSrc: 'code', phone: phn, name: '' }, 'phone', null, id);
           if (r.error) return bye(pre.concat(T(r.message || 'לא הצלחנו לרשום את ההזמנה')));
-          o = r.order; await dropCart(s, ph);
+          o = r.order; await markCart(s, ph, call, id);
           await db('auction_order?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { cash: true, area: st.areaName(st.area || ''), note: 'ממתין לתשלום במזומן אצל נציג' } }) }).catch(() => {});
           A().notify(s, 'הזמנה לתשלום אצל נציג', '<p>מתקשר ' + phn + ' הזמין בטלפון בסך ' + (+o.amount) + ' ₪ ומשלם במזומן אצל נציג. ההזמנה ממתינה לאישור.</p>').catch(() => {});
         }
@@ -1415,7 +1425,7 @@ module.exports = async (req, res) => {
           const r = await A().makeOrder(s, { pkg: st.pkg ? st.pkg.id : null, pkgs: st.pks && st.pks.length > 1 ? st.pks.map(k => k.id) : null, items: st.cart, bpick: st.bp, don: st.don || 0, bonus: st.pks && st.pks.length > 1 ? { ...st.bonusBy, ...(st.pkg && st.bonus ? { [st.pkg.id]: st.bonus } : {}) } : st.bonus || '', repId: st.rep ? st.rep.id : null, repSrc: 'code', phone: ph, name: '' }, 'phone', null, id);
           if (r.error) return bye(pre.concat(T(r.message || 'לא הצלחנו לרשום את ההזמנה')));
           o = r.order;
-          await dropCart(s, ph); /* הסל עבר להזמנה */
+          await markCart(s, ph, call, id); /* הסל עבר להזמנה: מסומן ולא נמחק (ראו markCart) */
           A().notify(s, 'הזמנה חדשה בטלפון', '<p>מתקשר ' + ph + ' הזמין ' + (st.quote.count || '') + ' כרטיסים בסך ' + (+o.amount) + ' ₪.' + (iv.cc && iv.cc.on && !payLater ? ' מועבר לתשלום בטלפון.' : ' ההזמנה ממתינה לתשלום: צריך לחזור אליו ולסמן "שולם" אחרי הגבייה.') + '</p>').catch(() => {});
         }
         const noSay = n => +n > 0 ? [M(s, 'orderNo', { 'מספר': { d: String(+n) } })] : [];
@@ -1813,4 +1823,4 @@ async function repMeFlow(s, ans, ph, out, bye, off = 0, q = {}, call = '') {
     const more = (bPg + 1) * 10 < bL.length; return rd(buysSay(bL, bPg).concat(more ? [T('להמשך הפירוט הקישו 1, לחזרה לתפריט הקישו 2')] : [T('אין רכישות נוספות'), MENU]), 1, 1, more ? '1.2.' + okB : MI.map(x => KY[x[1]]).concat('9', okB).join('.')); }
   return rd(pre.concat(MENU), 1, 1, MI.map(x => KY[x[1]]).concat('9', okB).join('.'));
 }
-module.exports.replay = replay; module.exports.MSG = MSG; module.exports.partsOf = partsOf;
+module.exports.replay = replay; module.exports.MSG = MSG; module.exports.partsOf = partsOf; module.exports._cart = { cartRow, markCart, startOf };
