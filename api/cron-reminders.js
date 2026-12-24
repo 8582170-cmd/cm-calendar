@@ -146,26 +146,28 @@ module.exports = async (req, res) => {
   /* שומר שבת: בשבת ובחג לא שולחים כלום. בערב שבת/חג (הריצה בבוקר, לפני 12:00) שולחים גם את מה שהיה אמור לצאת בשבת ובחג */
   const X = await ctxOf();
   if (!X) { try { await require('./_lib').saveSetting('cronlast', { at: new Date().toISOString(), skipped: 'shabbat' }); } catch (e) {} return json(res, 200, { date: tIso, skipped: 'shabbat' }); }
-  const days = X.days, S = await sched(), parts = {};
-  try {
-    /* כל חלק שלא נקבעו לו שעות בניהול רץ כאן, בבוקר (כמו תמיד) */
-    for (const [a, b] of PARTS) { if (hoursOf(S, a, b).length) { parts[a + '-' + b] = 'scheduled'; continue; }
-      try { const r = await runPart(a, b, X, S); parts[a + '-' + b] = r; if (a === 'cal' && b === 'mail') { sent = r.sent; failed = r.failed; checked = r.checked; asent = r.asent; } if (a === 'cal' && b === 'voice') { vsent = r.vsent; vfailed = r.vfailed; } }
-      catch (e) { parts[a + '-' + b] = { error: String(e.message).slice(0, 120) }; console.error('part', a, b, e.message); } }
-    /* הזמנות לאירוע במייל שעוד בתור (למשל אחרי שהגענו למגבלה היומית של ספקי המייל) */
-    try { const inv = await require('./_timer').cronSend(150); if (inv.sent) console.log('invites sent', inv.sent); } catch (e) { console.error('invite queue', e.message); }
-    /* תזכורות לתורים שנקבעו בזימון תורים */
-    try { const bk = await require('./_book').remind(days.length - 1); if (bk.sent) console.log('book reminders', bk.sent); } catch (e) { console.error('book remind', e.message); }
-    try { const cm = await require('./_timer').cleanMedia(); if (cm.deleted) console.log('unpaid media deleted', cm.deleted); } catch (e) { console.error('clean media', e.message); }
-    /* מנויים עם חידוש אוטומטי: בדיקה מול פייפל / נדרים, הארכה אחרי כל חיוב */
-    try { const sa = await require('./_subauto').sync(); if (sa.checked) console.log('auto subs', JSON.stringify(sa)); } catch (e) { console.error('subauto', e.message); }
-    /* מנויים: מייל חידוש כמה ימים לפני הסוף */
-    try { const rn = await require('./_subs').renewMails(); if (rn.sent) console.log('renew mails', rn.sent); } catch (e) { console.error('renew', e.message); }
-    /* גיבוי לגוגל שיטס (אם הוגדר) */
-    let backup = null; try { backup = await require('./_backup').run(); } catch (e) { backup = { error: String(e.message).slice(0, 120) }; console.error('backup', e.message); }
-    /* ניקוי דוגמיות הורדה ישנות */
-    let cleaned = 0; try { const cfg = await require('./_lib').loadConfig(); cleaned = await require('./_usage').cleanSamples(cfg.sampleKeepDays == null ? 365 : +cfg.sampleKeepDays); } catch (e) { console.error('clean samples', e.message); }
-    try { await require('./_share').clean(); } catch (e) { console.error('clean shares', e.message); }
+
+  /* מגבלת Cloudflare: עד 50 פניות לשרתים אחרים בבקשה אחת. לכן המשימה בשלושה שלבים, כל אחד בבקשה נפרדת עם מכסה משלו.
+     שלב 1 (הבקשה מה-Worker): רושם שהמשימה התחילה ומפעיל את שלבים 2 ו-3, ואז תזכורות, הזמנות ותורים.
+     שלב 2: מנויים, מיילי חידוש וניקוי. שלב 3: גיבוי, בדיקת אחסון ובדיקת מערכת. כל שלב רושם בסוף את התוצאה שלו (cronpart1..3) */
+  const stage = +((req.query || {}).stage) || 1, L = require('./_lib');
+  if (stage === 1) {
+    try { await L.saveSetting('cronlast', { at: new Date().toISOString(), started: true }); } catch (e) {}
+    for (const n of [2, 3]) { const p = fetch(site + '/api/cron-reminders?stage=' + n, { headers: { Authorization: 'Bearer ' + (secret || '') } }).then(r => r.text()).then(x => console.log('stage', n, x.slice(0, 200))).catch(e => console.error('stage', n, e.message)); if (globalThis.__waitUntil) globalThis.__waitUntil(p); }
+  }
+  const done = async (r) => { try { await L.saveSetting('cronpart' + stage, { at: new Date().toISOString(), ...r }); } catch (e) {} };
+  if (stage === 2) {
+    const r = {};
+    try { const cm = await require('./_timer').cleanMedia(); r.media = cm.deleted || 0; } catch (e) { r.media = 'err'; console.error('clean media', e.message); }
+    try { const sa = await require('./_subauto').sync(); r.autosubs = sa.checked || 0; } catch (e) { r.autosubs = 'err'; console.error('subauto', e.message); }
+    try { const rn = await require('./_subs').renewMails(); r.renew = rn.sent || 0; } catch (e) { r.renew = 'err'; console.error('renew', e.message); }
+    try { const cfg = await L.loadConfig(); r.samples = await require('./_usage').cleanSamples(cfg.sampleKeepDays == null ? 365 : +cfg.sampleKeepDays); } catch (e) { r.samples = 'err'; console.error('clean samples', e.message); }
+    try { await require('./_share').clean(); r.shares = 'ok'; } catch (e) { r.shares = 'err'; console.error('clean shares', e.message); }
+    await done(r); return json(res, 200, { stage, ...r });
+  }
+  if (stage === 3) {
+    const r = {};
+    try { r.backup = await require('./_backup').run(); } catch (e) { r.backup = { error: String(e.message).slice(0, 120) }; console.error('backup', e.message); }
     /* התראה במייל כש-R2 מגיע ל-80% מה-10GB החינמיים (פעם בחודש לכל היותר). הכתובת: ALERT_EMAIL ב-Vercel */
     try {
       const R2 = require('./_r2'), to = require('./_lib').env('ALERT_EMAIL');
@@ -179,10 +181,22 @@ module.exports = async (req, res) => {
         }
       }
     } catch (e) { console.error('r2 alert', e.message); }
-    /* בדיקת מערכת: מייל לבעל האתר אם יש תקלה חדשה. ורישום הריצה (מוצג בבדיקת המערכת בניהול) */
-    let health = null; try { health = await require('./_health').alert(); } catch (e) { console.error('health', e.message); }
-    try { await require('./_lib').saveSetting('cronlast', { at: new Date().toISOString(), sent, failed, vsent, vfailed, asent }); } catch (e) {}
-    json(res, 200, { date: tIso, days: days.length, cleaned, backup, checked, sent, failed, vsent, vfailed, asent, parts, health });
+    try { r.health = await require('./_health').alert(); } catch (e) { r.health = 'err'; console.error('health', e.message); }
+    await done(r); return json(res, 200, { stage, ...r });
+  }
+  const days = X.days, S = await sched(), parts = {};
+  try {
+    /* כל חלק שלא נקבעו לו שעות בניהול רץ כאן, בבוקר (כמו תמיד) */
+    for (const [a, b] of PARTS) { if (hoursOf(S, a, b).length) { parts[a + '-' + b] = 'scheduled'; continue; }
+      try { const r = await runPart(a, b, X, S); parts[a + '-' + b] = r; if (a === 'cal' && b === 'mail') { sent = r.sent; failed = r.failed; checked = r.checked; asent = r.asent; } if (a === 'cal' && b === 'voice') { vsent = r.vsent; vfailed = r.vfailed; } }
+      catch (e) { parts[a + '-' + b] = { error: String(e.message).slice(0, 120) }; console.error('part', a, b, e.message); } }
+    /* הזמנות לאירוע במייל שעוד בתור (למשל אחרי שהגענו למגבלה היומית של ספקי המייל) */
+    try { const inv = await require('./_timer').cronSend(150); if (inv.sent) console.log('invites sent', inv.sent); } catch (e) { console.error('invite queue', e.message); }
+    /* תזכורות לתורים שנקבעו בזימון תורים */
+    try { const bk = await require('./_book').remind(days.length - 1); if (bk.sent) console.log('book reminders', bk.sent); } catch (e) { console.error('book remind', e.message); }
+    try { await L.saveSetting('cronlast', { at: new Date().toISOString(), sent, failed, vsent, vfailed, asent }); } catch (e) {}
+    await done({ sent, failed, vsent, vfailed, asent });
+    json(res, 200, { date: tIso, days: days.length, checked, sent, failed, vsent, vfailed, asent, parts });
   } catch (e) {
     console.error('cron', e);
     try { await require('./_lib').saveSetting('cronlast', { at: new Date().toISOString(), err: String(e.message || e).slice(0, 200), sent, failed }); } catch (x) {}
