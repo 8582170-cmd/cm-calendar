@@ -38,7 +38,7 @@ const noteLive = (n, t) => n.on && (!n.from || Date.parse(n.from) <= t) && (!n.t
    extra: שדות נוספים [{id,label,type: text|textarea|select|checkbox,opts,req}] */
 /* שאלה בטלפון: m = צורת הקלטת התשובה ('' לא נשאל בטלפון | kbd הקשה באותיות | stt זיהוי דיבור | rec הקלטה בלי זיהוי | keys בחירה במספר, רק לרשימה ולתיבת סימון),
    e = איך משמיעים ללקוח את מה שהתקבל (sys כמו שימות עושה בעצמה | say קריאה בקול ואישור | none בלי) */
-const PHM = ['', 'kbd', 'stt', 'rec'], PHE = ['sys', 'say', 'none'];
+const PHM = ['', 'kbd', 'stt', 'cstt', 'rec'], /* cstt: תפריט בכל שאלה - הקלדה או הקלטה עם זיהוי דיבור */ PHE = ['sys', 'say', 'none'];
 function phOf(x, def, type) {
   x = x && typeof x === 'object' ? x : {}; let m = x.m == null ? def : x.m;
   if (type === 'select' || type === 'checkbox') m = m === 'keys' ? 'keys' : ''; else if (!PHM.includes(m)) m = def;

@@ -247,8 +247,10 @@ const MSG = {
   ph_fa4160: ['משפט בשיחה: ההזמנה שולמה, תודה רבה', 'ההזמנה שולמה, תודה רבה'],
   ph_4855de: ['משפט בשיחה: התשלום בוטל, ההזמנה נשמרה, ונציג המכירה יחזור אליכם', 'התשלום בוטל, ההזמנה נשמרה, ונציג המכירה יחזור אליכם'],
   ph_1a99c5: ['משפט בשיחה: התשלום לא עבר, ההזמנה נשמרה, ונציג המכירה יחזור אליכם', 'התשלום לא עבר, ההזמנה נשמרה, ונציג המכירה יחזור אליכם'],
-  ph_e4cb65: ['משפט בשיחה: שגיאה', 'שגיאה'],
-  ph_1b0073: ['משפט בשיחה: אירעה תקלה, נסו שוב מאוחר יותר', 'אירעה תקלה, נסו שוב מאוחר יותר'],
+  ph_e4cb65: ['משפט בשיחה: השלוחה לא זמינה (הגדרה לא תקינה)', 'עקב תחזוקת המערכת, השלוחה אינה זמינה כרגע. נשמח אם תתקשרו שוב בעוד כמה דקות. תודה על הסבלנות'],
+  ph_1b0073: ['משפט בשיחה: תחזוקה זמנית (אחרי שני ניסיונות)', 'עקב תחזוקת המערכת, השלוחה אינה זמינה כרגע. נשמח אם תתקשרו שוב בעוד כמה דקות. תודה על הסבלנות'],
+  errRetry: ['תחזוקה זמנית: ניסיון נוסף', 'רק רגע, בבקשה. כדי להמשיך, הקישו 1'],
+  errSaved: ['תחזוקה זמנית: הסל נשמר', 'עקב תחזוקת המערכת, השלוחה אינה זמינה כרגע. מה שבחרתם נשמר, ואפשר להתקשר שוב בעוד כמה דקות ולהמשיך מאותה נקודה. תודה על הסבלנות'],
   ph_069ab1: ['משפט בשיחה: לא זוהה מספר הטלפון שלכם. נסו להתקשר ממספר מזוהה', 'לא זוהה מספר הטלפון שלכם. נסו להתקשר ממספר מזוהה'],
   ph_688859: ['משפט בשיחה: לא נמצאו הזמנות על מספר הטלפון הזה במכירה. אם הזמנתם ממספר א', 'לא נמצאו הזמנות על מספר הטלפון הזה במכירה. אם הזמנתם ממספר אחר, התקשרו ממנו'],
   ph_4a1b0b: ['משפט בשיחה: כרטיסים בכל המוצרים בקטלוג לפי החבילה', 'כרטיסים בכל המוצרים בקטלוג לפי החבילה'],
@@ -554,7 +556,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
       st.donPend = n; st.msg.push(M(s, 'donSaid'), 'n-' + n, M(s, 'ph_1c52ef')); st.phase = 'donok'; continue;
     }
     if (st.phase === 'donok') {
-      if (v === '1') { st.don = st.donPend; const q = quote(); if (q.error) { st.msg.push(T(q.message || 'שגיאה')); st.phase = 'menu'; } else goSum(); }
+      if (v === '1') { st.don = st.donPend; const q = quote(); if (q.error) { st.msg.push(T(q.message || 'לא ניתן להמשיך כרגע')); st.phase = 'menu'; } else goSum(); }
       else if (v === '2') st.phase = 'don';
       else st.msg.push(M(s, 'ph_fbcd01'));
       continue;
@@ -840,7 +842,7 @@ function repReplay(s, R, ans, ph, known, drafts) {
     o.from = st.resumed ? st.resChain : null; st.resumed = null; st.resChain = []; st.open = false;
     o.fund = st.fund || 0; o.card = !!card; st.fund = undefined; st.jobs.push(o); st.cur = null; st.D = null; st.steps = null; st.bp = []; st.bpSaid = {}; st.fromEdit = 0; st.phase = 'done';
   };
-  const nextStep = () => { st.si++; st.pend = null; if (st.si >= st.steps.length) goCash(); else { const S1 = st.steps[st.si]; st.sub = S1.req || (S1.ph.m === 'kbd' && S1.type === 'text') ? 'in' : 'gate'; } }; /* שדה רשות בהקשת אותיות: ישר להקשה, ודילוג בסיום בלי אותיות */
+  const nextStep = () => { st.si++; st.pend = null; st.pm = ''; if (st.si >= st.steps.length) goCash(); else { const S1 = st.steps[st.si]; st.sub = S1.ph.m === 'cstt' ? 'how' : S1.req || (S1.ph.m === 'kbd' && S1.type === 'text') ? 'in' : 'gate'; } }; /* שדה רשות בהקשת אותיות: ישר להקשה, ודילוג בסיום בלי אותיות */
   const startData = (phone) => {
     st.buyer = { phone }; if (st.phones.indexOf(phone) < 0) st.phones.push(phone);
     st.steps = stepsFor(phone, st.how); st.D = { fx: {} }; st.si = -1;
@@ -1034,9 +1036,12 @@ function repReplay(s, R, ans, ph, known, drafts) {
     /* השמעת הטלפון שהוקש ובקשת אישור, לפני שממשיכים לפרטים */
     if (st.phase === 'phok') { if (v === '1') { const p = st.pend; st.pend = null; startData(p); } else if (v === '2') { st.pend = null; st.phase = 'phone'; } else st.msg.push(M(s, 'ph_fbcd01')); continue; }
     if (st.phase === 'data') {
-      const S = st.steps[st.si], m = S.ph.m, e = S.ph.e;
-      if (st.sub === 'gate') { if (v === '1') st.sub = 'in'; else if (v === '2') nextStep(); else st.msg.push(M(s, 'ph_fbcd01')); continue; }
-      if (st.sub === 'echo') { if (v === '1') { store(S, S.key, st.pend); nextStep(); } else if (v === '2') { st.sub = 'in'; st.pend = null; } else st.msg.push(M(s, 'ph_fbcd01')); continue; }
+      /* cstt: בכל שאלה תפריט - 1 הקלדה באותיות, 2 הקלטה שמומרת לטקסט (זיהוי דיבור). תוצאה של זיהוי דיבור תמיד מוקראת לאישור */
+      const C2 = S0 => S0.ph.m === 'cstt';
+      const S = st.steps[st.si], m = C2(S) ? (st.pm || 'kbd') : S.ph.m, e = C2(S) && st.pm === 'stt' ? 'say' : S.ph.e;
+      if (st.sub === 'gate') { if (v === '1') st.sub = C2(S) ? 'how' : 'in'; else if (v === '2') nextStep(); else st.msg.push(M(s, 'ph_fbcd01')); continue; }
+      if (st.sub === 'how') { if (v === '1') { st.pm = 'kbd'; st.sub = 'in'; } else if (v === '2') { st.pm = 'stt'; st.sub = 'in'; } else if (v === '3' && !S.req) nextStep(); else st.msg.push(M(s, 'ph_fbcd01')); continue; }
+      if (st.sub === 'echo') { if (v === '1') { store(S, S.key, st.pend); nextStep(); } else if (v === '2') { st.sub = C2(S) ? 'how' : 'in'; st.pend = null; } else st.msg.push(M(s, 'ph_fbcd01')); continue; }
       if (m === 'keys') {
         if (S.type === 'checkbox') { if (v === '1') { store(S, S.key, true); nextStep(); } else if (v === '2') nextStep(); else st.msg.push(M(s, 'ph_fbcd01')); }
         else { const n = +v; if (n >= 1 && n <= S.opts.length) { store(S, S.key, S.opts[n - 1]); nextStep(); } else st.msg.push(M(s, 'ph_fbcd01')); }
@@ -1202,10 +1207,11 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
     case 'gqty': return rd([T('מוצר ' + st.gp.num + ' ' + st.gp.name), M(s, 'ph_b91c1c')], 3, 1);
     case 'gmore': { st.longW = st.g.length; const lf = st.pkg && st.pkg.kind === 'free' ? C.price(s.products, st.pkg, st.acc.concat(st.g.map(x => ({ p: x.p, n: x.n })))) : null; return rd(st.g.map(lineSay).concat(lf && lf.left && !lf.error ? T(tkLeft(lf.left.tickets)) : '', M(s, 'ph_af93dd')), 1, 1, '1.2.3'); }
     case 'data': {
-      const S = st.steps[st.si], m = S.ph.m, e = S.ph.e, lab = S.label, raw = parts => out('read=' + pre.concat(parts).filter(Boolean).join('.') + '=' + parts.__p.join(','));
+      const S = st.steps[st.si], m = S.ph.m === 'cstt' ? (st.pm || 'kbd') : S.ph.m, e = S.ph.m === 'cstt' && st.pm === 'stt' ? 'say' : S.ph.e, lab = S.label, raw = parts => out('read=' + pre.concat(parts).filter(Boolean).join('.') + '=' + parts.__p.join(','));
       const mk = (parts, p) => { parts = parts.slice(); parts.__p = p; return raw(parts); };
       if (st.sub === 'gate') return rd([T(lab + '. להזנה הקישו 1. לדילוג הקישו 2')], 1, 1, '1.2');
-      if (st.sub === 'echo') return rd([T('התקבל ' + st.pend + '. לאישור הקישו 1. להקשה מחדש הקישו 2')], 1, 1, '1.2');
+      if (st.sub === 'how') return rd([T(lab + '. להקלדה באותיות הקישו 1. להקלטה בקול הקישו 2' + (S.req ? '' : '. לדילוג הקישו 3'))], 1, 1, S.req ? '1.2' : '1.2.3');
+      if (st.sub === 'echo') return rd([T('התקבל ' + st.pend + '. לאישור הקישו 1. ' + (S.ph.m === 'cstt' ? 'להזנה מחדש' : 'להקשה מחדש') + ' הקישו 2')], 1, 1, '1.2');
       if (m === 'keys') {
         if (S.type === 'checkbox') return rd([T(lab + '. לכן הקישו 1. ללא הקישו 2')], 1, 1, '1.2');
         return rd([T(lab)].concat(S.opts.map((o, i) => T('ל' + o + ' הקישו ' + (i + 1)))), 2, 1, S.opts.map((o, i) => i + 1).join('.'));
@@ -1268,9 +1274,10 @@ module.exports = async (req, res) => {
     return 'read=t-אנא המתינו מספר שניות=' + ['W' + n, 'no', 1, 1, 1, 'NO', 'no', 'no', '', '', '', 'Ok', 'E', '', 'no'].join(','); };
   const out = t => { /* waitFirst כבוי: בימות האמיתית הקשה ריקה אחרי "אנא המתינו" ניתקה את השיחה (17.12) */ if (SAY) for (const [re, to] of SAY) t = t.replace(re, (m, p) => p + to); res.statusCode = 200; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.end(t); };
   const bye = parts => out('id_list_message=' + [].concat(parts).filter(Boolean).join('.') + '&go_to_folder=hangup');
+  let s = null; /* מחוץ ל-try: כדי שגם בתקלה (catch) תישמע הודעה מסודרת ולא ניתוק */
   try {
     const cfgP = require('./_lib').loadConfigCached().catch(() => ({})); /* במקביל לטעינת המכירה */
-    const slug = String(q.s || '').toLowerCase(), s = /^[a-z0-9-]{1,60}$/.test(slug) ? await shared('auc:' + slug, 60000, () => A().load(slug, true)) : null; /* בטלפון: נתוני המכירה מזיכרון משותף, מתעדכנים עד דקה אחרי שינוי בניהול */
+    const slug = String(q.s || '').toLowerCase(); s = /^[a-z0-9-]{1,60}$/.test(slug) ? await shared('auc:' + slug, 60000, () => A().load(slug, true)) : null; /* בטלפון: נתוני המכירה מזיכרון משותף, מתעדכנים עד דקה אחרי שינוי בניהול */
     if (s && s.products && s.products.tb === undefined) s.products.tb = A().tbOf(s.cfg); /* (לא נשמר ב-JSON) */
     const iv = s && (s.cfg || {}).ivr || {}; /* בטלפון: נתוני המכירה מתעדכנים עד דקה אחרי שינוי בניהול */
     SEGMAX = Math.max(20, Math.min(200, Math.round(+iv.segMax) || 60));
@@ -1570,7 +1577,22 @@ module.exports = async (req, res) => {
       }
     }
     return bye(M(s, 'ph_e4cb65'));
-  } catch (e) { console.error('auction ivr', e.message); return bye(M(s, 'ph_1b0073')); }
+  } catch (e) {
+    console.error('auction ivr', e.message);
+    /* תקלה: לא מנתקים. פעם ראשונה - הודעה ידידותית ו"להמשך הקישו 1" (משתנה E<מספר ההקשות>, מחוץ לרשימת ההקשות X, ולכן אותה הקשה מעובדת שוב).
+       אם נכשל שוב - הסל נשמר (בקו הרוכשים) והשיחה מסתיימת בהודעה שאפשר להתקשר ולהמשיך. לא חוזרים לתחילת השלוחה: ההקשות של השיחה נשארות אצל ימות, והתקלה הייתה חוזרת שוב ושוב */
+    try {
+      if (q.hangup === 'yes') return out('');
+      let n = 0; while (q['X' + (n + 1)] != null) n++; const ek = 'E' + n;
+      if (q[ek] == null) return out('read=' + [M(s, 'errRetry')].filter(Boolean).join('.') + '=' + [ek, 'no', 1, 1, 15, 'NO', 'no', 'no', '', '', '', '', '', '', 'no'].join(','));
+      let saved = false; const ph = String(q.ApiPhone || '').replace(/\D/g, ''), call = String(q.ApiCallId || '');
+      if (s && ph && n > 1 && !['rep', 'repme', 'repinfo', 'orders', 'join'].includes(q.mode) && (s.cfg || {}).phoneCart !== false) {
+        try { const ans = []; for (let i = 1; i < n; i++) ans.push(q['X' + i]); const row = await cartRow(s, ph, call), st0 = replay(s, await reps(s), ans, startOf(row, call), q.mode, [], '', q.pk); await saveCart(s, ph, call + ':e', row, st0); saved = !!((st0.cart || []).length || st0.pkg); } catch (e2) { console.error('auction ivr err-save', e2.message); }
+      }
+      return bye(M(s, saved ? 'errSaved' : 'ph_1b0073'));
+    } catch (e3) { console.error('auction ivr err', e3.message); }
+    return bye(M(s, 'ph_1b0073'));
+  }
 };
 /* פרמטרי הסליקה של ימות (credit_card=...) לסכום מסוים: משותף לקו הרוכשים ולנציגים */
 function ccArgs(s, amount) {
