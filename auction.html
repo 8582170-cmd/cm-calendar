@@ -238,6 +238,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 .psr{position:absolute;inset-inline:0;top:calc(100% + 4px);z-index:40;background:#fff;border:1px solid #ddd;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.15);max-height:min(60vh,440px);overflow:auto;display:none}.psr.on{display:block}
 .psr button{display:flex;gap:10px;align-items:center;width:100%;padding:8px 10px;border:0;border-bottom:1px solid #f0ede6;background:none;font:inherit;text-align:start;cursor:pointer;color:#222}.psr button:hover,.psr button.act{background:#f6f3ec}
 .psr img{width:46px;height:46px;object-fit:contain;border-radius:8px;background:#f7f7f7;flex:none}.psr .pn{font-weight:700;color:var(--navy,#1f3a5f);white-space:nowrap}.psr .pt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.psr .pp{color:#666;font-size:14px;white-space:nowrap}.psr .none{padding:12px;color:#666}
+#qtoast.wide{width:min(92vw,520px);max-width:none;text-align:center;border-radius:16px;line-height:1.45;white-space:normal}
 </style>
 <script src="/assets/a11y.js?v=9" defer></script>
 <script src="/assets/sitemsg.js?v=3" defer></script>
@@ -531,7 +532,15 @@ function buyView(){
       var im=window.MLScene&&MLScene.cardImg?MLScene.cardImg(S.pkgs,k.id,{bg:(S.cfg.scene||{}).bg}):'';
       var tl=bn?'<div class="pkc-bn"><span class="pkc-bt">🎁 בונוס במתנה'+(B.mode==='choose'?' לבחירה':'')+'</span><div class="pkc-bi">'+bonTiles(k,false)+'</div></div>':'';
       return '<div class="pkc-c'+(on?' on':'')+(im?' hasimg':'')+'" data-k="'+esc(k.id)+'">'+(String(k.id)===BEST?'<span class="pkc-best">הכי משתלם</span>':'')+im+'<h3><span>'+esc(t1)+'</span><span>'+esc(t2)+'</span></h3>'+(sm?'<p class="pkc-s">'+esc(sm)+'</p>':'')+tl+'<div class="pkc-p">'+nis(k.price)+'</div><button type="button" class="pkc-b" data-k="'+esc(k.id)+'" aria-pressed="'+on+'"'+(S.open?'':' disabled')+'>'+(on?'✓ נבחרה':'בחרו את '+esc(nm))+'</button>'+'</div>'}).join('')+'</div>'}
-  document.addEventListener('click',function(e){var b=e.target.closest&&(e.target.closest('.pkc-b')||e.target.closest('.pkc-c[data-k]'));if(!b||b.disabled||!S.open)return;var id=b.dataset.k;var nk=S.pkgs.filter(function(k){return String(k.id)===id})[0]||null,was=PKS.length;pickPkg(nk,function(x){if(x)bonusPop(x)});drawPkgs();drawGrid();drawSum();if(!was&&PKS.length){var t=document.querySelector('.cols');if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}});
+  document.addEventListener('click',function(e){var b=e.target.closest&&(e.target.closest('.pkc-b')||e.target.closest('.pkc-c[data-k]'));if(!b||b.disabled||!S.open)return;var id=b.dataset.k;var nk=S.pkgs.filter(function(k){return String(k.id)===id})[0]||null,was=PKS.length;pickPkg(nk,function(x){if(x)bonusPop(x)});drawPkgs();drawGrid();drawSum();
+    if(nk&&inPKS(nk)&&PKS.length>was){var nm=String(nk.name||'').replace(/^\s*חביל[הת]\s+/,''),pick=nk.kind==='free'||nk.kind==='credit';
+      /* הודעה שהחבילה נוספה, והשלב הבא */
+      pkToast('✓ '+nm+' נוספה לסל ('+nis(nk.price)+')'+(pick?'. עכשיו בוחרים '+(nk.kind==='free'?(+nk.qty||'')+' כרטיסים':'כרטיסים')+' מכל האוצרות':''));
+      /* חבילה שבוחרים בה כרטיסים: מעבר לכל האוצרות. בעיצוב "חדר האוצרות" זה דף נפרד (#/catalog) */
+      if(pick&&!was&&document.documentElement.classList.contains('lk-vault')){if(location.hash!=='#/catalog')location.hash='#/catalog';setTimeout(function(){window.scrollTo(0,0)},60)}
+      else if(!was){var t=document.querySelector('.cols');if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}}});
+  function pkToast(msg){var t=$('qtoast');if(!t){t=document.createElement('div');t.id='qtoast';t.className='qtoast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t)}
+    t.textContent=msg;t.classList.remove('rm');t.classList.add('wide');t.classList.remove('on');void t.offsetWidth;t.classList.add('on');clearTimeout(addToast.t);addToast.t=setTimeout(function(){t.classList.remove('on')},4500)}
   function drawPkgs(){var el=$('pkgs');if(!el)return;
     var SC=S.cfg&&S.cfg.scene;
     if(cnP()&&S.pkgs.length){el.style.display='block';el.innerHTML=pkCards();return}
@@ -551,8 +560,11 @@ function buyView(){
   function payBar(r){var h=document.documentElement,b=$('cnpaybar');if(!h.classList.contains('cn')||!S.open){if(b)b.hidden=true;h.classList.remove('cnpb');return}
     if(!b){b=document.createElement('button');b.type='button';b.id='cnpaybar';b.className='cn-paybar';b.hidden=true;b.innerHTML='<span></span><b>לתשלום ←</b>';b.onclick=function(){cartOpen(false);payView(true)};document.body.appendChild(b)}
     var c=r&&!r.error?r.count:0,on=c>0||DON>0;b.hidden=!on;h.classList.toggle('cnpb',on);if(on)b.firstChild.textContent=(c?(c===1?'כרטיס אחד':c+' כרטיסים')+' · ':'')+nis((r&&!r.error?r.amount:0)+(DON||0))}
-  function cartSync(r){payBar(r);if(isV2())v2Prog(r);var pt=$('cnpayt');if(pt){var c0=r&&!r.error?r.count:0;pt.textContent=c0?'בחרתם '+c0+' כרטיסים'+(PKS.length?(PKS.length>1?' בחבילות ':' בחבילה ')+PKS.map(function(k){return String(k.name||'').replace(/^חבילה\s+/,'')}).join(' + '):'')+' · סה"כ '+nis(r.amount+(DON||0)):'בוחרים אוצרות או חבילה, ומשלמים כאן בתשלום מאובטח'}
-    var f=$('cartfab');if(!f)return;var n=r&&!r.error?r.count:0;f.querySelector('b').textContent=n;f.classList.toggle('has',n>0);f._n=n;cartVis();f.setAttribute('aria-label','הסל שלי, '+n+' כרטיסים');if($('cartdr')&&$('cartdr').classList.contains('on'))cartDraw(r)}
+  /* חבילה שנבחרה לפני שנבחרו כרטיסים (למשל אוצר הנחת): הסל מציג את מחיר החבילה, כדי שיהיה ברור שהיא נוספה */
+  function pkOnly(r){return (!r||r.error==='empty')&&PKS.length?PKS.reduce(function(t,k){return t+(+k.price||0)},0):0}
+  function boxCnt(r){var n=r&&!r.error?r.count:0,p=n?0:pkOnly(r);return p?nis(p):n}
+  function cartSync(r){payBar(r);if(isV2())v2Prog(r);var pt=$('cnpayt');if(pt){var c0=r&&!r.error?r.count:0,p0=pkOnly(r);pt.textContent=!c0&&p0?'בחרתם '+PKS.map(function(k){return String(k.name||'').replace(/^חבילה\s+/,'')}).join(' + ')+' · '+nis(p0)+' · עכשיו בוחרים את הכרטיסים':c0?'בחרתם '+c0+' כרטיסים'+(PKS.length?(PKS.length>1?' בחבילות ':' בחבילה ')+PKS.map(function(k){return String(k.name||'').replace(/^חבילה\s+/,'')}).join(' + '):'')+' · סה"כ '+nis(r.amount+(DON||0)):'בוחרים אוצרות או חבילה, ומשלמים כאן בתשלום מאובטח'}
+    var f=$('cartfab');if(!f)return;var n=r&&!r.error?r.count:0;f.querySelector('b').textContent=boxCnt(r);f.classList.toggle('has',n>0||pkOnly(r)>0);f._n=n;cartVis();f.setAttribute('aria-label','הסל שלי, '+n+' כרטיסים');if($('cartdr')&&$('cartdr').classList.contains('on'))cartDraw(r)}
   /* הכפתור הצף לא מופיע מיד בכניסה: רק אחרי גלילה מעבר למסך הראשון, או כשכבר יש כרטיסים בתיבה */
   function cartVis(){var f=$('cartfab');if(!f)return;var m=document.querySelector('section.prods'),past=m?m.getBoundingClientRect().top<window.innerHeight*.6:(window.scrollY||document.documentElement.scrollTop||0)>160;f.classList.toggle('show',(f._n||0)>0||past||$('cartdr').classList.contains('on'))}
   /* בונוס כרטיסים: שורות המתנה וכמה חסר לבונוס הבא, לפי AuctionPrice */
@@ -688,7 +700,7 @@ function buyView(){
     /* דפי הארגון (צור קשר, הצטרפות לרשימה ועוד) בתפריט העליון, במקום שורה נפרדת */
     if(window.MLOrg&&c.org){var OL=MLOrg.tabs(c.org);if(OL.length)orgBind(c.org);OL.forEach(function(x){if(menu.some(function(m){return m.t===x[1]}))return;if(x[2]==='pop')menu.push({pop:1,t:x[1]});else if(x[2]==='link')menu.push({href:x[3],t:x[1],same:1});else menu.push({href:'?s='+SLUG+'&view=org&p='+x[0],t:x[1],same:1})})}
     MLCine.top(k,{title:c.title,logo:c.logo,menu:menu,qv:!!k.prods,box:!!$('cartfab'),onBox:function(){cartOpen(true)}});
-    var r=S.open?AuctionPrice.price(S.products,pkArg(),items(),bpArr()):null;MLCine.count(r&&!r.error?r.count:0);lookTop(c,k);lookPages(c);v2Init()}
+    var r=S.open?AuctionPrice.price(S.products,pkArg(),items(),bpArr()):null;MLCine.count(boxCnt(r));lookTop(c,k);lookPages(c);v2Init()}
   /* מראה "חדר האוצרות": דפים נפרדים (דף בית, כל האוצרות, חבילות, שאלות ודפי מידע) לפי הכתובת (#/catalog וכו'),
      והחלקים של דף הבית והתחתית מתוך /assets/auction/<מכירה>/vault.json (טקסטים שאושרו). רק תצוגה: הסל והתשלום משותפים */
   /* חבילות, כרטיסי מתנה והגרלות מיוחדות בסגנון האתר החדש. הכפתורים מפעילים את הכפתורים המקוריים (אותו סל ואותו חישוב) */
@@ -1003,7 +1015,7 @@ function buyView(){
         if(L.pot!==false&&c.progress){get({a:'progress',s:SLUG}).then(function(j){var e=$('lkpot');if(e&&j._st===200&&j.amount!=null)e.innerHTML='<div class="lk-pt">סכום שנצבר עד כה</div><div class="lk-pn">'+nis(j.amount)+'</div>'}).catch(function(){})}},750)}}
   /* הודעה קטנה אחרי הוספת כרטיס: "הוספת מוצר 5 בהצלחה" (המילה "מוצר" לפי הטקסט שהוגדר למכירה) */
   function addToast(id,rm){var pr=(S.products||[]).filter(function(x){return String(x.id)===String(id)})[0];if(!pr)return;var t=$('qtoast');if(!t){t=document.createElement('div');t.id='qtoast';t.className='qtoast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t)}
-    t.textContent=(rm?'✓ מחקת ':'✓ הוספת ')+X('prodNo')+' '+pr.num+' בהצלחה';t.classList.toggle('rm',!!rm);t.classList.remove('on');void t.offsetWidth;t.classList.add('on');clearTimeout(addToast.t);addToast.t=setTimeout(function(){t.classList.remove('on')},1900)}
+    t.classList.remove('wide');t.textContent=(rm?'✓ מחקת ':'✓ הוספת ')+X('prodNo')+' '+pr.num+' בהצלחה';t.classList.toggle('rm',!!rm);t.classList.remove('on');void t.offsetWidth;t.classList.add('on');clearTimeout(addToast.t);addToast.t=setTimeout(function(){t.classList.remove('on')},1900)}
   /* תמונות בגודל טבעי (cfg.imgNat): יחס התמונה קובע את גובה הכרטיס, והכרטיסים מסתדרים בשורות של 8 פיקסלים */
   function natAr(im){var c=im.closest('.prod');if(c&&im.naturalWidth&&im.naturalHeight)c.style.setProperty('--ar',(im.naturalWidth/im.naturalHeight).toFixed(4))}
   function natLay(){var g=$('grid');if(!g||!document.documentElement.classList.contains('nat'))return;cancelAnimationFrame(natLay.t);natLay.t=requestAnimationFrame(function(){[].forEach.call(g.querySelectorAll('.prod'),function(c){c.style.gridRowEnd='span '+Math.ceil((c.offsetHeight+30)/8)})})}
@@ -1111,7 +1123,7 @@ function buyView(){
     var cm=capAll();if(cm)mlNote(cm);
     catSync();cartSave();
     if(window.MLJourney)MLJourney.prog($('jprog'),jv(),S.products,qty,S.open);
-    var el=$('sum'),r=AuctionPrice.price(S.products,pkArg(),items(),bpArr()),note='',c=S.cfg;if(r.error==='empty'&&DON>0)r={amount:0,count:0,lines:[],left:null,pkgPrice:0,extra:0,bonus:0};cartSync(r);bnNew(r);upsell(r);if(window.MLCine){MLCine.sync(qty);MLCine.count(r&&!r.error?r.count:0)}
+    var el=$('sum'),r=AuctionPrice.price(S.products,pkArg(),items(),bpArr()),note='',c=S.cfg;if(r.error==='empty'&&DON>0)r={amount:0,count:0,lines:[],left:null,pkgPrice:0,extra:0,bonus:0};cartSync(r);bnNew(r);upsell(r);if(window.MLCine){MLCine.sync(qty);MLCine.count(boxCnt(r))}
     var FQ=PKS.filter(function(k){return k.kind==='free'}).reduce(function(a,k){return a+(+k.qty||0)},0),HC=PKS.some(function(k){return k.kind==='credit'});
     if(pkg&&!r.error){if(FQ)note=r.left&&r.left.tickets?'נותרו '+r.left.tickets+' כרטיסים לחלוקה מתוך '+FQ:'ניצלתם את כל הכרטיסים בחבילה';
       else if(HC)note=r.left&&r.left.credit?'נותרו '+nis(r.left.credit)+' לניצול מתוך החבילה':'ניצלתם את כל שווי החבילה';
