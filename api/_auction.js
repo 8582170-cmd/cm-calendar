@@ -148,7 +148,7 @@ const drawSort = (s, L) => { const o = ((s.cfg || {}).drawOrder || []), hp = hpO
 function cfgOf(s) {
   const c = s.cfg || {};
   return { title: c.title || s.name || '', sub: c.sub || '', drawAt: c.drawAt || '', drawTime: c.drawTime || '', winners: c.winners !== false, cd: { open: !(c.cd && c.cd.open === false), close: !(c.cd && c.cd.close === false), draw: !(c.cd && c.cd.draw === false) }, openAt: c.openAt || '', closeAt: c.closeAt || '', phoneLine: c.phoneLine || '', goal: +c.goal || 0,
-    repWeb: ['start', 'end', 'both', 'after', 'off'].includes(c.repWeb) ? c.repWeb : 'end', repPhone: ['start', 'pay', 'both', 'after', 'off'].includes(c.repPhone) ? c.repPhone : 'pay', repAfterWeb: !!c.repAfterWeb || c.repWeb === 'after', repAfterPhone: !!c.repAfterPhone || c.repPhone === 'after', /* לבקש קוד נציג גם אחרי התשלום (למי שלא הקיש לפני) */
+    repWeb: ['start', 'end', 'both', 'after', 'off'].includes(c.repWeb) ? c.repWeb : 'end', repPhone: ['start', 'pay', 'both', 'after', 'last', 'off'].includes(c.repPhone) ? c.repPhone : 'pay', repAfterWeb: !!c.repAfterWeb || c.repWeb === 'after', repAfterPhone: !!c.repAfterPhone || c.repPhone === 'after', /* לבקש קוד נציג גם אחרי התשלום (למי שלא הקיש לפני) */
     repSkip: c.repSkip !== false, priceMode: c.priceMode === 'one' ? 'one' : 'each',
     allowUnpaid: c.allowUnpaid === true, repOrders: ['pending', 'paid'].includes(c.repOrders) ? c.repOrders : 'off', cashRep: c.cashRep === true, repCard: c.repCard === true, repPay: payList(c.repPay) || ['cash'], hearCart: c.hearCart === true,
     winNames: ['first', 'full', 'init'].includes(c.winNames) ? c.winNames : '', winCity: c.winCity !== false, progress: { on: !!(c.progress && c.progress.on), amount: !(c.progress && c.progress.amount === false), reps: !(c.progress && c.progress.reps === false), groups: !(c.progress && c.progress.groups === false), products: !(c.progress && c.progress.products === false) },
@@ -275,6 +275,8 @@ async function makeOrder(s, b, channel, meta, id) {
 async function markPaid(id, extra) {
   const U = await db('auction_order?id=eq.' + enc(id) + '&status=neq.paid', { method: 'PATCH', body: JSON.stringify({ ...(extra || {}), status: 'paid', paid_at: new Date().toISOString() }) });
   const o = U && U[0]; if (!o) return { already: true };
+  /* מתרים שהוקש בטלפון לפני התשלום (answers.pendRep): הרכישה נרשמת על שמו רק עכשיו, כשהיא שולמה */
+  const pr0 = +((o.answers || {}).pendRep); if (pr0 && !o.rep_id) { await db('auction_order?id=eq.' + enc(o.id) + '&rep_id=is.null', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ rep_id: pr0, rep_src: 'last' }) }).catch(e => console.error('pendRep', e.message)); o.rep_id = pr0; }
   const n = (o.lines || []).reduce((t, L) => t + (+L.n || 0), 0);
   if (n > 0) {
     let first = await db('rpc/auction_serials', { method: 'POST', body: JSON.stringify({ p_sale: o.sale_id, p_n: n }) });

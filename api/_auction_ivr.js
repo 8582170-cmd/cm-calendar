@@ -100,6 +100,7 @@ const MSG = {
   ordTix: ['שמיעת ההזמנות: לפני מספרי הכרטיסים', 'מספרי הכרטיסים בהזמנה זו'],
   ordNoTix: ['שמיעת ההזמנות: אין עדיין מספרי כרטיסים', 'לרכישה זו עדיין לא הוקצו מספרי כרטיסים'],
   ordManyTix: ['שמיעת ההזמנות: יותר מדי טווחים להקראה', 'בהזמנה זו {מספר} כרטיסים. את המספרים המלאים אפשר לראות במייל או באתר'],
+  repWill: ['קוד מתרים לפני התשלום: הרכישה תירשם על שם המתרים', 'הרכישה תירשם על שם {שם}'],
   repHas: ['פרטי הרוכש: האם יש קוד נציג', 'האם יש לכם קוד של נציג? אם כן הקישו 1, אם לא הקישו 2'],
   infoBad: ['פרטי הרוכש: לא נקלט דיבור', 'לא נקלט, נסו שוב'],
   infoToKb: ['פרטי הרוכש: אחרי 3 ניסיונות דיבור שלא נקלטו', 'לא הצלחנו לזהות את הדיבור. נא להקליד באותיות'],
@@ -1501,7 +1502,7 @@ module.exports = async (req, res) => {
           await saveInfo(r); await nedDone();
           return bye(parts.concat(M(s, 'end')));
         };
-        const wantRep = o.status === 'paid' && c.repAfterPhone && !o.rep_id;
+        const wantRep = o.status === 'paid' && c.repAfterPhone && !o.rep_id && !(o.answers || {}).pendRep;
         const askRep = (parts, v) => out('read=' + parts.filter(Boolean).join('.') + '=' + [v, 'no', 10, 1, 15, 'NO', 'no', 'no', '', '', '', '', '', '', 'no'].join(','));
         const repQ = M(s, 'ph_96cc9f'), askRQ = parts => out('read=' + parts.concat(M(s, 'repHas')).filter(Boolean).join('.') + '=' + ['RQ', 'no', 1, 1, 10, 'NO', 'no', 'no', '', '1.2', '', '', '', '', 'no'].join(','));
         if (o.status === 'paid' && INFO.length && !BEFORE && Object.keys(q).some(k => /^[ICK]\d_\d$/.test(k))) return fin([]); /* כבר בשלב פרטי הרוכש */
@@ -1530,7 +1531,7 @@ module.exports = async (req, res) => {
             if (r && r.late) return bye(T('התשלום התקבל, אבל המכירה כבר נסגרה, ולכן עוד לא הונפקו כרטיסים. מנהל המכירה יחזור אליכם'));
             await A().nedHookApply(s, o.id).catch(e => console.error('ned hook apply', e.message)); /* השם שימות קלטו, אם עדכון נדרים כבר הגיע */
             const P1 = [M(s, 'paidOk')].concat(noSay(no), said({ serials: await serials() }));
-            return c.repAfterPhone && !o.rep_id ? askRQ(P1) : fin(P1);
+            return c.repAfterPhone && !o.rep_id && !(o.answers || {}).pendRep ? askRQ(P1) : fin(P1);
           }
           await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'failed', callback: rec }) }).catch(() => {});
           if (cartOn) { await saveCart(s, ph, call + ':f', null, { cart: o.items || [], pkg: o.pkg_id ? { id: o.pkg_id } : null }).catch(() => {}); return bye(M(s, 'payFail')); }
@@ -1542,6 +1543,23 @@ module.exports = async (req, res) => {
         if (BEFORE && INFO.length && o.status !== 'paid' && q.CreditCard_CODE == null && !(o.answers || {}).infoDone) {
           const first = !Object.keys(q).some(k => /^[ICK]\d_\d$/.test(k)), r = await collect(first ? pre : []); if (r.resp) return r.v;
           await saveInfo(r); preP = [];
+        }
+        /* קוד מתרים כשלב האחרון לפני התשלום (repPhone = last): נשאל אחרי הפרטים. המתרים נשמר בהזמנה כ"ממתין" (answers.pendRep),
+           והרכישה נרשמת על שמו רק כשהתשלום מצליח (markPaid). משתנים: LQ (1 יש קוד, 2 אין), LA ו-LA2 (הקוד, וניסיון שני) */
+        if (c.repPhone === 'last' && o.status !== 'paid' && !o.rep_id && q.CreditCard_CODE == null) {
+          const askLQ = parts => out('read=' + parts.concat(M(s, 'repHas')).filter(Boolean).join('.') + '=' + ['LQ', 'no', 1, 1, 10, 'NO', 'no', 'no', '', '1.2', '', '', '', '', 'no'].join(','));
+          if (q.LQ == null) return askLQ(preP);
+          if (String(q.LQ) === '1') {
+            if (q.LA == null && q.LA2 == null) return askRep([repQ], 'LA');
+            const code = String(q.LA2 != null ? q.LA2 : q.LA).replace(/\D/g, '');
+            if (code && !/^0+$/.test(code) && !(o.answers || {}).pendRep) {
+              const pc = code.length >= 9 ? A().phoneN(code) : '', r = (await db('auction_rep?sale_id=eq.' + s.id + '&' + (pc ? 'or=(phone.eq.' + pc + ',phone2.eq.' + pc + ')' : 'code=eq.' + code) + '&active=is.true&select=id,name&limit=1').catch(() => []))[0];
+              if (r) { await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ answers: { ...(o.answers || {}), pendRep: r.id } }) }).catch(() => {});
+                preP = [M(s, 'repWill', { 'שם': r.name && !/^נציג טלפוני/.test(r.name) ? r.name : 'המתרים' })]; }
+              else if (q.LA2 == null) return askRep([M(s, 'ph_9a8a13'), M(s, 'ph_7ee54f')], 'LA2');
+              else preP = [M(s, 'ph_9a8a13')];
+            } else preP = [];
+          } else preP = [];
         }
         if (payLater) { await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { ...(o.callback || {}), later: true } }) }).catch(() => {}); }
         if (payLater) return bye(preP.concat(M(s, 'later', { 'סכום': nis(o.amount) })));
