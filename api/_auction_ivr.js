@@ -471,7 +471,7 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
   st.entry = st.phase; st.entryFrom = st.prodFrom; /* השלב הראשון בשלוחה: חזרה ממנו = יציאה לשלוחה שמעל בימות */
   st.first = st.msg; /* הודעות של הכניסה הישירה (למשל ההסבר לפני הדפדוף), מושמעות אחרי הפתיחה */
   /* אפס = שלב אחורה (סולמית לבד ושקט נשלחים מימות כאותו ערך, ולכן לא משמשים לחזרה). כוכבית = יציאה לשלוחה הראשית של הקו */
-  const BACK = { donpick: 'menu', bonusAsk: 'pkg', hearp: () => st.hb || 'more', bonus: 'pkg', pkg: 'menu', pkadd: 'pkg', pkrm: 'edm', prod: () => st.prodFrom || 'menu', prodok: 'prod', brw: 'menu', qty: () => st.fromBrw ? 'brw' : 'prod', qtyok: () => st.fromBrw ? 'brw' : 'prod', after: 'brw', more: 'menu', bpick: () => st.bpNext === 'SUM' ? 'more' : st.bpNext || 'more', edm: 'more', edit: 'edm', del: 'edm', delok: 'del', absask: () => st.absNext || 'more', editq: 'edit', editok: 'editq', sum: 'more', payhow: 'sum', allp: 'menu', don: () => st.DAM.length ? 'donpick' : 'menu', donok: 'don', repinfo: 'sum', repArea: 'repinfo', repList: 'repinfo', cashph: 'repinfo' };
+  const BACK = { sumdel: 'sum', donpick: 'menu', bonusAsk: 'pkg', hearp: () => st.hb || 'more', bonus: 'pkg', pkg: 'menu', pkadd: 'pkg', pkrm: 'edm', prod: () => st.prodFrom || 'menu', prodok: 'prod', brw: 'menu', qty: () => st.fromBrw ? 'brw' : 'prod', qtyok: () => st.fromBrw ? 'brw' : 'prod', after: 'brw', more: 'menu', bpick: () => st.bpNext === 'SUM' ? 'more' : st.bpNext || 'more', edm: 'more', edit: 'edm', del: 'edm', delok: 'del', absask: () => st.absNext || 'more', editq: 'edit', editok: 'editq', sum: 'more', payhow: 'sum', allp: 'menu', don: () => st.DAM.length ? 'donpick' : 'menu', donok: 'don', repinfo: 'sum', repArea: 'repinfo', repList: 'repinfo', cashph: 'repinfo' };
   const NOMORE = !!(((s.cfg || {}).ivr || {}).noMore), IVC = (s.cfg || {}).ivr || {}, SILN = A().silN(IVC), WAIT = SILN > 0 && +IVC.silY === SILN ? fy(s, 'sil' + SILN) : '';
   const KEYS = keysOf(s.cfg), NUMPH = new Set(['repArea', 'cashph', 'edit', 'editq', 'don', 'prod', 'qty']);
   const optKey = (ph, k) => {
@@ -606,6 +606,8 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
     if (st.phase === 'prod') {
       st.noLeft = false;
       if (WAIT && v) st.msg.push(WAIT); /* שקט קצר אחרי הקשת המוצר: לסולמית ולהחזרת הטלפון לאוזן */
+      /* הזמן נגמר בלי הקשה (None): שואלים שוב. רק סולמית לבד (ערך ריק) מעבירה לסיום ולתשלום. בלי זה, מי שחשב כמה שניות הגיע לסיכום, ושם הקשת 3 מחקה את כל הבחירה */
+      if (raw === 'None') { st.msg.push(T('לא התקבלה הקשה')); continue; }
       if (empty && st.prodFrom === 'more' && (st.cart.length || st.pkg)) { /* סולמית לבד: לסיום ולתשלום (גם מהסל השמור וגם מ"למוצר נוסף") */ const q = quote(); if (q.error) st.msg.push(T(q.message || 'לא נבחרו כרטיסים')); else goSum(); continue; }
       const p = prods.find(x => String(x.num) === v);
       if (!p) { st.msg.push(T('מוצר ' + v + ' לא נמצא')); continue; }
@@ -721,8 +723,13 @@ function replay(s, R, ans, saved, mode, PUB, callerPh, pk, prev) {
     if (st.phase === 'sum') {
       if (v === '1') st.phase = repAsk('pay') && !st.rep ? 'repB' : toPay();
       else if (v === '2') st.phase = 'more';
-      else if (v === '3') { st.cart = []; st.pkg = null; st.phase = 'menu'; st.msg.push(M(s, 'ph_9a3eea')); }
+      else if (v === '3') st.phase = 'sumdel'; /* מחיקת כל הבחירה: רק אחרי אישור */
       else st.msg.push(M(s, 'ph_fbcd01'));
+      continue;
+    }
+    if (st.phase === 'sumdel') {
+      if (v === '9') { st.cart = []; st.pkg = null; st.pks = []; st.bonus = ''; st.bonusBy = {}; st.phase = 'menu'; st.msg.push(M(s, 'ph_9a3eea')); }
+      else st.phase = 'sum';
       continue;
     }
   }
@@ -1416,6 +1423,7 @@ module.exports = async (req, res) => {
       case 'qtyok': case 'editok': return rd([M(s, 'qtyConfirm')], 1, 1, '1.2');
       case 'bpick': { const G = st.bpG || { pr: 0, n: 1 }; return rdE([M(s, st.bpMode === 'left' ? 'bonusLeft' : 'bonusPick', { 'כרטיסים': G.n === 1 ? 'כרטיס בונוס' : G.n + ' כרטיסי בונוס', 'סכום': nis(G.pr) })], PL, 1); }
       case 'more': { const ed = st.cart.length > 0 || !!st.pkg; return rd([st.usedSaid ? '' : st.leftSay(), M(s, 'moreMenu')].concat(cartOn ? [M(s, 'moreSave')] : [], ed ? [M(s, 'moreEdit')] : []), 1, 1, '1.2.3' + (cartOn ? '.4' : '') + (ed ? '.5' : '')); }
+      case 'sumdel': return rd([T('האם למחוק את כל הבחירה ולהתחיל מחדש? למחיקה הקישו 9. לחזרה לסיכום הקישו כל מקש אחר')], 1, 1);
       case 'sum': { const Q = st.quote, dn = st.don > 0 ? T('כולל תרומה בסך ' + nis(st.don)) : ''; return rd([Q.count > 0 || st.pkg ? M(s, 'sum', { 'כרטיסים': Q.count, 'חבילה': st.pks.length > 1 ? ' בחבילות ' + st.pks.map(x => x.name).join(', ') : st.pkg ? (pkgNameRaw(s, st.pkg) ? { raw: M(s, 'ph_57bd9f') + '.' + pkgNameRaw(s, st.pkg) } : ' בחבילת ' + st.pkg.name) : '', 'סכום': nis(Q.amount) }) : T('תרומה בסך ' + nis(st.don) + ' ללא כרטיסים'), Q.bonus > 0 ? T('כולל ' + (Q.bonus === 1 ? 'כרטיס בונוס אחד' : Q.bonus + ' כרטיסי בונוס') + ' במתנה') : '', dn && (Q.count > 0 || st.pkg) ? dn : '', M(s, 'sumMenu')], 1, 1, '1.2.3'); }
       case 'later': case 'pay': {
         const payLater = st.phase === 'later' && q.CreditCard_CODE == null;
@@ -1485,7 +1493,8 @@ module.exports = async (req, res) => {
             if (ph && (got.name || got.city || got.addr)) await A().customer(s, { phone: ph, name: got.name || '', city: got.city || '', addr: got.addr || '' }); } catch (e) { console.error('phone info', e.message); }
         };
         /* קבלה ועדכון העסקה בנדרים (אם הוגדר מפתח API) - אחרי שהפרטים נשמרו */
-        const nedDone = () => A().nedPhone(s, o.id).catch(e => console.error('ned phone', e.message));
+        /* קבלה ועדכון בנדרים: ברקע, כדי שהודעת הסיום לא תחכה לנדרים (עד שתי קריאות של כמה שניות). בלי שירות ברקע: מחכים עד 3 שניות, ואם לא הסתיים - ההשלמה בניתוק */
+        const nedDone = () => { const p = A().nedPhone(s, o.id).catch(e => console.error('ned phone', e.message)); if (globalThis.__waitUntil) { globalThis.__waitUntil(p); return Promise.resolve(); } return Promise.race([p, new Promise(r => setTimeout(r, 3000))]); };
         const fin = async parts => {
           if (!INFO.length || BEFORE) { await nedDone(); return bye(parts.concat(M(s, 'end'))); }
           const r = await collect(parts); if (r.resp) return r.v;
