@@ -119,11 +119,13 @@ function winName(mode, x) {
 }
 /* שם הזוכה מתפרסם רק אחרי שהמנהל אישר אותו (cfg.namePub[מזהה ההגרלה] = {n: השם שאושר}). עד אז לציבור: מספר הרכישה ושתי הספרות או האותיות האחרונות של הטלפון או המייל.
    rows: שורות auction_draw (עם ticket_id). מחזיר Map: מזהה ההגרלה -> {name, city, pend}. שלוש קריאות למסד לכל היותר */
+/* הזמנות לפי רשימת מזהים, במנות של 80 (כתובת הבקשה לא ארוכה מדי כשיש הרבה זוכים) */
+async function ordersIn(ids, sel) { const out = []; for (let i = 0; i < ids.length; i += 80) { const L = await db('auction_order?id=in.(' + ids.slice(i, i + 80).map(x => '"' + x + '"').join(',') + ')&select=' + sel).catch(() => []); out.push(...(L || [])); } return out; }
 async function pubWho(s, rows, mode, withCity) {
   /* namePol: auto = השם מתפרסם מיד (בלי אישור), ono / tail = האם להציג עד האישור את מספר הרכישה / את הטלפון או המייל בכוכביות */
   const POL = { auto: false, ono: true, tail: true, ...((s.cfg || {}).namePol || {}) }, NP = POL.auto ? {} : (s.cfg || {}).namePub || {}, out = new Map(), cids = [...new Set(rows.map(r => r.customer_id).filter(Boolean))], tids = [...new Set(rows.map(r => r.ticket_id).filter(Boolean))]; /* כל השורות: שם הזוכה נלקח מהרכישה שבה נקנה הכרטיס */
   const [CU, TK] = await Promise.all([cids.length ? db('auction_customer?id=in.(' + cids.join(',') + ')&select=id,name,city,phone,email').catch(() => []) : [], tids.length ? db('auction_ticket?id=in.(' + tids.join(',') + ')&select=id,order_id').catch(() => []) : []]);
-  const oids = [...new Set((TK || []).map(x => x.order_id).filter(Boolean))], O = oids.length ? await db('auction_order?id=in.(' + oids.map(x => '"' + x + '"').join(',') + ')&select=id,no,name,phone,email').catch(() => []) : [];
+  const oids = [...new Set((TK || []).map(x => x.order_id).filter(Boolean))], O = await ordersIn(oids, 'id,no,name,phone,email');
   const cu = new Map((CU || []).map(x => [x.id, x])), tk = new Map((TK || []).map(x => [x.id, x.order_id])), oo = new Map((O || []).map(x => [x.id, x.no])), oF = new Map((O || []).map(x => [x.id, x]));
   for (const r of rows) {
     /* שם, טלפון ומייל: מהרכישה של הכרטיס הזוכה (ולא מהתורם, שיכול לאחד כמה רכישות מאותו טלפון). אם ברכישה אין שם: מהתורם */
@@ -224,6 +226,17 @@ async function customer(s, o, meta) {
   const N = await db('auction_customer', { meta: meta || null, method: 'POST', body: JSON.stringify({ sale_id: s.id, ...row, phone: ph || null, email: em || null }) });
   return N && N[0];
 }
+/* פרטים שהגיעו אחרי שההזמנה נוצרה (שם מנדרים, עיר/כתובת מהטלפון): עם שם - ההזמנה והכרטיסים עוברים לתורם של השם הזה (מאותו טלפון);
+   בלי שם - העיר והכתובת נשמרות בתורם של ההזמנה עצמה (לא בתורם הראשון של הטלפון) */
+async function orderDonor(s, o, info) {
+  const nm = clean(info.name, 80), city = clean(info.city, 60), addr = clean(info.addr, 160);
+  if (nm && (phoneN(o.phone) || mailN(o.email))) { const cN = await customer(s, { phone: o.phone, email: o.email, name: nm, city, addr }).catch(() => null);
+    if (cN && cN.id && cN.id !== o.customer_id) { await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ customer_id: cN.id }) });
+      await db('auction_ticket?order_id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ customer_id: cN.id }) }); }
+    return cN; }
+  if (o.customer_id && (city || addr)) await db('auction_customer?id=eq.' + o.customer_id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ...(city ? { city } : {}), ...(addr ? { addr } : {}) }) }).catch(() => {});
+  return null;
+}
 const newId = () => 'au' + crypto.randomBytes(11).toString('hex');
 /* החבילות של הזמנה: pkgs (כמה) או pkg_id (אחת) */
 /* שמות חבילות בלי חזרות: "אוצר הנחת × 20" */
@@ -270,7 +283,7 @@ async function makeOrder(s, b, channel, meta, id) {
   const cu = await customer(s, b, meta);
   const row = { id: id || newId(), sale_id: s.id, customer_id: cu ? cu.id : null, rep_id: R.rep ? R.rep.id : null, rep_src: R.rep ? R.src : null, channel, pkg_id: pkg ? pkg.id : null, pkgs: K.length > 1 ? K.map(k => k.id) : null,
     items: (b.items || []).filter(i => +i.n > 0).map(i => ({ p: +i.p, n: Math.floor(+i.n) })), lines: pr.lines, pkg_left: pr.left, amount: r2(amt + don), don, status: 'pending',
-    name: clean(b.name, 80) || (cu && cu.name) || null, phone: phoneN(b.phone) || (cu && cu.phone) || null, email: mailN(b.email) || (cu && cu.email) || null };
+    name: clean(b.name, 80) || (channel !== 'phone' && cu && cu.name) || null, /* קו הרוכשים: השם של הרכישה הוא השם שנאמר בתשלום (מגיע מנדרים), לא שם של קונה קודם מאותו טלפון */ phone: phoneN(b.phone) || (cu && cu.phone) || null, email: mailN(b.email) || (cu && cu.email) || null };
   await db('auction_order', { meta: meta || null, method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) });
   if (b.fx && Object.keys(b.fx).length) await db('auction_order?id=eq.' + row.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ answers: b.fx }) }).catch(e => console.error('auction answers', e.message));
   return { order: row, price: pr, pkg, pkgs: K, rep: R.rep };
@@ -343,12 +356,10 @@ async function nedHookApply(s, oid, tid) {
   const h = (await db('auction_ned_hook?tid=eq.' + t2 + '&select=data&limit=1'))[0]; if (!h) return { pending: true };
   const D = h.data || {}; if (D.Amount && Math.abs(+D.Amount - +o.amount) > 0.01) return { skipped: 'amount' };
   const nm = String(D.ClientName || '').trim(), an = { ...(o.answers || {}) };
-  if (nm) an.nedName = nm;
-  await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ...(nm && !o.name ? { name: nm } : {}), answers: an }) });
+  if (nm) an.nedName = nm; const setNm = !!(nm && !o.name);
+  await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ...(setNm ? { name: nm } : {}), answers: an }) });
   /* השם מנדרים (שם בעל הכרטיס) הגיע אחרי שההזמנה נוצרה: ההזמנה והכרטיסים עוברים לתורם עם השם הזה (מאותו טלפון), אם הוא לא התורם הנוכחי */
-  if (nm && !o.name && o.phone) { const cN = await customer(s, { phone: o.phone, name: nm }).catch(() => null);
-    if (cN && cN.id && cN.id !== o.customer_id) { await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ customer_id: cN.id }) }).catch(() => {});
-      await db('auction_ticket?order_id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ customer_id: cN.id }) }).catch(() => {}); } }
+  if (setNm && o.phone) await orderDonor(s, o, { name: nm }).catch(e => console.error('ned donor', e.message));
   /* בנדרים: שם בעל הכרטיס, ובסוגריים שם הרוכש מהאתר (כשהם שונים). פעם אחת לעסקה */
   const P = (s.cfg || {}).pay || {}, bn = String(o.name || '').trim();
   if (nm && bn && bn !== nm && nm.indexOf('(') < 0 && !an.nedJoin && P.apiKey && P.mosad) {
@@ -759,7 +770,7 @@ async function viewData(s) {
   const cu = new Map(CU.map(c => [c.id, c])), rp = new Map((RP || []).map(r => [r.id, r]));
   const bon = o => String((o.answers || {}).bonus || '');
   const orders = O.map(o => { const c = cu.get(o.customer_id) || {}, a = o.answers || {}, r = rp.get(o.rep_id), I = instOfO(o), cb = o.callback || {};
-    return { id: o.id, no: o.id.slice(2, 10), at: o.paid_at || o.created_at, status: o.status, channel: o.channel, name: o.name || '', phone: o.phone || '', phone2: a.phone2 || '', email: o.email || '', city: c.city || a.city || '', addr: c.addr || a.addr || '', nedName: a.nedName || '',
+    return { id: o.id, no: o.id.slice(2, 10), at: o.paid_at || o.created_at, status: o.status, channel: o.channel, name: o.name || c.name || '', phone: o.phone || c.phone || '', phone2: a.phone2 || '', email: o.email || '', city: c.city || a.city || '', addr: c.addr || a.addr || '', nedName: a.nedName || '',
       amount: +o.amount || 0, don: +o.don || 0, pkg: o.pkg_id || null, pkgs: pkgIdsOf(o), bonus: bon(o), lines: (o.lines || []).map(L => ({ p: L.p, n: +L.n || 0, pkg: +L.pkg || 0, bonus: +L.bonus || 0 })),
       rep: r ? { code: r.code, name: r.name || '' } : null, pay: payMethod(o), inst: I.n > 1 ? I : null, conf: cb.ConfirmationNumber || cb.Confirmation || '', note: cb.note || '' }; });
   return { orders, products: s.products.map(p => ({ id: p.id, num: p.num, name: p.name, price: +p.price })), pkgs: s.pkgs.map(k => ({ id: k.id, name: k.name, price: +k.price, kind: k.kind })),
@@ -890,7 +901,7 @@ function livePubBg(s, delay) { const p = (async () => { if (delay) await new Pro
 async function withWho(s, rows) {
   const cids = [...new Set(rows.map(r => r.customer_id).filter(Boolean))], tids = rows.map(r => r.ticket_id);
   const [CU, TK] = await Promise.all([cids.length ? db('auction_customer?id=in.(' + cids.join(',') + ')&select=id,name,city,phone,email') : [], tids.length ? db('auction_ticket?id=in.(' + tids.join(',') + ')&select=id,order_id') : []]);
-  const oids = [...new Set((TK || []).map(t => t.order_id))], O = oids.length ? await db('auction_order?id=in.(' + oids.map(x => '"' + x + '"').join(',') + ')&select=id,channel,rep_id,name,phone,email,no') : [];
+  const oids = [...new Set((TK || []).map(t => t.order_id))], O = await ordersIn(oids, 'id,channel,rep_id,name,phone,email,no');
   const rids = [...new Set((O || []).map(o => o.rep_id).filter(Boolean))], R = rids.length ? await db('auction_rep?id=in.(' + rids.join(',') + ')&select=id,name') : [];
   const cu = new Map((CU || []).map(c => [c.id, c])), tk = new Map((TK || []).map(t => [t.id, t])), oo = new Map((O || []).map(o => [o.id, o])), rr = new Map((R || []).map(r => [r.id, r]));
   return rows.map(r => { const c = cu.get(r.customer_id) || {}, o = oo.get((tk.get(r.ticket_id) || {}).order_id) || {}; return { ...r, name: String(o.name || '').replace(/\s+/g, ' ').trim() || c.name || '', city: c.city || '', phone: o.phone || c.phone || '', email: o.email || c.email || '', no: o.no || null, channel: o.channel || '', rep: (rr.get(o.rep_id) || {}).name || '' }; }); /* שם הזוכה מהרכישה עצמה */
@@ -1424,10 +1435,10 @@ module.exports = async (req, res) => {
     /* פרסום שם של זוכה: name = השם לפרסום (כפי שנרשם, או מתוקן). בלי name: הסתרה חוזרת. מקבל עד 30 בבת אחת (ids) */
     if (a === 'namePub') {
       const ids = (Array.isArray(b.ids) ? b.ids : [b.id]).map(Number).filter(x => x > 0).slice(0, 30); if (!ids.length) return json(res, 400, { error: 'id' });
-      const D = await db('auction_draw?sale_id=eq.' + s.id + '&id=in.(' + ids.join(',') + ')&select=id,customer_id') || []; if (!D.length) return json(res, 404, { error: 'no' });
+      const D = await db('auction_draw?sale_id=eq.' + s.id + '&id=in.(' + ids.join(',') + ')&select=id,customer_id,ticket_id') || []; if (!D.length) return json(res, 404, { error: 'no' });
       const s0 = await load(s.slug, true), np = { ...(((s0 || s).cfg || {}).namePub || {}) }, hide = b.name === null || b.hide;
-      let CU = new Map(); if (!hide && (b.name == null || b.name === '')) { const cids = [...new Set(D.map(d => d.customer_id).filter(Boolean))]; CU = new Map(((cids.length ? await db('auction_customer?id=in.(' + cids.join(',') + ')&select=id,name') : []) || []).map(x => [x.id, x.name])); }
-      for (const d of D) { if (hide) { delete np[d.id]; continue; } const n = clean(b.name != null && b.name !== '' ? b.name : CU.get(d.customer_id) || '', 80).replace(/\s+/g, ' ').trim(); if (n) np[d.id] = { n, ...(b.nt ? { nt: true } : {}), ...(b.fl ? { fl: true } : {}), by: u.email, at: new Date().toISOString() }; }
+      let CU = new Map(); if (!hide && (b.name == null || b.name === '')) { const W = await withWho(s, D); CU = new Map(W.map(w => [w.id, w.name])); } /* השם מהרכישה של הכרטיס הזוכה */
+      for (const d of D) { if (hide) { delete np[d.id]; continue; } const n = clean(b.name != null && b.name !== '' ? b.name : CU.get(d.id) || '', 80).replace(/\s+/g, ' ').trim(); if (n) np[d.id] = { n, ...(b.nt ? { nt: true } : {}), ...(b.fl ? { fl: true } : {}), by: u.email, at: new Date().toISOString() }; }
       await db('auction_sale?id=eq.' + s.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ cfg: { ...((s0 || s).cfg || {}), namePub: np }, updated_at: new Date().toISOString() }) }); drop(s.slug);
       if (cfgOf(s).live.on) { const s2 = await load(s.slug, true).catch(() => null); if (s2) livePubBg(s2); }
       return json(res, 200, { namePub: np });
@@ -1677,7 +1688,7 @@ async function ymUpload(token, path, buf) {
   if (!j || (j.responseStatus && j.responseStatus !== 'OK')) throw new Error((j && (j.message || j.responseStatus)) || r.status + ' ' + t.slice(0, 80));
 }
 module.exports.pkgIdsOf = pkgIdsOf; module.exports._hundred = { hpOf, drawSort, hundredGrant }; module.exports.silN = silN; module.exports.silUpload = silUpload;
-module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.nedHook = nedHook; module.exports.nedHookApply = nedHookApply; module.exports.nedPull = nedPull; module.exports.noteLive = PG.noteLive; module.exports.markPaid = markPaid; module.exports.phoneN = phoneN;; module.exports.drop = drop; module.exports.nedPaid = nedPaid; module.exports.notify = notify; module.exports.load = load; module.exports.tbOf = tbOf; module.exports.makeOrder = makeOrder; module.exports.cfgOf = cfgOf; module.exports.isOpen = isOpen; module.exports.repBy = repBy; module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.markPaid = markPaid; module.exports.pkgLive = pkgLive;
+module.exports.customer = customer; module.exports.orderDonor = orderDonor; module.exports.nedPhone = nedPhone; module.exports.nedHook = nedHook; module.exports.nedHookApply = nedHookApply; module.exports.nedPull = nedPull; module.exports.noteLive = PG.noteLive; module.exports.markPaid = markPaid; module.exports.phoneN = phoneN;; module.exports.drop = drop; module.exports.nedPaid = nedPaid; module.exports.notify = notify; module.exports.load = load; module.exports.tbOf = tbOf; module.exports.makeOrder = makeOrder; module.exports.cfgOf = cfgOf; module.exports.isOpen = isOpen; module.exports.repBy = repBy; module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.markPaid = markPaid; module.exports.pkgLive = pkgLive;
 module.exports._live = { livePub, liveData, pubWho };
 module.exports.autoPaid = autoPaid;
 module.exports.isCenter = isCenter; module.exports.permOf = permOf; module.exports.centerPhones = centerPhones;

@@ -1502,9 +1502,9 @@ module.exports = async (req, res) => {
         };
         /* שמירה בהזמנה ובכרטיס הלקוח (בקשה חוזרת כותבת אותו דבר). הקלטות: answers.rec_<שדה> = נתיב|שם, להאזנה בניהול */
         const saveInfo = async ({ got, recs }) => {
-          try { const o3 = (await db('auction_order?id=eq.' + o.id + '&select=answers&limit=1'))[0] || {}, an = { ...(o3.answers || {}), ...recs, infoDone: 1 }; if (got.city) an.city = got.city; if (got.addr) an.addr = got.addr; if (got.phone2) an.phone2 = got.phone2;
+          try { const o3 = (await db('auction_order?id=eq.' + o.id + '&select=answers,customer_id,phone,email&limit=1'))[0] || {}, an = { ...(o3.answers || {}), ...recs, infoDone: 1 }; if (got.city) an.city = got.city; if (got.addr) an.addr = got.addr; if (got.phone2) an.phone2 = got.phone2;
             await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ...(got.name ? { name: got.name } : {}), answers: an }) });
-            if (ph && (got.name || got.city || got.addr)) await A().customer(s, { phone: ph, name: got.name || '', city: got.city || '', addr: got.addr || '' }); } catch (e) { console.error('phone info', e.message); }
+            if (got.name || got.city || got.addr) await A().orderDonor(s, { id: o.id, customer_id: o3.customer_id, phone: o3.phone || ph, email: o3.email }, { name: got.name || '', city: got.city || '', addr: got.addr || '' }); } catch (e) { console.error('phone info', e.message); }
         };
         /* קבלה ועדכון העסקה בנדרים (אם הוגדר מפתח API) - אחרי שהפרטים נשמרו */
         /* קבלה ועדכון בנדרים: ברקע, כדי שהודעת הסיום לא תחכה לנדרים (עד שתי קריאות של כמה שניות). בלי שירות ברקע: מחכים עד 3 שניות, ואם לא הסתיים - ההשלמה בניתוק */
