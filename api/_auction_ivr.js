@@ -986,6 +986,7 @@ function repReplay(s, R, ans, ph, known, drafts) {
     if (st.phase === 'confirm') {
       if (v === '3' && PK.length) { st.addPkg = 1; st.phase = 'pksel'; continue; }
       if (v === '4' && st.cur && (st.cur.pkg || (st.cur.pks || []).length || (st.cur.lines || []).length)) { const L = st.cur.lines || []; st.msg.push(...(L.length ? detPage(st, L, detAt) : [T('לא נבחרו כרטיסים בודדים')])); st.longW = Math.min(DET_PAGE, L.length); continue; }
+      if (v === '5' && st.cur && (st.cur.lines || []).length) { st.phase = 'redit'; st.editBack = 1; continue; } /* תיקון בלי להתחיל מחדש: שינוי כמות, מחיקה או הוספה */
       if (v === '1') { if (st.fromEdit && st.buyer) { st.fromEdit = 0; goCash(); } else selfOrPhone(); } else if (v === '2') { st.bp = []; st.bpSaid = {}; st.cur = null; st.g = []; st.acc = []; st.accL = []; st.leftOk = false; st.moreOk = false; st.phase = st.pkg ? pkStart() : 'ehow'; } else st.msg.push(M(s, 'ph_fbcd01'));
       continue;
     }
@@ -1019,7 +1020,9 @@ function repReplay(s, R, ans, ph, known, drafts) {
     if (st.phase === 'cashok') { const cashY = perm(st.rep) !== 'off', cardY = ccOnOf(s) && (!cashY || c.repCard);
       if (v === '1' && cashY) jobOf(); else if ((v === '1' && !cashY) || (v === '3' && cashY && cardY)) { jobOf(true); st.payNow = st.jobs.length - 1; } else if (v === '2') st.phase = 'redit'; else st.msg.push(M(s, 'ph_fbcd01')); continue; }
     if (st.phase === 'redit') {
-      if (v === '1') { st.hearR = 1; continue; }
+      if (v === '1') { const n0 = ((st.cur && st.cur.quote && st.cur.quote.lines) || []).length; st.hearR = 1; st.hearFrom = st.hearNext && st.hearNext < n0 ? st.hearNext : 0; st.hearNext = st.hearFrom + DET_PAGE < n0 ? st.hearFrom + DET_PAGE : 0; continue; } /* פירוט בחלקים של 15, ו־1 שוב ממשיך מהמקום שנעצר */
+      st.hearNext = 0;
+      if (v === '5' && st.editBack) { st.editBack = 0; st.phase = 'confirm'; continue; } /* הגיעו מהסיכום: 5 חוזר לסיכום */
       if (v === '2') st.phase = 'rq'; else if (v === '3') st.phase = 'rdel'; else if (v === '4') { st.fromEdit = 1; st.phase = 'ehow'; } else if (v === '5') goCash(); else st.msg.push(M(s, 'ph_fbcd01'));
       continue; }
     if (st.phase === 'rq' || st.phase === 'rdel') {
@@ -1226,11 +1229,11 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
     case 'items': { const strict = s.products.some(p => p.active !== false && +p.num < 100); if (st.fixing) return rd([T('הקישו את המוצר הנכון' + (strict ? ', כוכבית וכמות' : ', ולכמות כוכבית וכמות') + '. בסיום סולמית. להמשך בלי תיקון הקישו ' + BWn)], 300, 1); return rd([T(st.jobs.length ? 'הקישו את הרשימה של הרוכש הבא' : strict ? 'הקישו מספר מוצר כוכבית כמות, ואחריהם כוכבית ומוצר הבא עם הכמות שלו. בסיום סולמית. לחזרה הקישו ' + BWn : 'הקישו מספר מוצר כוכבית כמות. לכרטיס אחד אפשר לדלג על הכמות. בין מוצר למוצר מקישים כוכבית. בסיום סולמית. לחזרה הקישו ' + BWn)], 300, 1); }
     case 'confirm': { const Q = st.cur.quote, k = st.cur.pkg, KS = st.cur.pks || [], ADD = (s.pkgs || []).filter(A().pkgLive).length ? '. להוספת חבילה נוספת הקישו 3' : '';
       if (KS.length > 1) { const inP = Q.lines.reduce((a, L) => a + (L.pkg || 0), 0), paid = Q.lines.reduce((a, L) => a + L.n - (L.pkg || 0) - (L.bonus || 0), 0);
-        return rd([T('חבילות ' + KS.map(x => x.name).join(', ') + ', ' + inP + ' כרטיסים מהחבילות' + (paid ? ' ועוד ' + paid + ' כרטיסים בתשלום נפרד' : '') + '. סך הכל ' + nis(Q.amount) + '. לאישור הקישו 1. להקשה מחדש הקישו 2' + ADD + '. ' + (st.detAt ? 'לשמיעת המשך הפירוט הקישו 4' : 'לשמיעת פירוט הכרטיסים הקישו 4') + '')], 1, 1, ADD ? '1.2.3.4' : '1.2.4'); }
+        return rd([T('חבילות ' + KS.map(x => x.name).join(', ') + ', ' + inP + ' כרטיסים מהחבילות' + (paid ? ' ועוד ' + paid + ' כרטיסים בתשלום נפרד' : '') + '. סך הכל ' + nis(Q.amount) + '. לאישור הקישו 1. להקשה מחדש הקישו 2' + ADD + '. ' + (st.detAt ? 'לשמיעת המשך הפירוט הקישו 4' : 'לשמיעת פירוט הכרטיסים הקישו 4') + ((Q.lines || []).length ? '. לתיקון מוצר בלי להתחיל מחדש הקישו 5' : ''))], 1, 1, (ADD ? '1.2.3.4' : '1.2.4') + ((Q.lines || []).length ? '.5' : '')); }
       if (k) { const inP = Q.lines.reduce((a, L) => a + (L.pkg || 0), 0), paid = Q.lines.reduce((a, L) => a + L.n - (L.pkg || 0) - (L.bonus || 0), 0);
-        return rd([T('חבילת ' + k.name + (st.cur.bonus ? ' עם בונוס ' + st.cur.bonus : '') + ', ' + inP + ' כרטיסים מהחבילה' + (paid ? ' ועוד ' + paid + ' כרטיסים בתשלום נפרד' : '') + '. סך הכל ' + nis(Q.amount) + '. לאישור הקישו 1. להקשה מחדש הקישו 2' + ADD + '. ' + (st.detAt ? 'לשמיעת המשך הפירוט הקישו 4' : 'לשמיעת פירוט הכרטיסים הקישו 4') + '')], 1, 1, ADD ? '1.2.3.4' : '1.2.4'); }
-      const longL = st.cur.lines.length > 0; st.longW = 0; /* בלי הקראה אוטומטית של המוצרים בסיכום: הפירוט במקש 4 (בחלקים של 15) */
-      return rd((longL ? [] : st.cur.lines.map(lineSay)).concat(T('סך הכל ' + Q.count + ' כרטיסים' + (Q.bonus ? ', כולל ' + (Q.bonus === 1 ? 'כרטיס בונוס אחד' : Q.bonus + ' כרטיסי בונוס') + ' במתנה' : '') + ', ' + nis(Q.amount) + '. לאישור הקישו 1. להקשה מחדש הקישו 2' + ADD + (longL ? '. ' + (st.detAt ? 'לשמיעת המשך הפירוט הקישו 4' : 'לשמיעת פירוט הכרטיסים הקישו 4') : ''))), 1, 1, (ADD ? '1.2.3' : '1.2') + (longL ? '.4' : '')); }
+        return rd([T('חבילת ' + k.name + (st.cur.bonus ? ' עם בונוס ' + st.cur.bonus : '') + ', ' + inP + ' כרטיסים מהחבילה' + (paid ? ' ועוד ' + paid + ' כרטיסים בתשלום נפרד' : '') + '. סך הכל ' + nis(Q.amount) + '. לאישור הקישו 1. להקשה מחדש הקישו 2' + ADD + '. ' + (st.detAt ? 'לשמיעת המשך הפירוט הקישו 4' : 'לשמיעת פירוט הכרטיסים הקישו 4') + ((Q.lines || []).length ? '. לתיקון מוצר בלי להתחיל מחדש הקישו 5' : ''))], 1, 1, (ADD ? '1.2.3.4' : '1.2.4') + ((Q.lines || []).length ? '.5' : '')); }
+      const longL = st.cur.lines.length > 0; /* st.longW לא מתאפס כאן: אחרי "פירוט הכרטיסים" (4) ההמתנה צריכה להיות ארוכה, אחרת ימות מפסיקים באמצע ההקראה ואומרים "לא התקבלה הקשה". בלי הקראה אוטומטית של המוצרים בסיכום: הפירוט במקש 4 (בחלקים של 15) */
+      return rd((longL ? [] : st.cur.lines.map(lineSay)).concat(T('סך הכל ' + Q.count + ' כרטיסים' + (Q.bonus ? ', כולל ' + (Q.bonus === 1 ? 'כרטיס בונוס אחד' : Q.bonus + ' כרטיסי בונוס') + ' במתנה' : '') + ', ' + nis(Q.amount) + '. לאישור הקישו 1. להקשה מחדש הקישו 2' + ADD + (longL ? '. ' + (st.detAt ? 'לשמיעת המשך הפירוט הקישו 4' : 'לשמיעת פירוט הכרטיסים הקישו 4') + '. לתיקון מוצר בלי להתחיל מחדש הקישו 5' : ''))), 1, 1, (ADD ? '1.2.3' : '1.2') + (longL ? '.4.5' : '')); }
     case 'rbon': { const G = st.bpG || { pr: 0, n: 1 }; return rd([M(s, 'repBonusAsk', { 'כרטיסים': G.n === 1 ? 'כרטיס בונוס' : G.n + ' כרטיסי בונוס', 'סכום': nis(G.pr) })], 1, 0, '1.2'); }
     case 'rbin': return rd([M(s, 'repBonusWhere')], 5, 1);
     case 'rbpick': return rd([M(s, 'repBonusPickP')], 5, 1);
@@ -1241,12 +1244,14 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
       const cashY = st.perm !== 'off', cardY = ccOnOf(s) && (!cashY || A().cfgOf(s).repCard);
       if (!cashY) return rd([lead, T('הסכום לתשלום ' + nis(Q.amount) + '. לתשלום באשראי הקישו 1. אם הסכום אינו תואם הקישו 2 לעריכת הכרטיסים מחדש')], 1, 1, '1.2');
       return rd([lead, M(s, 'repCash', { 'סכום': nis(Q.amount) })].concat(cardY ? [T('לתשלום באשראי הקישו 3')] : []), 1, 1, cardY ? '1.2.3' : '1.2'); }
-    case 'redit': { const said = []; if (st.hearR && st.cur && st.cur.quote && !st.cur.quote.error) { const Q = st.cur.quote;
-        if (st.pkg) said.push(T('חבילת ' + st.pkg.name + ', ' + nis(Q.pkgPrice)));
-        (Q.lines || []).forEach(L => { const p = s.products.find(y => String(y.id) === String(L.p)); if (!p) return; const paid = L.n - (L.pkg || 0) - (L.bonus || 0);
+    case 'redit': { const said = []; if (st.hearR && st.cur && st.cur.quote && !st.cur.quote.error) { const Q = st.cur.quote, LL = Q.lines || [], from = st.hearFrom && st.hearFrom < LL.length ? st.hearFrom : 0, to = Math.min(LL.length, from + DET_PAGE), more = to < LL.length;
+        st.longW = to - from + 2;
+        if (st.pkg && !from) said.push(T('חבילת ' + st.pkg.name + ', ' + nis(Q.pkgPrice)));
+        if (from) said.push(T('המשך הפירוט'));
+        LL.slice(from, to).forEach(L => { const p = s.products.find(y => String(y.id) === String(L.p)); if (!p) return; const paid = L.n - (L.pkg || 0) - (L.bonus || 0);
           said.push(T('מוצר ' + p.num + ' ' + p.name + ', ' + (L.n === 1 ? 'כרטיס אחד' : L.n + ' כרטיסים') + (L.pkg ? ', ' + L.pkg + ' מהחבילה' : '') + (L.bonus ? ', ' + (L.bonus === 1 ? 'כרטיס בונוס אחד' : L.bonus + ' כרטיסי בונוס') + ' במתנה' : '') + (paid > 0 && L.pkg ? ', ' + paid + ' בתשלום' : ''))); });
-        said.push(T('סך הכל ' + Q.count + ' כרטיסים, ' + nis(Q.amount))); }
-      return rd(said.concat(M(s, 'repEdit')), 1, 1, '1.2.3.4.5'); }
+        said.push(T(more ? 'יש עוד ' + (LL.length - to) + ' מוצרים. להמשך הפירוט הקישו 1' : 'סך הכל ' + Q.count + ' כרטיסים, ' + nis(Q.amount))); }
+      return rd(said.concat(st.editBack ? T('לשמיעת פירוט הרכישה הקישו 1, לשינוי כמות של מוצר הקישו 2, למחיקת מוצר הקישו 3, להוספת מוצרים הקישו 4, לחזרה לסיכום הקישו 5') : M(s, 'repEdit')), 1, 1, '1.2.3.4.5'); }
     case 'rq': return rd([T('הקישו את מספר המוצר וסולמית')], 5, 1);
     case 'rdel': return rd([T('הקישו את מספר המוצר למחיקה וסולמית')], 5, 1);
     case 'rqn': return rd([T('הקישו את הכמות החדשה וסולמית')], 3, 1);
