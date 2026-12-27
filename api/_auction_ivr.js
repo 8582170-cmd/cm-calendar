@@ -830,7 +830,8 @@ function repReplay(s, R, ans, ph, known, drafts) {
   /* השאלות על הרוכש (שם, עיר, כתובת ושדות נוספים) שהמנהל בחר לשאול גם בטלפון. מי שכבר ידוע לפי הטלפון לא נשאל שוב */
   const stepsFor = (phone, how) => {
     const K = (known && known[phone]) || {}, KA = K.answers || {}, out = [];
-    if (FP.name && FP.name.m && !K.name && !(how === 'self' && st.rep.name) && !KA.rec_name) out.push({ key: 'name', label: 'שם הרוכש', ph: FP.name, req: true, type: 'text' });
+    /* שם הרוכש נשאל בכל רכישה, גם לטלפון שכבר קנה (כמה אנשים יכולים לקנות מאותו טלפון). כתובת ועיר של טלפון מוכר לא נשאלות שוב */
+    if (FP.name && FP.name.m && !(how === 'self' && st.rep.name)) out.push({ key: 'name', label: 'שם הרוכש', ph: FP.name, req: true, type: 'text' });
     /* ברישום של נציג: קודם כתובת ואחר כך עיר */
     if (F.addr && FP.addr && FP.addr.m && !K.addr && !KA.rec_addr) out.push({ key: 'addr', label: 'כתובת', ph: FP.addr, req: F.addr === 'req', type: 'text' });
     if (F.city && FP.city && FP.city.m && !K.city && !KA.rec_city) out.push({ key: 'city', label: 'עיר', ph: FP.city, req: F.city === 'req', type: 'text' });

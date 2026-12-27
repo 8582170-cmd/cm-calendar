@@ -121,12 +121,13 @@ function winName(mode, x) {
    rows: שורות auction_draw (עם ticket_id). מחזיר Map: מזהה ההגרלה -> {name, city, pend}. שלוש קריאות למסד לכל היותר */
 async function pubWho(s, rows, mode, withCity) {
   /* namePol: auto = השם מתפרסם מיד (בלי אישור), ono / tail = האם להציג עד האישור את מספר הרכישה / את הטלפון או המייל בכוכביות */
-  const POL = { auto: false, ono: true, tail: true, ...((s.cfg || {}).namePol || {}) }, NP = POL.auto ? {} : (s.cfg || {}).namePub || {}, out = new Map(), cids = [...new Set(rows.map(r => r.customer_id).filter(Boolean))], tids = [...new Set(rows.filter(r => !NP[r.id]).map(r => r.ticket_id).filter(Boolean))];
+  const POL = { auto: false, ono: true, tail: true, ...((s.cfg || {}).namePol || {}) }, NP = POL.auto ? {} : (s.cfg || {}).namePub || {}, out = new Map(), cids = [...new Set(rows.map(r => r.customer_id).filter(Boolean))], tids = [...new Set(rows.map(r => r.ticket_id).filter(Boolean))]; /* כל השורות: שם הזוכה נלקח מהרכישה שבה נקנה הכרטיס */
   const [CU, TK] = await Promise.all([cids.length ? db('auction_customer?id=in.(' + cids.join(',') + ')&select=id,name,city,phone,email').catch(() => []) : [], tids.length ? db('auction_ticket?id=in.(' + tids.join(',') + ')&select=id,order_id').catch(() => []) : []]);
-  const oids = [...new Set((TK || []).map(x => x.order_id).filter(Boolean))], O = oids.length ? await db('auction_order?id=in.(' + oids.map(x => '"' + x + '"').join(',') + ')&select=id,no').catch(() => []) : [];
-  const cu = new Map((CU || []).map(x => [x.id, x])), tk = new Map((TK || []).map(x => [x.id, x.order_id])), oo = new Map((O || []).map(x => [x.id, x.no]));
+  const oids = [...new Set((TK || []).map(x => x.order_id).filter(Boolean))], O = oids.length ? await db('auction_order?id=in.(' + oids.map(x => '"' + x + '"').join(',') + ')&select=id,no,name,phone,email').catch(() => []) : [];
+  const cu = new Map((CU || []).map(x => [x.id, x])), tk = new Map((TK || []).map(x => [x.id, x.order_id])), oo = new Map((O || []).map(x => [x.id, x.no])), oF = new Map((O || []).map(x => [x.id, x]));
   for (const r of rows) {
-    const c = cu.get(r.customer_id) || {}, np = NP[r.id];
+    /* שם, טלפון ומייל: מהרכישה של הכרטיס הזוכה (ולא מהתורם, שיכול לאחד כמה רכישות מאותו טלפון). אם ברכישה אין שם: מהתורם */
+    const c0 = cu.get(r.customer_id) || {}, oR = oF.get(tk.get(r.ticket_id)) || {}, c = { ...c0, name: String(oR.name || '').replace(/\s+/g, ' ').trim() || c0.name, phone: oR.phone || c0.phone, email: oR.email || c0.email }, np = NP[r.id];
     /* pre: תואר או טקסט לפני כל השמות. nt: המנהל סימן לזוכה הזה "בלי התואר". השם (גם מתוקן) מקוצר לפי צורת השם שנבחרה */
     const pre = POL.pre ? POL.pre + ' ' : '';
     if (POL.auto) { out.set(r.id, { name: pre + winName(mode, c), city: withCity ? c.city || '' : '', pend: false }); continue; }
@@ -205,12 +206,16 @@ async function nedPhone(s, oid, force) {
   await db('auction_order?id=eq.' + oid, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { ...(o2.callback || {}), ned: res } }) });
   return res;
 }
+const nameKey = n => String(n || '').normalize('NFKD').replace(/[\u0591-\u05C7]/g, '').replace(/["'`׳״.,\-()]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase().split(' ').sort().join(' '); /* סדר המילים לא משנה: "כהן לאה" = "לאה כהן" */
 async function customer(s, o, meta) {
   const ph = phoneN(o.phone), em = mailN(o.email);
-  let L = [];
-  if (ph) L = await db('auction_customer?sale_id=eq.' + s.id + '&phone=eq.' + ph + '&select=*&limit=1').catch(() => []);
-  if ((!L || !L.length) && em) L = await db('auction_customer?sale_id=eq.' + s.id + '&email=eq.' + enc(em) + '&select=*&limit=1').catch(() => []);
   const row = { name: clean(o.name, 80) || null, city: clean(o.city, 60) || null, addr: clean(o.addr, 160) || null };
+  /* תורם = טלפון (או מייל) + שם. רכישה מאותו טלפון בשם אחר היא תורם נפרד. בלי שם ברכישה: התורם של הטלפון (הראשון) */
+  const nk = nameKey(row.name), pick = L => { L = L || []; if (!nk) return L[0]; return L.find(c => nameKey(c.name) === nk) || L.find(c => !nameKey(c.name)); };
+  let c = null;
+  if (ph) c = pick(await db('auction_customer?sale_id=eq.' + s.id + '&phone=eq.' + ph + '&select=*&order=id.asc&limit=50').catch(() => []));
+  if (!c && em && !ph) c = pick(await db('auction_customer?sale_id=eq.' + s.id + '&email=eq.' + enc(em) + '&select=*&order=id.asc&limit=50').catch(() => []));
+  const L = c ? [c] : [];
   if (L && L[0]) {
     const c = L[0], up = {}; Object.keys(row).forEach(k => { if (row[k] && row[k] !== c[k]) up[k] = row[k]; }); if (ph && !c.phone) up.phone = ph; if (em && !c.email) up.email = em;
     if (Object.keys(up).length) await db('auction_customer?id=eq.' + c.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(up) }).catch(() => {});
@@ -331,8 +336,8 @@ async function nedPull(s, force) {
 }
 async function nedHookApply(s, oid, tid) {
   let o = null;
-  if (oid) o = (await db('auction_order?id=eq.' + oid + '&select=id,sale_id,amount,status,name,phone,answers,callback&limit=1'))[0];
-  else o = (await db('auction_order?sale_id=eq.' + s.id + '&channel=eq.phone&callback->phonecc->>all=like.' + encodeURIComponent('*#' + tid + '#*') + '&select=id,sale_id,amount,status,name,phone,answers,callback&limit=1'))[0];
+  if (oid) o = (await db('auction_order?id=eq.' + oid + '&select=id,sale_id,amount,status,name,phone,answers,callback,customer_id&limit=1'))[0];
+  else o = (await db('auction_order?sale_id=eq.' + s.id + '&channel=eq.phone&callback->phonecc->>all=like.' + encodeURIComponent('*#' + tid + '#*') + '&select=id,sale_id,amount,status,name,phone,answers,callback,customer_id&limit=1'))[0];
   if (!o) return { pending: true };
   const t2 = nedTid(o); if (!t2 || (tid && t2 !== tid)) return { skipped: 'tid' };
   const h = (await db('auction_ned_hook?tid=eq.' + t2 + '&select=data&limit=1'))[0]; if (!h) return { pending: true };
@@ -340,7 +345,10 @@ async function nedHookApply(s, oid, tid) {
   const nm = String(D.ClientName || '').trim(), an = { ...(o.answers || {}) };
   if (nm) an.nedName = nm;
   await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ...(nm && !o.name ? { name: nm } : {}), answers: an }) });
-  if (nm && !o.name && o.phone) await customer(s, { phone: o.phone, name: nm }).catch(() => {});
+  /* השם מנדרים (שם בעל הכרטיס) הגיע אחרי שההזמנה נוצרה: ההזמנה והכרטיסים עוברים לתורם עם השם הזה (מאותו טלפון), אם הוא לא התורם הנוכחי */
+  if (nm && !o.name && o.phone) { const cN = await customer(s, { phone: o.phone, name: nm }).catch(() => null);
+    if (cN && cN.id && cN.id !== o.customer_id) { await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ customer_id: cN.id }) }).catch(() => {});
+      await db('auction_ticket?order_id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ customer_id: cN.id }) }).catch(() => {}); } }
   /* בנדרים: שם בעל הכרטיס, ובסוגריים שם הרוכש מהאתר (כשהם שונים). פעם אחת לעסקה */
   const P = (s.cfg || {}).pay || {}, bn = String(o.name || '').trim();
   if (nm && bn && bn !== nm && nm.indexOf('(') < 0 && !an.nedJoin && P.apiKey && P.mosad) {
@@ -882,10 +890,10 @@ function livePubBg(s, delay) { const p = (async () => { if (delay) await new Pro
 async function withWho(s, rows) {
   const cids = [...new Set(rows.map(r => r.customer_id).filter(Boolean))], tids = rows.map(r => r.ticket_id);
   const [CU, TK] = await Promise.all([cids.length ? db('auction_customer?id=in.(' + cids.join(',') + ')&select=id,name,city,phone,email') : [], tids.length ? db('auction_ticket?id=in.(' + tids.join(',') + ')&select=id,order_id') : []]);
-  const oids = [...new Set((TK || []).map(t => t.order_id))], O = oids.length ? await db('auction_order?id=in.(' + oids.map(x => '"' + x + '"').join(',') + ')&select=id,channel,rep_id') : [];
+  const oids = [...new Set((TK || []).map(t => t.order_id))], O = oids.length ? await db('auction_order?id=in.(' + oids.map(x => '"' + x + '"').join(',') + ')&select=id,channel,rep_id,name,phone,email,no') : [];
   const rids = [...new Set((O || []).map(o => o.rep_id).filter(Boolean))], R = rids.length ? await db('auction_rep?id=in.(' + rids.join(',') + ')&select=id,name') : [];
   const cu = new Map((CU || []).map(c => [c.id, c])), tk = new Map((TK || []).map(t => [t.id, t])), oo = new Map((O || []).map(o => [o.id, o])), rr = new Map((R || []).map(r => [r.id, r]));
-  return rows.map(r => { const c = cu.get(r.customer_id) || {}, o = oo.get((tk.get(r.ticket_id) || {}).order_id) || {}; return { ...r, name: c.name || '', city: c.city || '', phone: c.phone || '', email: c.email || '', channel: o.channel || '', rep: (rr.get(o.rep_id) || {}).name || '' }; });
+  return rows.map(r => { const c = cu.get(r.customer_id) || {}, o = oo.get((tk.get(r.ticket_id) || {}).order_id) || {}; return { ...r, name: String(o.name || '').replace(/\s+/g, ' ').trim() || c.name || '', city: c.city || '', phone: o.phone || c.phone || '', email: o.email || c.email || '', no: o.no || null, channel: o.channel || '', rep: (rr.get(o.rep_id) || {}).name || '' }; }); /* שם הזוכה מהרכישה עצמה */
 }
 
 /* ===== הכתובת ===== */
