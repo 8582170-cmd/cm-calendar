@@ -274,6 +274,9 @@ async function makeOrder(s, b, channel, meta, id) {
   let amt = pr.amount;
   if (PV && b.priceSet != null && b.priceSet !== '' && isFinite(+b.priceSet) && +b.priceSet >= 0) { amt = r2(Math.min(10000000, +b.priceSet)); b.fx = Object.assign({}, b.fx, { priceOrig: pr.amount, priceSet: amt, priceNote: clean(b.priceNote, 200), priceBy: clean(b.priceBy, 80) }); }
   if (FREE.length) b.fx = Object.assign({}, b.fx, { freeSp: FREE.map(f => ({ p: f.p, n: f.n })) });
+  /* מתנות בונוס מיוחדות (מנהל): מהרשימה או בכתיבה חופשית, עם כמות. נוספות לשורת המתנות של ההזמנה */
+  const GS = PV ? giftsSp(b.extraGifts) : [];
+  if (GS.length) { BV.push(...GS.map(giftTxt)); b.fx = Object.assign({}, b.fx, { giftSp: GS, ...(clean(b.giftNote, 200) ? { giftNote: clean(b.giftNote, 200) } : {}), giftBy: clean(b.priceBy, 80) || null }); }
   if (BV.length) b.fx = Object.assign({}, b.fx, { bonus: BV.join(' · ') });
   const R = b.repId ? { rep: { id: b.repId }, src: b.repSrc || 'line' } : await pickRep(s, b.link, b.rep);
   if (R.error) return R;
@@ -622,6 +625,8 @@ const mkProduct = (x, i) => {
 };
 /* בונוס מתנה לחבילה: auto = כל הרשימה ניתנת אוטומטית, choose = הרוכש בוחר אחד מהרשימה */
 const mkBonus = (mode, items) => { const L = (Array.isArray(items) ? items : String(items || '').split('\n')).map(v => clean(v, 60)).filter(Boolean).slice(0, 12); return L.length && ['auto', 'choose'].includes(mode) ? { mode, items: L } : null; };
+const giftsSp = A => (Array.isArray(A) ? A : []).slice(0, 30).map(g => ({ t: clean(g && g.t, 60), n: Math.max(1, Math.min(100, Math.floor(+(g && g.n)) || 1)) })).filter(g => g.t);
+const giftTxt = g => 'מתנה מיוחדת: ' + g.t + (g.n > 1 ? ' ×' + g.n : '');
 const bonusOf = (pkg, pick, need) => { const B = pkg && (pkg.cfg || {}).bonus; if (!B || !B.items || !B.items.length) return { value: '' }; if (B.mode === 'auto') return { value: B.items.join(' + ') }; const v = clean(pick, 60); if (B.items.includes(v)) return { value: v }; return need ? { error: 'bonus', message: 'צריך לבחור בונוס מתנה' } : { value: '' }; };
 const mkPkg = (x, i) => {
   if (!['free', 'fixed', 'credit'].includes(x.kind)) return { error: 'סוג חבילה לא תקין' };
@@ -653,12 +658,71 @@ async function syncGiveReps(s) {
   if (n) { try { require('./_give').drop(g.slug); } catch (e) { } }
   return n;
 }
+/* ===== שינוי הזמנה ששולמה (בעל המכירה בניהול, או מנהל עם הרשאת "שינוי הזמנות" בדף האישי) =====
+   פעולה אחת שיכולה לכלול: ביטול כרטיסים מסומנים, הוספת כרטיסים (עד 10 מוצרים), הוספת מתנות בונוס, ושינוי בסכום (החזר / תוספת) */
+async function orderTickets(s, o) {
+  const T = (await db('auction_ticket?order_id=eq.' + o.id + '&void=is.false&select=id,serial,product_id,pkg&order=serial.asc&limit=5000')) || [];
+  const D = (await db('auction_draw?sale_id=eq.' + s.id + '&select=ticket_id,product_id&limit=10000')) || [];
+  return { T, won: new Set(D.map(d => d.ticket_id)), drawn: new Set(D.map(d => d.product_id)) };
+}
+async function orderInfo(s, o) {
+  if (o.status !== 'paid') return { status: 409, body: { error: 'state', message: 'אפשר לשנות רק הזמנה ששולמה' } };
+  const { T, won, drawn } = await orderTickets(s, o);
+  return { body: { id: o.id, no: o.no || null, name: o.name || '', phone: o.phone || '', tickets: T.map(t => ({ serial: t.serial, p: t.product_id, pkg: !!t.pkg, won: won.has(t.id), drawn: drawn.has(t.product_id) })), amount: +o.amount, email: o.email || '', gifts: String((o.answers || {}).bonus || ''), edits: ((o.callback || {}).edits) || [] } };
+}
+async function orderChange(s, o, b, by) {
+  const bad = (m, e) => ({ status: 400, body: { error: e || 'bad', message: m } });
+  if (o.status !== 'paid') return { status: 409, body: { error: 'state', message: 'אפשר לשנות רק הזמנה ששולמה' } };
+  const { T, won, drawn } = await orderTickets(s, o);
+  /* מה לבטל */
+  const want = new Set((Array.isArray(b.serials) ? b.serials : []).map(Number)), V = T.filter(t => want.has(+t.serial));
+  if (want.size && V.length !== want.size) return bad('חלק מהכרטיסים המסומנים לא נמצאו בהזמנה. מרעננים ומנסים שוב', 'none');
+  if (V.some(t => won.has(t.id))) return { status: 409, body: { error: 'won', message: 'אחד הכרטיסים המסומנים כבר זכה בהגרלה' } };
+  /* מה להוסיף (גם הצורה הישנה: p + n) */
+  const add0 = Array.isArray(b.add) ? b.add : b.p != null ? [{ p: b.p, n: b.n }] : [], ADD = [];
+  for (const x of add0.slice(0, 10)) { const n = Math.floor(+(x && x.n) || 0); if (!n) continue; const p = s.products.find(q => String(q.id) === String(x.p));
+    if (!p) return bad('המוצר לא נמצא', 'p'); if (!(n >= 1 && n <= 500)) return bad('כמות לא תקינה (1 עד 500)', 'n');
+    if (drawn.has(p.id)) return { status: 409, body: { error: 'drawn', message: 'במוצר ' + p.num + ' כבר בוצעה הגרלה' } };
+    const e = ADD.find(a => a.p.id === p.id); if (e) e.n += n; else ADD.push({ p, n }); }
+  if (ADD.reduce((a, x) => a + x.n, 0) > 1000) return bad('אפשר להוסיף עד 1000 כרטיסים בפעם אחת', 'n');
+  const GS = giftsSp(b.gifts);
+  if (!V.length && !ADD.length && !GS.length) return bad(b.do === 'tkVoid' ? 'לא סומנו כרטיסים' : 'לא נבחר שום שינוי', 'none');
+  let amount = +o.amount;
+  const ref = V.length || b.do === 'tkChange' ? Math.max(0, Math.min(amount, Math.round((+b.refund || 0) * 100) / 100)) : 0;
+  const extra = Math.max(0, Math.min(1000000, Math.round((+b.extra || 0) * 100) / 100));
+  if (ref && extra) return bad('בוחרים החזר או תוספת, לא את שניהם', 'money');
+  const ed = { t: 'change', by, at: new Date().toISOString(), note: clean(b.note, 300) }; let lines = (o.lines || []).map(L => ({ ...L }));
+  /* קודם ההוספה ואחר כך הביטול: אם ההוספה נכשלת, שום כרטיס לא בוטל */
+  if (ADD.length) { ed.add = [];
+    for (const a of ADD) {
+      let first = await db('rpc/auction_serials', { method: 'POST', body: JSON.stringify({ p_sale: s.id, p_n: a.n }) }); first = +(Array.isArray(first) ? first[0] : first); if (!(first > 0)) throw new Error('serials');
+      const NT = []; for (let i = 0; i < a.n; i++) NT.push({ sale_id: s.id, serial: first + i, product_id: a.p.id, order_id: o.id, customer_id: o.customer_id, pkg: false });
+      await db('auction_ticket', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(NT) });
+      const L = lines.find(x => String(x.p) === String(a.p.id)); if (L) L.n = (+L.n || 0) + a.n; else lines.push({ p: a.p.id, n: a.n, pkg: 0 });
+      ed.add.push({ p: a.p.num, n: a.n, serials: NT.map(x => x.serial) }); }
+  }
+  if (V.length) {
+    await db('auction_ticket?id=in.(' + V.map(t => t.id).join(',') + ')', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ void: true }) });
+    V.forEach(t => { const L = lines.find(x => String(x.p) === String(t.product_id)); if (L) { L.n = Math.max(0, (+L.n || 0) - 1); if (t.pkg && +L.pkg > 0) L.pkg = +L.pkg - 1; if (+L.bonus > L.n) L.bonus = L.n; if (+L.sp > L.n) L.sp = L.n; } });
+    lines = lines.filter(L => +L.n > 0); ed.serials = V.map(t => t.serial);
+  }
+  amount = Math.round((amount - ref + extra) * 100) / 100; ed.refund = ref; ed.extra = extra; if (extra) ed.how = clean(b.how, 60);
+  /* תאימות לתצוגה הישנה של היסטוריית השינויים */
+  if (!V.length && ADD.length === 1 && !GS.length) Object.assign(ed, { t: 'add', p: ed.add[0].p, n: ed.add[0].n, serials: ed.add[0].serials });
+  else if (V.length && !ADD.length && !GS.length) ed.t = 'void';
+  const an = { ...(o.answers || {}) };
+  if (GS.length) { ed.gifts = GS; an.giftSp = [...(Array.isArray(an.giftSp) ? an.giftSp : []), ...GS.map(g => ({ ...g, by, at: ed.at }))].slice(-60); an.bonus = [String(an.bonus || '').trim(), ...GS.map(giftTxt)].filter(Boolean).join(' · ').slice(0, 2000); }
+  const cb = { ...(o.callback || {}), edits: [...(((o.callback || {}).edits) || []), ed].slice(-50) };
+  const U = await db('auction_order?id=eq.' + o.id, { method: 'PATCH', body: JSON.stringify({ lines, amount, callback: cb, ...(GS.length ? { answers: an } : {}) }) }), o2 = (U && U[0]) || { ...o, lines, amount, answers: an };
+  let mailed = false; if (b.mail && o2.email) { await mailBuyer(o2, true).then(() => { mailed = true; }).catch(e => console.error('edit mail', e.message)); }
+  drop(s.slug); return { body: { ok: true, amount, ed, mailed } };
+}
 const mkRep = x => {
   const code = String(x.code || '').replace(/\D/g, ''); if (!(code.length >= 2 && code.length <= 8)) return { error: 'קוד נציג: 2 עד 8 ספרות' };
   const pin = String(x.pin || '').replace(/\D/g, '');
   if (pin && (pin.length < 4 || pin.length > 6)) return { error: 'קוד כניסה של נציג: 4 עד 6 ספרות' };
   return { code, name: clean(x.name, 80) || null, phone: phoneN(x.phone) || null, phone2: phoneN(x.phone2) || null, catalogs: Math.max(0, Math.min(1e6, Math.floor(+x.catalogs || 0))), email: mailN(x.email) || null, grp: clean(x.grp, 60) || null, city: clean(x.city, 60) || null, addr: clean(x.addr, 120) || null, pub: x.pub === true, goal: Math.max(0, +x.goal || 0), active: x.active !== false,
-    perm: ['off', 'pending', 'paid'].includes(x.perm) ? x.perm : null, kind: ['center', 'fund', 'manager'].includes(x.kind) ? x.kind : null, pay: payList(x.pay), nopin: x.nopin === true,
+    perm: ['off', 'pending', 'paid'].includes(x.perm) ? x.perm : null, kind: ['center', 'fund', 'manager'].includes(x.kind) ? x.kind : null, pay: payList(x.pay), nopin: x.nopin === true, edit: x.edit === true,
     ...(pin ? { pin } : x.id ? {} : { pin: String(1000 + crypto.randomBytes(2).readUInt16BE(0) % 9000) }), ...(x.id ? {} : { token: crypto.randomBytes(12).toString('hex') }) };
 };
 
@@ -1112,11 +1176,29 @@ module.exports = async (req, res) => {
       if (!r || (!byPh && (!r.pin || r.pin !== pin))) return json(res, 403, { error: 'bad', message: 'הפרטים שגויים. מוקד: קוד נציג וקוד כניסה. מתרים: קוד נציג ומספר הטלפון הרשום' });
       return json(res, 200, { t: r.token });
     }
-    if (a === 'rep' || a === 'repOrder') {
+    if (a === 'rep' || a === 'repOrder' || a === 'repEdit') {
       res.setHeader('Cache-Control', 'private, no-store');
-      const s = await load(b.s, a === 'repOrder'); const t = String(b.t || ''); if (!s || !/^[0-9a-f]{24}$/.test(t)) return json(res, 404, { error: 'no' });
-      const L = await db('auction_rep?sale_id=eq.' + s.id + '&token=eq.' + t + '&active=is.true&select=id,code,name,grp,goal,perm,pin,phone,phone2,kind,pay,nopin&limit=1'), r = L && L[0]; if (!r) return json(res, 404, { error: 'no' });
+      const s = await load(b.s, a === 'repOrder' || a === 'repEdit'); const t = String(b.t || ''); if (!s || !/^[0-9a-f]{24}$/.test(t)) return json(res, 404, { error: 'no' });
+      const L = await db('auction_rep?sale_id=eq.' + s.id + '&token=eq.' + t + '&active=is.true&select=id,code,name,grp,goal,perm,pin,phone,phone2,kind,pay,nopin,edit&limit=1'), r = L && L[0]; if (!r) return json(res, 404, { error: 'no' });
       const c = cfgOf(s), perm = permOf(s, r, c);
+      /* מנהל עם הרשאת "שינוי הזמנות": חיפוש הזמנה במכירה (מספר רכישה, טלפון או שם), ושינוי כרטיסים ומתנות בהזמנה ששולמה */
+      if (a === 'repEdit') {
+        if (req.method !== 'POST') return json(res, 405, {});
+        if (!(perm !== 'off' && r.kind === 'manager' && r.edit)) return json(res, 403, { error: 'off', message: 'אין לך הרשאה לשנות הזמנות' });
+        if (r.pin && !r.nopin && String(b.pin || '').replace(/\D/g, '') !== r.pin) return json(res, 403, { error: 'pin', message: 'קוד הכניסה שגוי' });
+        const SEL = 'id,no,name,phone,amount,status,lines,created_at';
+        if (b.do === 'find') {
+          const q = String(b.q || '').trim().slice(0, 60), d = q.replace(/\D/g, ''); let f = '';
+          if (/^\d{1,7}$/.test(q)) f = '&no=eq.' + q; else if (d.length >= 9 && phoneN(d)) f = '&phone=eq.' + phoneN(d); else if (q.replace(/[^\p{L}]/gu, '').length >= 2) f = '&name=ilike.' + enc('*' + q.replace(/[*,()]/g, ' ') + '*');
+          if (!f) return json(res, 400, { error: 'q', message: 'מחפשים לפי מספר רכישה, טלפון או שם (לפחות 2 אותיות)' });
+          const L = await db('auction_order?sale_id=eq.' + s.id + f + '&select=' + SEL + '&order=created_at.desc&limit=20').catch(() => []);
+          return json(res, 200, { orders: (L || []).map(o => ({ id: o.id, no: o.no || null, name: o.name || '', phone: o.phone || '', amount: +o.amount, status: o.status, n: (o.lines || []).reduce((x, L) => x + +L.n, 0), at: o.created_at })) });
+        }
+        const id = String(b.id || ''); if (!/^au[0-9a-f]{22}$/.test(id)) return json(res, 400, { error: 'id' });
+        const o = (await db('auction_order?id=eq.' + id + '&sale_id=eq.' + s.id + '&select=*&limit=1'))[0]; if (!o) return json(res, 404, { error: 'no', message: 'ההזמנה לא נמצאה' });
+        const R = b.do === 'change' ? await orderChange(s, o, { ...b, do: 'tkChange' }, 'מנהל: ' + (r.name || '') + ' (' + r.code + ')') : await orderInfo(s, o);
+        return json(res, R.status || 200, R.body);
+      }
       /* נציג רושם הזמנה עבור רוכש שמשלם לו במזומן / צ'ק (אם מנהל המכירה איפשר) */
       if (a === 'repOrder') {
         if (req.method !== 'POST') return json(res, 405, {});
@@ -1129,9 +1211,9 @@ module.exports = async (req, res) => {
         let fund = null; const fc = String(b.fund || '').replace(/\D/g, ''); if (fc) { const FL = repQ(fc) ? await db('auction_rep?sale_id=eq.' + s.id + '&' + repQ(fc) + '&active=is.true&select=id,code,name&limit=1').catch(() => []) : []; fund = FL && FL[0]; if (!fund) return json(res, 400, { error: 'fund', message: 'קוד המתרים לא נמצא' }); if (fund.id === r.id) fund = null; }
         /* אותה חבילה כמה פעמים (מוקד ומנהל), ומנהל: מחיר ידני, בונוס מיוחד בחינם, בלי מגבלת כרטיסים למוצר בחבילה */
         const MGR = r.kind === 'manager', pn = Math.max(1, Math.min(50, Math.floor(+b.pkgN) || 1)), X = { [PRIV]: true, pkgs: b.pkg ? Array(pn).fill(b.pkg) : null, pkg: null, dupOk: true, noLimit: MGR, bonus: Array.isArray(b.gifts) ? b.gifts.slice(0, 50).map(g => clean(g, 60)) : b.bonus };
-        if (MGR) { X.extraFree = Array.isArray(b.free) ? b.free : null;
+        if (MGR) { X.extraFree = Array.isArray(b.free) ? b.free : null; X.extraGifts = Array.isArray(b.giftsSp) ? b.giftsSp : null; X.giftNote = b.giftNote; X.priceBy = (r.name || '') + ' (' + r.code + ')';
           if (b.priceSet != null && b.priceSet !== '') { if (!(isFinite(+b.priceSet) && +b.priceSet >= 0)) return json(res, 400, { error: 'price', message: 'המחיר הסופי לא תקין' }); if (!clean(b.priceNote, 200)) return json(res, 400, { error: 'priceNote', message: 'צריך לכתוב הערה לשינוי המחיר' }); X.priceSet = +b.priceSet; X.priceNote = b.priceNote; X.priceBy = (r.name || '') + ' (' + r.code + ')'; } }
-        else { X.priceSet = null; X.extraFree = null; }
+        else { X.priceSet = null; X.extraFree = null; X.extraGifts = null; }
         const R = await makeOrder(s, { ...b, ...X, rep: '', link: '', repId: fund ? fund.id : r.id, repSrc: 'rep' }, 'rep', reqMeta(req)); if (R.error) return json(res, 400, R);
         if (pm === 'card' && !(+R.order.amount > 0)) { await db('auction_order?id=eq.' + R.order.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'failed' }) }).catch(() => {}); return json(res, 400, { error: 'zero', message: 'סכום 0 אי אפשר לשלם באשראי. בוחרים אמצעי תשלום אחר.' }); }
         if (fund) await db('auction_order?id=eq.' + R.order.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ center_id: r.id }) }).catch(() => {});
@@ -1151,7 +1233,7 @@ module.exports = async (req, res) => {
       return json(res, 200, { sale: { title: c.title, slug: s.slug, phoneLine: c.phoneLine, open: isOpen(s) }, rep: { name: r.name || '', code: r.code, grp: r.grp || '', goal: +r.goal || 0 },
         amount: r2(O.reduce((t, o) => t + +o.amount, 0)), orders: O.length, tickets: O.reduce((t, o) => t + (o.lines || []).reduce((x, L) => x + +L.n, 0), 0),
         recent: O.slice(0, 20).map(o => ({ name: String(o.name || '').split(' ')[0] || 'רוכש', amount: +o.amount, channel: o.channel, at: o.paid_at })), link: SITE() + '/auction?s=' + s.slug + '&m=' + r.code,
-        canOrder: perm, pays: perm !== 'off' ? paysOf(r, c) : [], cardOn: perm !== 'off' && paysOf(r, c).includes('card') && PAY.provs(s, await site()).length > 0, center: perm !== 'off', mgr: perm !== 'off' && r.kind === 'manager', needPin: !!r.pin && !r.nopin, tb: perm !== 'off' ? s.products.tb || null : null, products: perm !== 'off' ? s.products.filter(p => p.active !== false).map(pubProd) : [], pkgs: perm !== 'off' ? s.pkgs.filter(pkgLive).map(pubPkg) : [],
+        canOrder: perm, pays: perm !== 'off' ? paysOf(r, c) : [], cardOn: perm !== 'off' && paysOf(r, c).includes('card') && PAY.provs(s, await site()).length > 0, center: perm !== 'off', mgr: perm !== 'off' && r.kind === 'manager', edit: perm !== 'off' && r.kind === 'manager' && !!r.edit, needPin: !!r.pin && !r.nopin, tb: perm !== 'off' ? s.products.tb || null : null, products: perm !== 'off' ? s.products.filter(p => p.active !== false).map(pubProd) : [], pkgs: perm !== 'off' ? s.pkgs.filter(pkgLive).map(pubPkg) : [],
         pending: r2((mine || []).filter(o => o.status === 'pending' && (o.callback || {}).method !== 'אשראי').reduce((x, o) => x + +o.amount, 0)),
         mine: (mine || []).map(o => ({ id: o.id.slice(2, 10), name: o.name || '', phone: o.phone || '', amount: +o.amount, status: o.status, n: (o.lines || []).reduce((x, L) => x + +L.n, 0), method: (o.callback || {}).method || ((o.callback || {}).TransactionId ? 'אשראי' : ''), at: o.created_at })) });
     }
@@ -1321,36 +1403,9 @@ module.exports = async (req, res) => {
         drop(s.slug); return json(res, 200, { ok: true });
       }
       /* עריכת כרטיסים בהזמנה ששולמה (רק בעל המכירה): ביטול כרטיסים בודדים, או הוספת כרטיסים. כל שינוי נרשם ב-callback.edits */
-      if (b.do === 'tkInfo' || b.do === 'tkVoid' || b.do === 'tkAdd') {
+      if (b.do === 'tkInfo' || b.do === 'tkVoid' || b.do === 'tkAdd' || b.do === 'tkChange') {
         if (!(s.user_id === u.id || isAdmin(u))) return json(res, 403, { error: 'owner', message: 'רק בעל המכירה יכול לשנות כרטיסים' });
-        if (o.status !== 'paid') return json(res, 409, { error: 'state', message: 'אפשר לשנות כרטיסים רק בהזמנה ששולמה' });
-        const T = (await db('auction_ticket?order_id=eq.' + id + '&void=is.false&select=id,serial,product_id,pkg&order=serial.asc&limit=5000')) || [];
-        const D = (await db('auction_draw?sale_id=eq.' + s.id + '&select=ticket_id,product_id&limit=10000')) || [], won = new Set(D.map(d => d.ticket_id)), drawn = new Set(D.map(d => d.product_id));
-        if (b.do === 'tkInfo') return json(res, 200, { tickets: T.map(t => ({ serial: t.serial, p: t.product_id, pkg: !!t.pkg, won: won.has(t.id), drawn: drawn.has(t.product_id) })), amount: +o.amount, email: o.email || '', edits: ((o.callback || {}).edits) || [] });
-        const ed = { by: u.email, at: new Date().toISOString(), note: clean(b.note, 300) }; let lines = (o.lines || []).map(L => ({ ...L })), amount = +o.amount;
-        if (b.do === 'tkVoid') {
-          const want = new Set((Array.isArray(b.serials) ? b.serials : []).map(Number)), V = T.filter(t => want.has(+t.serial));
-          if (!V.length) return json(res, 400, { error: 'none', message: 'לא סומנו כרטיסים' });
-          if (V.some(t => won.has(t.id))) return json(res, 409, { error: 'won', message: 'אחד הכרטיסים המסומנים כבר זכה בהגרלה' });
-          const ref = Math.max(0, Math.min(amount, Math.round((+b.refund || 0) * 100) / 100));
-          await db('auction_ticket?id=in.(' + V.map(t => t.id).join(',') + ')', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ void: true }) });
-          V.forEach(t => { const L = lines.find(x => String(x.p) === String(t.product_id)); if (L) { L.n = Math.max(0, (+L.n || 0) - 1); if (t.pkg && +L.pkg > 0) L.pkg = +L.pkg - 1; if (+L.bonus > L.n) L.bonus = L.n; } });
-          lines = lines.filter(L => +L.n > 0); amount = Math.round((amount - ref) * 100) / 100; Object.assign(ed, { t: 'void', serials: V.map(t => t.serial), refund: ref });
-        } else {
-          const p = s.products.find(x => String(x.id) === String(b.p)), n = Math.floor(+b.n || 0);
-          if (!p) return json(res, 400, { error: 'p', message: 'המוצר לא נמצא' }); if (!(n >= 1 && n <= 500)) return json(res, 400, { error: 'n', message: 'כמות לא תקינה (1 עד 500)' });
-          if (drawn.has(p.id)) return json(res, 409, { error: 'drawn', message: 'במוצר הזה כבר בוצעה הגרלה' });
-          const extra = Math.max(0, Math.min(1000000, Math.round((+b.extra || 0) * 100) / 100));
-          let first = await db('rpc/auction_serials', { method: 'POST', body: JSON.stringify({ p_sale: s.id, p_n: n }) }); first = +(Array.isArray(first) ? first[0] : first); if (!(first > 0)) throw new Error('serials');
-          const NT = []; for (let i = 0; i < n; i++) NT.push({ sale_id: s.id, serial: first + i, product_id: p.id, order_id: o.id, customer_id: o.customer_id, pkg: false });
-          await db('auction_ticket', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(NT) });
-          const L = lines.find(x => String(x.p) === String(p.id)); if (L) L.n = (+L.n || 0) + n; else lines.push({ p: p.id, n, pkg: 0 });
-          amount = Math.round((amount + extra) * 100) / 100; Object.assign(ed, { t: 'add', p: p.num, n, serials: NT.map(x => x.serial), extra, how: clean(b.how, 60) });
-        }
-        const cb = { ...(o.callback || {}), edits: [...(((o.callback || {}).edits) || []), ed].slice(-50) };
-        const U = await db('auction_order?id=eq.' + id, { method: 'PATCH', body: JSON.stringify({ lines, amount, callback: cb }) }), o2 = (U && U[0]) || { ...o, lines, amount };
-        let mailed = false; if (b.mail && o2.email) { await mailBuyer(o2, true).then(() => { mailed = true; }).catch(e => console.error('edit mail', e.message)); }
-        drop(s.slug); return json(res, 200, { ok: true, amount, ed, mailed });
+        const R = b.do === 'tkInfo' ? await orderInfo(s, o) : await orderChange(s, o, b, u.email); return json(res, R.status || 200, R.body);
       }
       if (b.do === 'lateRef') { if (o.status !== 'late') return json(res, 409, { error: 'state' });
         await db('auction_order?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'refunded', callback: { ...(o.callback || {}), refund: { by: u.email, at: new Date().toISOString(), note: clean(b.note, 300), late: true } } }) });
@@ -1689,6 +1744,6 @@ async function ymUpload(token, path, buf) {
 }
 module.exports.pkgIdsOf = pkgIdsOf; module.exports._hundred = { hpOf, drawSort, hundredGrant }; module.exports.silN = silN; module.exports.silUpload = silUpload;
 module.exports.customer = customer; module.exports.orderDonor = orderDonor; module.exports.nedPhone = nedPhone; module.exports.nedHook = nedHook; module.exports.nedHookApply = nedHookApply; module.exports.nedPull = nedPull; module.exports.noteLive = PG.noteLive; module.exports.markPaid = markPaid; module.exports.phoneN = phoneN;; module.exports.drop = drop; module.exports.nedPaid = nedPaid; module.exports.notify = notify; module.exports.load = load; module.exports.tbOf = tbOf; module.exports.makeOrder = makeOrder; module.exports.cfgOf = cfgOf; module.exports.isOpen = isOpen; module.exports.repBy = repBy; module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.markPaid = markPaid; module.exports.pkgLive = pkgLive;
-module.exports._live = { livePub, liveData, pubWho };
+module.exports._live = { livePub, liveData, pubWho }; module.exports._chg = { orderChange, orderInfo, giftsSp };
 module.exports.autoPaid = autoPaid;
 module.exports.isCenter = isCenter; module.exports.permOf = permOf; module.exports.centerPhones = centerPhones;
