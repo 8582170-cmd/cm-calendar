@@ -274,6 +274,8 @@ var $=function(i){return document.getElementById(i)},app=$('app');
 var Q=new URLSearchParams(location.search),SLUG=(Q.get('s')||(location.pathname.match(/^\/auction\/([a-z0-9-]+)/)||[])[1]||'').toLowerCase();
 var EMB=Q.get('embed')==='sm'?'sm':Q.get('embed')?'1':'';if(EMB&&window.parent!==window){document.documentElement.classList.add('emb');if(EMB==='sm')document.documentElement.classList.add('emb-sm');(function(){var last=0,t;function send(){var h=Math.ceil(document.documentElement.scrollHeight);if(h===last)return;last=h;try{parent.postMessage({t:'mlh',h:h},'*')}catch(e){}}window.addEventListener('load',send);window.addEventListener('resize',function(){clearTimeout(t);t=setTimeout(send,80)});if('ResizeObserver' in window)new ResizeObserver(function(){clearTimeout(t);t=setTimeout(send,60)}).observe(document.documentElement);else setInterval(send,700)})()}
 var API='/api/pricing?c=_auction';
+/* הדגשה בטקסט חופשי מהניהול: **מילים** → מודגש (אחרי esc, כך שאין HTML אחר) */
+function boldify(h){return String(h).replace(/\*\*([^*\n][^*]*?)\*\*/g,'<b>$1</b>')}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function nis(n){n=Math.round(+n*100)/100;return n.toLocaleString('he-IL')+' ₪'}
 function tok(){try{var j=JSON.parse(localStorage.getItem('myluach-auth')||'null');return j&&j.access_token||''}catch(e){return ''}}
@@ -301,7 +303,7 @@ function winView(){get({a:'winners',s:SLUG}).then(function(j){
    +'<main class="wrap" style="max-width:820px;margin:0 auto;padding:18px 16px">'+(j.products.length?winList(j):'<p class="msg">ההגרלות עוד לא התקיימו. רשימת הזוכים תופיע כאן אחרי ההגרלה.</p>')
    +'<p class="msg" style="text-align:center;margin-top:20px"><a href="?s='+SLUG+'" style="color:inherit">לדף המכירה</a></p></main>';
 }).catch(function(){closed('לא הצלחנו לטעון')})}
-function closed(t){app.innerHTML='<div class="cen"><h1 style="font-size:28px;margin-bottom:10px">'+esc(t)+'</h1><p class="msg">אם הגעתם מקישור, בדקו שהוא שלם.</p></div>'}
+function closed(t){var rb=document.querySelector('meta[name=robots]');if(rb)rb.content='noindex';app.innerHTML='<div class="cen"><h1 style="font-size:28px;margin-bottom:10px">'+esc(t)+'</h1><p class="msg">אם הגעתם מקישור, בדקו שהוא שלם.</p></div>'}
 function home(){
   document.title='מכירה סינית לארגונים · MyLuach';
   get({a:'home'}).then(function(H){
@@ -324,7 +326,11 @@ function home(){
       post(o).then(function(r){if(r._st===200){f.innerHTML='<div class="rdone" role="status"><h3>הבקשה התקבלה, תודה!</h3><p>נחזור אליכם בהקדם.</p></div>'}else{m.className='rmsg bad';m.textContent=r.message||'לא נשלח, נסו שוב'}}).catch(function(){m.className='rmsg bad';m.textContent='שגיאת רשת, נסו שוב'})}
   }).catch(function(){closed('לא הצלחנו לטעון')})}
 if(!SLUG){home();return}
-(function(){var r=document.querySelector('meta[name=robots]');if(r)r.content='noindex';var c=document.querySelector('link[rel=canonical]');if(c)c.remove()})();
+/* דף מכירה רגיל (רק ?s=..., בלי תצוגה פרטית / קוד נציג / הטמעה / מראה אחר) נכנס לחיפוש ב-Google, עם כתובת קנונית משלו.
+   כל השאר (דף אישי, צפייה פרטית, התקדמות, תקנון, מראה חלופי, הטמעה) לא נכנס */
+(function(){var r=document.querySelector('meta[name=robots]'),c=document.querySelector('link[rel=canonical]'),ks=[];Q.forEach(function(v,k){if(!/^(s|utm_\w+|fbclid|gclid)$/.test(k))ks.push(k)});
+  if(!ks.length&&!EMB){if(r)r.content='index,follow';if(c)c.href='https://www.myluach.org/auction?s='+encodeURIComponent(SLUG)}
+  else{if(r)r.content='noindex';if(c)c.remove()}})();
 if(Q.get('rep'))return repView();
 if(Q.get('view')==='progress')return progView();
 if(Q.get('view')==='terms')return termsView();
@@ -568,13 +574,13 @@ function buyView(){
     var K=function(x){return 'ntc-'+x+':'+SLUG},got=function(st,x){try{return st.getItem(K(x))===txt}catch(e){return false}},put=function(st,x){try{st.setItem(K(x),txt)}catch(e){}};
     var bar=function(){if(got(sessionStorage,'x'))return;var b=$('ntcbar');if(!b){b=document.createElement('div');b.id='ntcbar';b.setAttribute('role','status');document.body.insertBefore(b,document.body.firstChild)}
       b.style.cssText='position:relative;z-index:50;background:#7a1f1f;color:#fff;padding:12px 48px;font:500 15px/1.6 inherit;text-align:center;white-space:pre-line;box-shadow:0 2px 8px rgba(0,0,0,.2);animation:ntcIn .5s ease-out';
-      b.innerHTML='<style>@keyframes ntcIn{from{transform:translateY(-100%);opacity:0}to{transform:none;opacity:1}}</style>'+esc(txt)+'<button type="button" aria-label="סגירת ההודעה" style="position:absolute;top:8px;inset-inline-end:8px;width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:16px;cursor:pointer">✕</button>';
+      b.innerHTML='<style>@keyframes ntcIn{from{transform:translateY(-100%);opacity:0}to{transform:none;opacity:1}}#ntcbar b{color:#ffd66b}</style>'+boldify(esc(txt))+'<button type="button" aria-label="סגירת ההודעה" style="position:absolute;top:8px;inset-inline-end:8px;width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:16px;cursor:pointer">✕</button>';
       /* כותרת קבועה (בעיצוב חדר האוצרות): הפס יורד מתחתיה, כדי שלא יוסתר */
       var hd=$('cntop');b.style.marginTop=hd&&getComputedStyle(hd).position==='fixed'?hd.offsetHeight+'px':'0';
       b.querySelector('button').onclick=function(){put(sessionStorage,'x');b.remove()}};
     var pop=function(then){if(got(localStorage,'pop')){if(then)then();return}var d=document.createElement('dialog');d.id='ntcpop';d.setAttribute('dir','rtl');d.setAttribute('aria-label','הודעה');
       d.style.cssText='max-width:520px;width:90vw;border:0;border-radius:16px;padding:26px 22px 20px;box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:center';
-      d.innerHTML='<style>#ntcpop::backdrop{background:rgba(0,0,0,.55)}</style><p style="margin:0 0 18px;font:500 17px/1.7 inherit;white-space:pre-line;color:#222">'+esc(txt)+'</p><button type="button" style="min-width:140px;height:46px;border:0;border-radius:23px;background:#7a1f1f;color:#fff;font:600 16px inherit;cursor:pointer">סגירה</button>'
+      d.innerHTML='<style>#ntcpop::backdrop{background:rgba(0,0,0,.55)}</style><p style="margin:0 0 18px;font:500 17px/1.7 inherit;white-space:pre-line;color:#222">'+boldify(esc(txt))+'</p><button type="button" style="min-width:140px;height:46px;border:0;border-radius:23px;background:#7a1f1f;color:#fff;font:600 16px inherit;cursor:pointer">סגירה</button>'
         +'<button type="button" aria-label="סגירה" data-x style="position:absolute;top:10px;inset-inline-end:10px;width:34px;height:34px;border:0;border-radius:50%;background:#eee;font-size:16px;cursor:pointer">✕</button>';
       document.body.appendChild(d);var done=function(){put(localStorage,'pop');if(d.open)d.close()};d.addEventListener('close',function(){put(localStorage,'pop');d.remove();if(then)then()});
       [].forEach.call(d.querySelectorAll('button'),function(x){x.onclick=done});try{d.showModal()}catch(e){d.setAttribute('open','')}};
@@ -963,7 +969,7 @@ function buyView(){
       var t2=function(){var ms=ca-Date.now();cd2.innerHTML=isFinite(ca)&&ms>0?[[Math.floor(ms/864e5),'ימים'],[Math.floor(ms%864e5/36e5),'שעות'],[Math.floor(ms%36e5/6e4),'דקות'],[Math.floor(ms%6e4/1e3),'שניות']].map(function(x){return '<span><b>'+two(x[0])+'</b>'+x[1]+'</span>'}).join(''):''};t2();setInterval(t2,1000);
       /* הניתוב */
       var page=function(k){var P=V.info||{},x=P[k];if(k==='faq')x={title:'שאלות נפוצות',lead:'כל מה שרציתם לדעת לפני שבוחרים',html:'<div class="lkv-faq">'+fq(F)+'</div>'};if(k==='letters')x={title:'ברכות ומכתבי המלצה',lead:'',html:'<div class="lkv-lets">'+L.map(lc).join('')+'</div>'};
-        /* התקנון מתוך הגדרות המכירה (אותו טקסט בדיוק), בתוך העיצוב */if(k==='terms'&&c.terms)x={title:'תקנון המכירה',lead:'',html:'<div class="lkv-terms">'+String(c.terms).split(/\n\s*\n/).map(function(q){return '<p>'+esc(q).replace(/\n/g,'<br>')+'</p>'}).join('')+'</div>'};
+        /* התקנון מתוך הגדרות המכירה (אותו טקסט בדיוק), בתוך העיצוב */if(k==='terms'&&c.terms)x={title:'תקנון המכירה',lead:'',html:'<div class="lkv-terms">'+String(c.terms).split(/\n\s*\n/).map(function(q){return '<p>'+boldify(esc(q)).replace(/\n/g,'<br>')+'</p>'}).join('')+'</div>'};
         if(!x)return false;
         /* {STATS}: טבלת המספרים של הארגון. {LETTERS}: כל מכתבי ההמלצה של הרבנים וברכות הרבניות */
         var stH='<ul class="lkv-stats lkv-stats-pg">'+(V.stats||[]).map(function(s0){return '<li><b>'+esc(s0.n)+'</b><span>'+esc(s0.t)+'</span></li>'}).join('')+'</ul>',ltH='<h2>ברכות ומכתבי המלצה</h2><div class="lkv-lets">'+L.filter(function(x0){return !x0.women}).map(lc).join('')+'</div>'+(L.some(function(x0){return x0.women})?'<h2>ברכות הרבניות</h2><div class="lkv-lets">'+L.filter(function(x0){return x0.women}).map(lc).join('')+'</div>':'');
@@ -1472,7 +1478,7 @@ function termsView(){get({a:'sale',s:SLUG,preview:Q.get('preview')||''}).then(fu
   if(j._st===404||!j.cfg){closed('המכירה לא נמצאה');return}var c=j.cfg;document.title='תקנון: '+c.title;setFav(c.logo);
   app.innerHTML='<header class="top"><div class="t"><div class="kick">מכירה סינית</div><h1>'+esc(c.title)+'</h1><div class="sub">תקנון ושאלות</div></div>'+(c.logo?'<img class="logo" src="'+esc(c.logo)+'" alt="">':'')+'</header>'
    +'<div class="terms">'+(c.faq&&c.faq.length?'<section class="sec faq"><h2>שאלות ותשובות</h2>'+c.faq.map(function(x){return '<details><summary>'+esc(x.q)+'</summary><p>'+esc(x.a)+'</p></details>'}).join('')+'</section>':'')
-   +(c.terms?'<section class="sec"><h2>תקנון המכירה</h2><div class="txt">'+esc(c.terms)+'</div></section>':'<p class="msg">לא פורסם תקנון למכירה הזאת.</p>')
+   +(c.terms?'<section class="sec"><h2>תקנון המכירה</h2><div class="txt">'+boldify(esc(c.terms))+'</div></section>':'<p class="msg">לא פורסם תקנון למכירה הזאת.</p>')
    +'<p><a href="?s='+SLUG+'">חזרה לדף המכירה</a></p></div>'}).catch(function(){closed('לא הצלחנו לטעון')})}
 
 /* ===== הזמנה שהנציג רושם עבור רוכש (תשלום במזומן / צ'ק) ===== */
