@@ -354,7 +354,7 @@ function buyView(){
   var THXD=0,S=null,pkg=null,PKS=[],qty={},BP={},typed='',busy=false,ready=false,orderId=null,amount=0;
   get({a:'sale',s:SLUG,m:rep,preview:Q.get('preview')||''}).then(function(j){
     if(j._st===404||!j.products){closed('המכירה לא נמצאה');return}
-    S=j;if(S.products)S.products.tb=(S.cfg&&S.cfg.tb)||null;try{if(S.rep)localStorage.setItem(RK,JSON.stringify({code:S.rep.code,at:Date.now()}));else if(rep)localStorage.removeItem(RK)}catch(e){}
+    S=j;if(S.products)S.products.tb=(S.cfg&&S.cfg.tb)||null;noticeBar((S.cfg||{}).notice);try{if(S.rep)localStorage.setItem(RK,JSON.stringify({code:S.rep.code,at:Date.now()}));else if(rep)localStorage.removeItem(RK)}catch(e){}
     cartLoad();
     document.title=(S.cfg.title||'מכירה סינית')+' · מכירה סינית';setFav(S.cfg.logo);try{if(!Q.get('pv')){localStorage.setItem('auc-fx:'+SLUG,S.cfg.loadFx||'');localStorage.setItem('auc-logo:'+SLUG,S.cfg.logo||'')}}catch(e){}try{if(window.__crtC)__crtC(S.cfg.loadClr||'');if(!Q.get('pv'))localStorage.setItem('auc-fxc:'+SLUG,S.cfg.loadClr||'')}catch(e){}
     /* תמונות הפתיחה הקולנועית מתחילות להיטען מיד, והווילון נשאר סגור עד שהתמונה הראשית מוכנה (עד 4 שניות), כדי שלא יתגלה מסך שחור.
@@ -559,9 +559,31 @@ function buyView(){
   function jv(){var j=S&&S.cfg&&S.cfg.journey;return j&&j.on&&!EMB&&window.MLJourney?j:null}
   /* סל צף "הסל שלי" (cfg.cartBtn): כפתור עם מספר הכרטיסים ומגירה עם המוצרים שנבחרו, הכמויות והסכום */
   /* פס תשלום קבוע בתחתית המסך (בטלפון, בתצוגה הקולנועית): מופיע כשיש כרטיסים, ולחיצה עוברת ישר לתשלום */
+  /* חבילה לבחירה חופשית: כמה כרטיסים נבחרו וכמה נשארו (L = חבילות, r = תוצאת המחשבון) */
+  function pkProg(L,r){var FQ=(L||[]).filter(function(k){return k&&k.kind==='free'}).reduce(function(a,k){return a+(+k.qty||0)},0);if(!FQ)return '';var left=r&&!r.error&&r.left?Math.max(0,+r.left.tickets||0):FQ;return left>0?'נבחרו '+(FQ-left)+' מתוך '+FQ+' · נותרו '+left:'נבחרו כל '+FQ+' הכרטיסים בחבילה'}
+  /* הודעה לרוכשים (מהניהול): פס בראש הדף, שמופיע אחרי שהפתיחה (הווילון) מסתיימת. ✕ מסתיר עד הכניסה הבאה */
+  /* הודעה לרוכשים (מהניהול), אחרי שהפתיחה (הווילון) מסתיימת: פס בראש הדף, חלון קופץ, או חלון ואחריו פס.
+     ✕ בפס מסתיר אותו עד הכניסה הבאה. החלון מוצג פעם אחת בכל דפדפן לכל נוסח */
+  function noticeBar(n){var txt=String(n&&typeof n==='object'?n.text:n||'').trim(),mode=n&&n.mode||'bar',old=$('ntcbar');if(!txt||EMB){if(old)old.remove();return}
+    var K=function(x){return 'ntc-'+x+':'+SLUG},got=function(st,x){try{return st.getItem(K(x))===txt}catch(e){return false}},put=function(st,x){try{st.setItem(K(x),txt)}catch(e){}};
+    var bar=function(){if(got(sessionStorage,'x'))return;var b=$('ntcbar');if(!b){b=document.createElement('div');b.id='ntcbar';b.setAttribute('role','status');document.body.insertBefore(b,document.body.firstChild)}
+      b.style.cssText='position:relative;z-index:50;background:#7a1f1f;color:#fff;padding:12px 48px;font:500 15px/1.6 inherit;text-align:center;white-space:pre-line;box-shadow:0 2px 8px rgba(0,0,0,.2);animation:ntcIn .5s ease-out';
+      b.innerHTML='<style>@keyframes ntcIn{from{transform:translateY(-100%);opacity:0}to{transform:none;opacity:1}}</style>'+esc(txt)+'<button type="button" aria-label="סגירת ההודעה" style="position:absolute;top:8px;inset-inline-end:8px;width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:16px;cursor:pointer">✕</button>';
+      /* כותרת קבועה (בעיצוב חדר האוצרות): הפס יורד מתחתיה, כדי שלא יוסתר */
+      var hd=$('cntop');b.style.marginTop=hd&&getComputedStyle(hd).position==='fixed'?hd.offsetHeight+'px':'0';
+      b.querySelector('button').onclick=function(){put(sessionStorage,'x');b.remove()}};
+    var pop=function(then){if(got(localStorage,'pop')){if(then)then();return}var d=document.createElement('dialog');d.id='ntcpop';d.setAttribute('dir','rtl');d.setAttribute('aria-label','הודעה');
+      d.style.cssText='max-width:520px;width:90vw;border:0;border-radius:16px;padding:26px 22px 20px;box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:center';
+      d.innerHTML='<style>#ntcpop::backdrop{background:rgba(0,0,0,.55)}</style><p style="margin:0 0 18px;font:500 17px/1.7 inherit;white-space:pre-line;color:#222">'+esc(txt)+'</p><button type="button" style="min-width:140px;height:46px;border:0;border-radius:23px;background:#7a1f1f;color:#fff;font:600 16px inherit;cursor:pointer">סגירה</button>'
+        +'<button type="button" aria-label="סגירה" data-x style="position:absolute;top:10px;inset-inline-end:10px;width:34px;height:34px;border:0;border-radius:50%;background:#eee;font-size:16px;cursor:pointer">✕</button>';
+      document.body.appendChild(d);var done=function(){put(localStorage,'pop');if(d.open)d.close()};d.addEventListener('close',function(){put(localStorage,'pop');d.remove();if(then)then()});
+      [].forEach.call(d.querySelectorAll('button'),function(x){x.onclick=done});try{d.showModal()}catch(e){d.setAttribute('open','')}};
+    var show=function(){if(mode==='pop')pop();else if(mode==='both')pop(bar);else bar()};
+    if($('ntcpop'))return;if(old){if(mode==='pop')old.remove();else bar();return}
+    var wait=function(){if($('crt')||document.querySelector('#app .ldr'))return setTimeout(wait,300);setTimeout(show,400)};wait()}
   function payBar(r){var h=document.documentElement,b=$('cnpaybar');if(!h.classList.contains('cn')||!S.open){if(b)b.hidden=true;h.classList.remove('cnpb');return}
     if(!b){b=document.createElement('button');b.type='button';b.id='cnpaybar';b.className='cn-paybar';b.hidden=true;b.innerHTML='<span></span><b>לתשלום ←</b>';b.onclick=function(){cartOpen(false);payView(true)};document.body.appendChild(b)}
-    var c=r&&!r.error?r.count:0,on=c>0||DON>0;b.hidden=!on;h.classList.toggle('cnpb',on);if(on)b.firstChild.textContent=(c?(c===1?'כרטיס אחד':c+' כרטיסים')+' · ':'')+nis((r&&!r.error?r.amount:0)+(DON||0))}
+    var c=r&&!r.error?r.count:0,on=c>0||DON>0;b.hidden=!on;h.classList.toggle('cnpb',on);if(on){var pp=pkProg(PKS,r);b.firstChild.innerHTML=esc((c?(c===1?'כרטיס אחד':c+' כרטיסים')+' · ':'')+nis((r&&!r.error?r.amount:0)+(DON||0)))+(pp?'<small style="display:block;font-size:12px;font-weight:400;opacity:.9">'+esc(pp)+'</small>':'')}}
   /* חבילה שנבחרה לפני שנבחרו כרטיסים (למשל אוצר הנחת): הסל מציג את מחיר החבילה, כדי שיהיה ברור שהיא נוספה */
   function pkOnly(r){return (!r||r.error==='empty')&&PKS.length?PKS.reduce(function(t,k){return t+(+k.price||0)},0):0}
   function boxCnt(r){var n=r&&!r.error?r.count:0,p=n?0:pkOnly(r);return p?nis(p):n}
@@ -635,7 +657,7 @@ function buyView(){
     /* חבילה בסל בלי כרטיסים שנבחרו: מציגים את מחיר החבילה, וכפתור שמוביל לבחירת הכרטיסים (במקום כפתור תשלום אפור בלי הסבר) */
     var pkE=PKS.length&&!(r&&!r.error&&r.count),gB=d.querySelector('.cdgo');gB.dataset.pick=pkE?'1':'';gB.textContent=pkE?'לבחירת הכרטיסים':'לתשלום';
     if(pkE){var pq=PKS.reduce(function(a,k){return a+(+k.qty||0)},0);d.querySelector('.cdt2').innerHTML='<span>עוד לא נבחרו כרטיסים לחבילה'+(pq?' (0 מתוך '+pq+')':'')+'</span><b>'+nis(pkOnly(null)+DON)+'</b>';gB.disabled=false}
-    else{d.querySelector('.cdt2').innerHTML='<span>סה"כ '+(r.error?0:r.count)+' כרטיסים'+(DON>0?' + תרומה '+nis(DON):'')+'</span><b>'+nis(r.error?0:r.amount+DON)+'</b>';gB.disabled=!(it.length||pkg||DON>0)||!!r.error}if(document.documentElement.classList.contains('lk-vault'))lkvCart(d,!(it.length||pkg||DON>0))}
+    else{var pp2=pkProg(PKS,r);d.querySelector('.cdt2').innerHTML='<span>סה"כ '+(r.error?0:r.count)+' כרטיסים'+(DON>0?' + תרומה '+nis(DON):'')+(pp2?'<small style="display:block;font-size:13px;opacity:.8">'+esc(pp2)+'</small>':'')+'</span><b>'+nis(r.error?0:r.amount+DON)+'</b>';gB.disabled=!(it.length||pkg||DON>0)||!!r.error}if(document.documentElement.classList.contains('lk-vault'))lkvCart(d,!(it.length||pkg||DON>0))}
   /* מראה "חדר האוצרות": הסל כמו באתר החדש. תמונה קטנה לכל אוצר, ומצב ריק עם הזמנה להתחיל. רק תצוגה */
   /* יהלום בתלת־ממד שמסתובב (vault2): ציור בקנבס, פאות מוצללות לפי אור, בוהק וניצוצות. רץ רק כשהוא על המסך */
   var GEM3=(function(){var N=8,M=[],F=[],P=function(x,y,z){M.push([x,y,z]);return M.length-1},tb=[],gd=[],i;
@@ -1476,6 +1498,7 @@ function repBonusHtml(j){var tb=j.tb;if(!tb)return '';var EX=(tb.ex||[]).map(Str
   j.products.forEach(function(p){if(+p.price>0&&EX.indexOf(String(p.id))<0)(G[+p.price]=G[+p.price]||[]).push(p)});
   return Object.keys(G).sort(function(a,b){return b-a}).map(function(pr){return '<div class="card" data-bg="'+pr+'" style="display:none;background:#F5EFE3;padding:12px 14px;gap:6px"><b data-bgt></b>'
     +G[pr].map(function(p){return '<label class="row" style="align-items:center" for="rb'+p.id+'"><span>'+p.num+' · '+esc(p.name)+'</span><input id="rb'+p.id+'" data-bp="'+p.id+'" inputmode="numeric" placeholder="0" style="width:70px;height:40px;text-align:center;border:1px solid var(--line2);border-radius:8px"></label>'}).join('')+'</div>'}).join('');}
+function pkProgR(L,r){var FQ=(L||[]).filter(function(k){return k&&k.kind==='free'}).reduce(function(a,k){return a+(+k.qty||0)},0);if(!FQ)return '';var left=r&&!r.error&&r.left?Math.max(0,+r.left.tickets||0):FQ;return left>0?'נבחרו '+(FQ-left)+' מתוך '+FQ+' · נותרו '+left:'נבחרו כל '+FQ+' הכרטיסים בחבילה'}
 function repGiftRow(){return '<div data-sg style="display:flex;gap:6px;margin-top:6px"><input data-sgt list="rgdl" maxlength="60" placeholder="מתנה" aria-label="מתנה" style="flex:1;min-width:0;height:40px;border:1px solid var(--line2);border-radius:8px;padding:0 10px"><input data-sgq type="number" min="1" max="100" value="1" inputmode="numeric" aria-label="כמות" style="width:70px;height:40px;text-align:center;border:1px solid var(--line2);border-radius:8px"></div>'}
 /* מנהל עם הרשאת "שינוי הזמנות": חיפוש הזמנה במכירה ושינוי שלה (assets/auction-change.js) */
 function repEditHtml(j){if(!j.edit)return '';return '<section class="card"><h2 style="font-size:18px;font-family:Heebo">שינוי הזמנה קיימת</h2><p class="msg" style="margin:0">מחפשים לפי מספר רכישה, טלפון או שם. אפשר לבטל כרטיסים, להוסיף כרטיסים ומתנות, ולשנות את הסכום.</p>'
@@ -1505,7 +1528,7 @@ function repForm(j){
    +(PMC(j)?'<div id="rcard" hidden style="flex-direction:column;gap:10px"><div class="fields"><label class="f" for="rz">תעודת זהות של בעל הכרטיס <small>(לכרטיס ישראלי)</small><input id="rz" inputmode="numeric" maxlength="9" dir="ltr" autocomplete="off"></label><label class="f" for="rtl">מספר תשלומים<select id="rtl" style="height:46px;border:1px solid var(--line2);border-radius:10px;padding:0 10px">'+[1,2,3,4,5,6,7,8,9,10,11,12].map(function(n){return '<option value="'+n+'">'+(n===1?'תשלום אחד':n+' תשלומים')+'</option>'}).join('')+'</select></label></div><div id="rfw"></div></div>':'')
    +'<label class="f" for="rf">קוד מתרים (אם הרכישה דרך מתרים. לא חובה)<input id="rf" inputmode="numeric" dir="ltr" maxlength="10" autocomplete="off"></label>'
    +(j.needPin&&!pinOf()?'<label class="f" for="rpin">קוד הכניסה שלך (קיבלת אותו ממנהל המכירה)<input id="rpin" inputmode="numeric" type="password" dir="ltr" maxlength="6" autocomplete="off"></label>':'')
-   +'<div class="tot"><span>לגבייה</span><b id="rtot">0 ₪</b></div><p class="msg" id="rmsg" aria-live="polite"></p><button type="button" class="go" id="rgo">רישום ההזמנה</button></section>'
+   +'<p class="msg" id="rpl" style="margin:0" aria-live="polite"></p><div class="tot"><span>לגבייה</span><b id="rtot">0 ₪</b></div><p class="msg" id="rmsg" aria-live="polite"></p><button type="button" class="go" id="rgo">רישום ההזמנה</button></section>'
    +repEditHtml(j)
    +(j.mine.length?'<section class="sec"><h2 style="font-size:18px;font-family:Heebo">הזמנות שרשמת</h2>'+j.mine.map(function(o){return '<div class="card" style="flex-direction:row;justify-content:space-between;padding:12px 14px;gap:10px"><span>'+esc(o.name)+(o.phone?' · <span dir="ltr">'+esc(o.phone)+'</span>':'')+' · '+o.n+' כרטיסים · '+esc(o.method)+'</span><span><b>'+nis(o.amount)+'</b> · '+(o.method==='אשראי'&&o.status==='pending'?'התשלום לא הושלם':st[o.status]||esc(o.status))+'</span></div>'}).join('')+'</section>':'');
 }
@@ -1541,6 +1564,7 @@ function wireRepForm(j){
       el.querySelector('[data-bgt]').textContent=n>0?'מגיעים '+n+' כרטיסים במתנה (מוצרים ב־'+el.dataset.bg+' ₪). נבחרו '+sel+' מתוך '+n+(sel>n?'. נבחרו יותר מדי':''):'נבחרו כרטיסי מתנה, אבל לפי הכמות לא מגיעה מתנה במחיר הזה'});
     var ps=$('rps')?$('rps').value.trim():'',psOk=ps!==''&&isFinite(+ps)&&+ps>=0;
     $('rtot').textContent=r.error?(r.error==='empty'?'0 ₪':r.message):(psOk?nis(+ps)+' (במקום '+nis(r.amount)+')':nis(r.amount))+(r.bonus?' · כולל '+r.bonus+' כרטיסים במתנה':'')+(fc?' · ועוד '+fc+' בונוס מיוחד בחינם':'');
+    if($('rpl')){var pk0=pks();$('rpl').textContent=pkProgR(pk0?[].concat(pk0):[],r)}
     if(warnG&&warnG!==gifts().join('|')+'#'+pkn()){warnG='';btnTxt()}
     if(warnB&&warnB!==bleft+'|'+JSON.stringify(its())){warnB='';var gb=$('rgo');if(gb&&pmv)gb.textContent=pmv()==='card'?'לתשלום באשראי':'רישום ההזמנה'}return r};
   document.querySelector('.repw').addEventListener('input',upd);if($('rk'))$('rk').onchange=function(){this.options[0].text=this.value?'ללא חבילה':'בחרו חבילה (לא חובה)';if(!this.value&&$('rkn'))$('rkn').value=1;warnG='';giftUpd();upd();btnTxt()};
