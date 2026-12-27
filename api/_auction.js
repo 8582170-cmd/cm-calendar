@@ -401,8 +401,8 @@ async function mailBuyer(o, upd) {
   await sendMail({ to: o.email, subject: (upd ? 'עדכון: ' : '') + (paidTk ? 'הכרטיסים שלכם במכירה הסינית של ' : 'תודה על תרומתכם למכירה הסינית של ') + c.title, html: frame({ title: paidTk ? 'הכרטיסים שלכם' : 'תודה על תרומתכם', body, button: 'לדף המכירה', url: SITE() + '/auction?s=' + s.slug, brand: mn || undefined }), ...(mn ? { fromName: mn } : {}), ...(mn && rt ? { replyTo: rt } : {}) }, 'auction');
 }
 
-/* ===== התראות למנהלי המכירה (עד 4 כתובות בהגדרות) ===== */
-const notifyList = s => (Array.isArray((s.cfg || {}).notify) ? s.cfg.notify : []).map(mailN).filter(Boolean).slice(0, 10);
+/* ===== התראות למנהלי המכירה (עד 3 כתובות בהגדרות) ===== */
+const notifyList = s => (Array.isArray((s.cfg || {}).notify) ? s.cfg.notify : []).map(mailN).filter(Boolean).slice(0, 3); /* עד 3 כתובות: מגבלת המיילים היומית של שירותי השליחה */
 async function notify(s, subject, body, list) {
   const to = list && list.length ? list : notifyList(s); if (!to.length) return;
   const { sendMail, frame } = require('./_mail'), c = cfgOf(s);
@@ -544,7 +544,7 @@ function cleanCfg(old, b) {
     if (b.pay.apiKey) { const k = String(b.pay.apiKey).trim(); if (/^npk_[^\s,&=]{6,200}$/.test(k)) p.apiKey = k; } if (b.pay.clearApiKey) delete p.apiKey; if (b.pay.rcpType != null) p.rcpType = ['405', '400', '320'].includes(String(b.pay.rcpType)) ? String(b.pay.rcpType) : ''; if (b.pay.rcpTypeDon != null) p.rcpTypeDon = ['405', '400'].includes(String(b.pay.rcpTypeDon)) ? String(b.pay.rcpTypeDon) : ''; c.pay = p; }
   if (b.give && typeof b.give === 'object' && c.give) c.give = { ...c.give, on: !!b.give.on, mode: b.give.mode === 'button' ? 'button' : 'progress', prog: !!b.give.prog, ...(b.give.joint != null ? { joint: !!b.give.joint } : {}), ...(b.give.jointReps != null ? { jointReps: !!b.give.jointReps } : {}) };
   if (b.mailName != null) c.mailName = clean(b.mailName, 60);
-  if (Array.isArray(b.notify)) c.notify = [...new Set(b.notify.map(mailN).filter(Boolean))].slice(0, 10);
+  if (Array.isArray(b.notify)) c.notify = [...new Set(b.notify.map(mailN).filter(Boolean))].slice(0, 3);
   if (b.pay && b.pay.kesher && typeof b.pay.kesher === 'object') { const k = { ...((c.pay || {}).kesher || {}) }, K = b.pay.kesher;
     if (K.pageUrl != null) k.pageUrl = /^https:\/\/[^\s"<>]+$/.test(String(K.pageUrl).trim()) ? String(K.pageUrl).trim().slice(0, 400) : '';
     if (K.pageId != null) k.pageId = String(K.pageId).replace(/[^\w-]/g, '').slice(0, 40); if (K.userName != null) k.userName = clean(K.userName, 80);
@@ -1283,6 +1283,14 @@ module.exports = async (req, res) => {
       if (b.do === 'paid') { if (o.status === 'paid') return json(res, 409, { error: 'already' });
         /* תשלום שהגיע אחרי הסגירה: הנפקת כרטיסים בלי לדרוס את פרטי העסקה */
         const r = o.status === 'late' ? await markPaid(id, { callback: { ...(o.callback || {}), lateIssued: { by: u.email, at: new Date().toISOString(), note: clean(b.note, 300) } } }) : await markPaid(id, { txn: 'manual:' + clean(b.note, 80), callback: { manual: true, by: u.email, note: clean(b.note, 300) } }); drop(s.slug); return json(res, 200, r); }
+      /* שיוך ידני של מתרים לרכישה (או הסרה): נרשם ב-answers.repLog מי שינה, ממה למה ומתי */
+      if (b.do === 'setRep') {
+        let to = null; if (b.rep != null && b.rep !== '') { const R1 = (await db('auction_rep?id=eq.' + (+b.rep || 0) + '&sale_id=eq.' + s.id + '&select=id,code,name&limit=1').catch(() => []))[0]; if (!R1) return json(res, 404, { error: 'rep', message: 'המתרים לא נמצא' }); to = R1.id; }
+        if ((o.rep_id || null) === to) return json(res, 200, { ok: true, same: true });
+        const A0 = o.answers || {}, log = [...(A0.repLog || []), { from: o.rep_id || null, to, by: u.email, at: new Date().toISOString(), note: clean(b.note, 200) }].slice(-20);
+        await db('auction_order?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ rep_id: to, rep_src: to ? 'admin' : null, answers: { ...A0, repLog: log } }) });
+        drop(s.slug); return json(res, 200, { ok: true });
+      }
       /* עריכת כרטיסים בהזמנה ששולמה (רק בעל המכירה): ביטול כרטיסים בודדים, או הוספת כרטיסים. כל שינוי נרשם ב-callback.edits */
       if (b.do === 'tkInfo' || b.do === 'tkVoid' || b.do === 'tkAdd') {
         if (!(s.user_id === u.id || isAdmin(u))) return json(res, 403, { error: 'owner', message: 'רק בעל המכירה יכול לשנות כרטיסים' });
