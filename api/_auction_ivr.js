@@ -1858,8 +1858,8 @@ async function repMeFlow(s, ans, ph, out, bye, off = 0, q = {}, call = '') {
   const cashOk = A().permOf(s, r, c) !== 'off' || ccOnOf(s); /* מוקד: מזומן (ואשראי אם הופעל). מתרים: רק אשראי, אם הסליקה בטלפון פעילה */
   const goalOn = ((s.cfg || {}).ivr || {}).repGoal !== false, catOn = !!((s.cfg || {}).ivr || {}).repCat, RA = ((s.cfg || {}).ivr || {}).repAns, ansOn = !!(RA && RA.to && (RA.who === 'all' || A().permOf(s, r, c) !== 'off')), saleOn = !ansOn && ((s.cfg || {}).ivr || {}).repSale !== false; /* מקש 4: מענה (אם הוגדר) במקום מצב המכירה.  קביעת יעד ודיווח קטלוגים בטלפון (הגדרות בניהול) */
   /* מקשי תפריט הנציגים: 1 דיווח קטלוגים, 2 רישום רכישה, 3 ההתקדמות שלי, 4 מצב המכירה, 5 דירוג, 6 קביעת יעד, 9 יציאה. אפשרות כבויה לא מושמעת והמקש שלה לא פעיל */
-  const KY = { cat: '1', cash: '2', mine: '3', sale: '4', ans: '4', board: '5', goal: '6', buys: '7' };
-  const MI = [[catOn, 'cat', 'לדיווח על חלוקת קטלוגים'], [cashOk, 'cash', A().permOf(s, r, c) !== 'off' ? 'לרישום רכישה של לקוח' : 'לרישום רכישה של לקוח באשראי'], [true, 'mine', 'לשמיעת קוד הנציג שלכם ומצב ההתקדמות'], [saleOn, 'sale', 'למצב המכירה כולה'], [ansOn, 'ans', ansOn ? RA.say : ''], [true, 'board', 'לדירוג המגייסים'], [goalOn, 'goal', 'לקביעת יעד'], [true, 'buys', 'לפירוט הרכישות שלכם']].filter(x => x[0]);
+  const KY = { cat: '1', cash: '2', mine: '3', sale: '4', ans: ansOn && /^[1-8]$/.test(String(RA.key || '')) ? String(RA.key) : '4', board: '5', goal: '6', buys: '7' };
+  const MI = [[catOn, 'cat', 'לדיווח על חלוקת קטלוגים'], [cashOk, 'cash', A().permOf(s, r, c) !== 'off' ? 'לרישום רכישה של לקוח' : 'לרישום רכישה של לקוח באשראי'], [true, 'mine', 'לשמיעת קוד הנציג שלכם ומצב ההתקדמות'], [saleOn, 'sale', 'למצב המכירה כולה'], [ansOn, 'ans', ansOn ? RA.say : ''], [true, 'board', 'לדירוג המגייסים'], [goalOn, 'goal', 'לקביעת יעד'], [true, 'buys', 'לפירוט הרכישות שלכם']].filter(x => x[0] && !(ansOn && x[1] !== 'ans' && KY[x[1]] === KY.ans)).sort((a, b) => KY[a[1]] - KY[b[1]]); /* מקש המענה גובר על אפשרות אחרת באותו מקש; התפריט מוקרא לפי סדר המקשים */
   const BK = backKeyOf(s), BW = BK === '*' ? 'כוכבית' : BK, okB = BK === '*' ? '*' : BK;
   const MENU = T(MI.map(x => x[2] + ' הקישו ' + KY[x[1]]).concat('לחזרה לתפריט הקודם הקישו ' + BW, 'ליציאה הקישו 9').join(', '));
   const catSay = n => n === 1 ? 'קטלוג אחד' : n + ' קטלוגים';
@@ -1880,8 +1880,8 @@ async function repMeFlow(s, ans, ph, out, bye, off = 0, q = {}, call = '') {
       if (!log.some(e => e.k === key)) { r.catalogs = (+r.catalogs || 0) + n; log.push({ k: key, n, at: new Date().toISOString() }); E.catLog = log.slice(-200); r.extra = E;
         if (i === v.length - 1) await db('auction_rep?id=eq.' + r.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ catalogs: r.catalogs, extra: E }) }).catch(() => {}); }
       pre = [T('נרשמו ' + catSay(n) + ', סך הכל חילקתם ' + catSay(+r.catalogs || 0) + ', תודה')]; continue; }
+    if (x === KY.ans && ansOn) return out('go_to_folder=/' + RA.to); /* העברה לשלוחת המענה (לפני שאר המקשים: גובר על אפשרות באותו מקש) */
     if (x === KY.cat && catOn) { mode = 'cat'; continue; }
-    if (x === KY.ans && ansOn) return out('go_to_folder=/' + RA.to); /* העברה לשלוחת המענה */
     if (x === KY.cash && cashOk) return await repFlow(s, q, [ans[0], ans[1]].concat(ans.slice(i + 1)), call, ph, out, bye, off + i - 1); /* מעבר לרישום רכישות: הקוד וקוד הכניסה כבר הוקשו, ממשיכים מהתפריט שלו */
     if (x === KY.mine) pre = codeSay().concat(await mine(), catOn && +r.catalogs > 0 ? [T('וחילקתם ' + catSay(+r.catalogs))] : []); else if (x === KY.goal && goalOn) mode = 'goal'; else if (x === KY.sale && saleOn) pre = await sale(); else if (x === KY.board) pre = await board(); else if (x === '9') return bye(M(s, 'ph_3175b9')); else pre = [M(s, 'ph_fbcd01')];
   }
