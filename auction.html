@@ -239,6 +239,7 @@ html.emb-sm header.top{padding:18px 5%}html.emb-sm header.top h1{font-size:24px}
 .psr button{display:flex;gap:10px;align-items:center;width:100%;padding:8px 10px;border:0;border-bottom:1px solid #f0ede6;background:none;font:inherit;text-align:start;cursor:pointer;color:#222}.psr button:hover,.psr button.act{background:#f6f3ec}
 .psr img{width:46px;height:46px;object-fit:contain;border-radius:8px;background:#f7f7f7;flex:none}.psr .pn{font-weight:700;color:var(--navy,#1f3a5f);white-space:nowrap}.psr .pt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.psr .pp{color:#666;font-size:14px;white-space:nowrap}.psr .none{padding:12px;color:#666}
 #qtoast.wide{width:min(92vw,520px);max-width:none;text-align:center;border-radius:16px;line-height:1.45;white-space:normal}
+#go.dim{opacity:.75}
 </style>
 <script src="/assets/a11y.js?v=9" defer></script>
 <script src="/assets/sitemsg.js?v=3" defer></script>
@@ -376,7 +377,7 @@ function buyView(){
         if(S.cfg.color)document.documentElement.style.setProperty('--navy',S.cfg.color);else document.documentElement.style.removeProperty('--navy');
         render();window.scrollTo(0,y);parent.postMessage({t:'mlpv-done'},location.origin)});
       parent.postMessage({t:'mlpv-ready'},location.origin)})();
-    if(Q.get('kp'))kesherBack();else if(Q.get('thxdemo')){THXD=1;orderId='DEMO12345678';amount=20;thanks()}
+    if(Q.get('kp'))kesherBack();else if(Q.get('thxdemo')){THXD=1;orderId='DEMO12345678';amount=20;thanks()}else lastPaidCheck();
   }).catch(function(){closed('לא הצלחנו לטעון את המכירה. נסו לרענן.')});
   function repField(id){return '<label class="f" for="'+id+'">קוד נציג'+(S.cfg.repSkip?' (לא חובה)':'')+'<input id="'+id+'" class="repin" inputmode="numeric" maxlength="10" value="'+esc(typed)+'" placeholder="קוד נציג או טלפון של הנציג"><small class="repnm">אם נציג או מגייס נתן לכם קוד, הקלידו אותו כאן (או את מספר הטלפון שלו), והרכישה תירשם על שמו</small></label>'}
   var XD={};(window.AUC_TXT||[]).forEach(function(t){XD[t.k]=t.d});
@@ -1185,7 +1186,12 @@ function buyView(){
     return {city:gv('bc'),addr:gv('ba'),fx:fx}}
   function wireKesher(){
     $('go').onclick=function(){
-      if(busy)return;var name=$('bn').value.trim(),phone=$('bp').value.trim(),mail=$('bm').value.trim(),city=gv('bc');
+      if(busy)return;
+      /* במקום כפתור מושבת שנראה כאילו "לא מגיב": אומרים מה חסר */
+      if(!(amount>0))return msg('בוחרים כרטיסים כדי לשלם.',1);
+      if(!bonusOk()){var bs=document.querySelector('.pkc-bi .bnt, .bnt');if(bs)bs.scrollIntoView({block:'center'});return msg('צריך לבחור את מתנת החבילה לפני התשלום.',1)}
+      if(!ready)return msg('טופס התשלום המאובטח עוד נטען. מחכים כמה שניות ולוחצים שוב. אם זה לא נטען, מרעננים את הדף.',1);
+      var name=$('bn').value.trim(),phone=$('bp').value.trim(),mail=$('bm').value.trim(),city=gv('bc');
       var ex=gather();if(!ex)return;
       if(name.split(/\s+/).length<2){$('bn').focus();return msg('נא למלא שם פרטי ושם משפחה.',1)}
       if(!/^0\d{8,9}$/.test(phone.replace(/\D/g,''))&&!mail){$('bp').focus();return msg('נא למלא טלפון או מייל.',1)}
@@ -1226,7 +1232,7 @@ function buyView(){
   }
   function agreeOk(){var a=$('agr');return !a||a.checked}
   function msg(t,bad){var m=$('pmsg');if(m){m.textContent=t;m.className='msg'+(bad?' bad':'')}}
-  function updGo(){var g=$('go');if(!g)return;g.disabled=!ready||!(amount>0)||busy||!bonusOk();g.textContent=busy?'מעבד…':amount>0?X('pay')+' '+nis(amount):'בוחרים כרטיסים כדי לשלם'}
+  function updGo(){var g=$('go');if(!g)return;g.disabled=busy;g.classList.toggle('dim',!ready||!(amount>0)||!bonusOk());g.textContent=busy?'מעבד…':amount>0?X('pay')+' '+nis(amount):'בוחרים כרטיסים כדי לשלם'}
   function wirePay(){
     var frame=$('frame');var postF=function(d){frame.contentWindow&&frame.contentWindow.postMessage(d,'*')};
     frame.addEventListener('load',function(){postF({Name:'GetHeight'})});
@@ -1238,7 +1244,12 @@ function buyView(){
         if(v.Status==='Error'){payWait=null;updGo();var em=String(v.Message||'');msg(/zeout/i.test(em)?'לכרטיס הזה נדרש מספר תעודת זהות של בעל הכרטיס.':(em||'התשלום לא עבר. בדקו את הפרטים ונסו שוב.'),1)}
         else thanks()}});
     $('go').onclick=function(){
-      if(busy)return;var name=$('bn').value.trim(),phone=$('bp').value.trim(),mail=$('bm').value.trim(),city=gv('bc'),zeout=$('bz').value.replace(/\D/g,'');
+      if(busy)return;
+      /* במקום כפתור מושבת שנראה כאילו "לא מגיב": אומרים מה חסר */
+      if(!(amount>0))return msg('בוחרים כרטיסים כדי לשלם.',1);
+      if(!bonusOk()){var bs=document.querySelector('.pkc-bi .bnt, .bnt');if(bs)bs.scrollIntoView({block:'center'});return msg('צריך לבחור את מתנת החבילה לפני התשלום.',1)}
+      if(!ready)return msg('טופס התשלום המאובטח עוד נטען. מחכים כמה שניות ולוחצים שוב. אם זה לא נטען, מרעננים את הדף.',1);
+      var name=$('bn').value.trim(),phone=$('bp').value.trim(),mail=$('bm').value.trim(),city=gv('bc'),zeout=$('bz').value.replace(/\D/g,'');
       var ex=gather();if(!ex)return;
       if(name.split(/\s+/).length<2){$('bn').focus();return msg('נא למלא שם פרטי ושם משפחה.',1)}
       if(!/^0\d{8,9}$/.test(phone.replace(/\D/g,''))&&!mail){$('bp').focus();return msg('נא למלא טלפון או מייל.',1)}
@@ -1248,7 +1259,7 @@ function buyView(){
       if(!agreeOk()){busy=false;updGo();var lb=$('later');if(lb)lb.disabled=false;$('agr').focus();return msg('צריך לאשר את תקנון המכירה.',1)}
       post({a:'checkout',don:DON,bonus:bonusV(),agree:true,s:SLUG,pkg:pkg?pkg.id:null,pkgs:PKS.map(function(k){return k.id}),items:items(),bpick:bpArr(),link:S.rep?S.rep.code:'',rep:typed,name:name,phone:phone,email:mail,city:ex.city,addr:ex.addr,fx:ex.fx,am:amGet()}).then(function(j){
         if(!j.tx){busy=false;updGo();msg(j.message||'לא הצלחנו להתחיל את התשלום. נסו שוב.',1);return}
-        orderId=j.id;var tl=Math.max(1,Math.min(12,parseInt(($('btl')||{}).value,10)||1));postF({Name:'FinishTransaction2',Value:Object.assign({},j.tx,{Zeout:zeout,FirstName:name,LastName:'',Phone:phone,Mail:mail},j.tx.PaymentType==='HK'?{}:{Tashlumim:String(tl)})});waitPaid(j.id);
+        orderId=j.id;var tl=Math.max(1,Math.min(12,parseInt(($('btl')||{}).value,10)||1));postF({Name:'FinishTransaction2',Value:Object.assign({},j.tx,{Zeout:zeout,FirstName:name,LastName:'',Phone:phone,Mail:mail},j.tx.PaymentType==='HK'?{}:{Tashlumim:String(tl)})});waitPaid(j.id);try{localStorage.setItem('auction-last-'+SLUG,JSON.stringify({id:j.id,at:Date.now()}))}catch(e){}
       }).catch(function(){busy=false;updGo();msg('אין חיבור לשרת. נסו שוב.',1)});
     };
   }
@@ -1265,13 +1276,22 @@ function buyView(){
       if(a){o.hidden=false;document.documentElement.classList.add('cenon');var x=o.querySelector('.cenx');if(x)x.focus()}else{o.hidden=true;document.documentElement.classList.remove('cenon')}}},true);
   document.addEventListener('keydown',function(e){var o=$('cenov');if(e.key==='Escape'&&o&&!o.hidden){o.hidden=true;document.documentElement.classList.remove('cenon')}});
   /* גיבוי לתשובה מטופס נדרים: אם ההודעה מהטופס לא הגיעה (למשל אחרי אימות בנק או בטלפון), בודקים כל 3 שניות אם ההזמנה כבר שולמה (נדרים מעדכנים את השרת ישירות), ומציגים את דף התודה */
+  /* רכישה קודמת מהדפדפן הזה שהדף שלה לא הגיע לתודה (נסגר או נתקע): אם היא שולמה, מרוקנים את הסל ומודיעים, כדי שלא ישלמו שוב על אותם כרטיסים */
+  function paidClear(no){qty={};BP={};PKS=[];pkg=null;cartClear();pkToast('✓ הרכישה הקודמת שלכם'+(no?' (מספר '+no+')':'')+' שולמה בהצלחה, והכרטיסים נשלחו. הסל רוקן.');setTimeout(function(){location.reload()},3500)}
+  /* סל ישן מרכישה ששולמה לפני שהדף שמר את מספר ההזמנה: משווים לפי פרטי הרוכש שנשמרו בדפדפן ולפי הכרטיסים בסל */
+  function cartPaidCheck(){var it=items(),pk=PKS.map(function(k){return k.id}),B=null;if(!it.length&&!pk.length)return;try{B=JSON.parse(localStorage.getItem('auction-buyer')||'null')}catch(e){}if(!B||!(B.phone||B.mail))return;
+    post({a:'cartPaid',s:SLUG,phone:B.phone||'',email:B.mail||'',items:it,pkgs:pk}).then(function(j){if(j&&j.paid)paidClear()}).catch(function(){})}
+  function lastPaidCheck(){var k='auction-last-'+SLUG,L=null;try{L=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}if(!L||!L.id){setTimeout(cartPaidCheck,800);return}
+    if(Date.now()-(+L.at||0)>3*864e5){try{localStorage.removeItem(k)}catch(e){}return}
+    get({a:'status',id:L.id}).then(function(j){if(j.status==='paid'||j.status==='late'){try{localStorage.removeItem(k)}catch(e){}paidClear(j.no)}
+      else if(j.status==='failed'||j.status==='refunded'){try{localStorage.removeItem(k)}catch(e){}}}).catch(function(){})}
   var payWait=null;
   function waitPaid(id){var n=0;payWait=id;(function tick(){if(document.documentElement.classList.contains('thx')||payWait!==id)return;
     get({a:'status',id:id}).then(function(j){if(document.documentElement.classList.contains('thx')||payWait!==id)return;
       if(j.status==='paid'||j.status==='late'){busy=false;thanks();return}
       if(++n===8&&busy)msg('התשלום בבדיקה. אל תסגרו את הדף, זה ייקח עוד כמה שניות…');
       if(n<80)setTimeout(tick,3000)}).catch(function(){if(++n<80)setTimeout(tick,3000)})})()}
-  function thanks(){if(document.documentElement.classList.contains('thx'))return;payWait=null;document.documentElement.classList.remove('cpay');
+  function thanks(){if(document.documentElement.classList.contains('thx'))return;payWait=null;try{localStorage.removeItem('auction-last-'+SLUG)}catch(e){}document.documentElement.classList.remove('cpay');
     document.documentElement.classList.add('thx');cartClear();var m=$('main');m.innerHTML='<div class="done" role="status"><h2 style="font-size:28px">תודה רבה!</h2><p>'+(amount?'התשלום על סך <b>'+nis(amount)+'</b> התקבל. ':'')+'<span id="ono"></span></p><p class="lead" style="font-size:19px;white-space:pre-line">'+esc((S.cfg&&S.cfg.txt&&S.cfg.txt.thanks)||'תודה על רכישת אוצרות, תזכו למצוות ולאוצרות מלאים כל טוב!')+'</p><div id="tk"><p class="msg">מקבלים את מספרי הכרטיסים…</p></div><p class="np"><a href="'+location.pathname+'?s='+SLUG+'">לרכישה נוספת</a></p></div>';v2ThxStart();
     (function(){var dn=document.querySelector('.done');if(dn){var y=dn.getBoundingClientRect().top+(window.pageYOffset||0)-90;window.scrollTo(0,Math.max(0,y))}else window.scrollTo(0,0)})();setTimeout(function(){window.scrollTo(0,0)},300);var n=0;(function poll(){(THXD?Promise.resolve({status:'paid',no:1220,tickets:[{num:1,name:'מוצר לדוגמה (הגרלה)',serials:[101,102]},{num:2,name:'חצי קופה',serials:[205]}]}):get({a:'status',id:orderId})).then(function(j){
       if(j.no&&$('ono'))$('ono').innerHTML='מספר הרכישה: <b>'+esc(String(j.no))+'</b>';

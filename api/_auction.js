@@ -952,6 +952,16 @@ module.exports = async (req, res) => {
       return json(res, 200, { status: o.status, amount: +o.amount, don: +o.don || 0, no: o.status === 'paid' ? o.no || null : null, rep: !!o.rep_id, tickets: o.status === 'paid' && s ? await ticketsOf(o, s) : [] });
     }
     /* בדיקת קוד נציג (או טלפון של נציג) בזמן ההקלדה: מחזיר רק את שם הנציג, כדי שהקונה יראה על שם מי הרכישה תירשם */
+    /* סל שנשאר בדפדפן אחרי תשלום שהדף שלו נתקע: האם יש רכישה ששולמה (ב-7 הימים האחרונים) עם אותו טלפון או מייל ובדיוק אותם כרטיסים וחבילות. מחזיר רק כן/לא */
+    if (a === 'cartPaid') {
+      const s = await load(b.s); if (!s) return json(res, 404, { error: 'no sale' });
+      const ph = phoneN(b.phone), em = mailN(b.email); if (!ph && !em) return json(res, 200, { paid: false });
+      const key = (it, pk) => JSON.stringify([(Array.isArray(it) ? it : []).filter(x => x && +x.n > 0).map(x => String(x.p) + ':' + (+x.n)).sort(), (Array.isArray(pk) ? pk : []).map(String).sort()]);
+      const want = key(b.items, b.pkgs); if (want === '[[],[]]') return json(res, 200, { paid: false });
+      const since = new Date(Date.now() - 7 * 864e5).toISOString(), or = [ph ? 'phone.eq.' + ph : '', em ? 'email.eq.' + enc(em) : ''].filter(Boolean).join(',');
+      const O = await db('auction_order?sale_id=eq.' + s.id + '&status=in.(paid,late)&created_at=gte.' + since + '&or=(' + or + ')&select=items,pkg_id,pkgs&order=created_at.desc&limit=20').catch(() => []);
+      return json(res, 200, { paid: (O || []).some(o => key(o.items, o.pkgs && o.pkgs.length ? o.pkgs : o.pkg_id ? [o.pkg_id] : []) === want) });
+    }
     if (a === 'repname') {
       const s = await load(b.s); if (!s) return json(res, 404, { error: 'no sale' });
       const r = await repBy(s.id, b.code); return json(res, r ? 200 : 404, r ? { name: r.name || '', code: r.code } : { error: 'rep' });
