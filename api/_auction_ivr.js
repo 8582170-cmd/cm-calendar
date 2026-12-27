@@ -1277,7 +1277,7 @@ module.exports = async (req, res) => {
   const waitFirst = t => { const m = /^read=([^=]*)=/.exec(t); if (!m) return null; const len = m[1].split('.').filter(x => /^t-/.test(x)).reduce((a, x) => a + x.length - 2, 0); if (len <= 250) return null;
     let n = 0; while (q['X' + (n + 1)] != null) n++; if (q['W' + n] != null) return null;
     return 'read=t-אנא המתינו מספר שניות=' + ['W' + n, 'no', 1, 1, 1, 'NO', 'no', 'no', '', '', '', 'Ok', 'E', '', 'no'].join(','); };
-  const out = t => { /* waitFirst כבוי: בימות האמיתית הקשה ריקה אחרי "אנא המתינו" ניתקה את השיחה (17.12) */ if (SAY) for (const [re, to] of SAY) t = t.replace(re, (m, p) => p + to); res.statusCode = 200; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.end(t); };
+  const out = t => { /* waitFirst כבוי: בימות האמיתית הקשה ריקה אחרי "אנא המתינו" ניתקה את השיחה (17.12) */ if (SAY) for (const [re, to] of SAY) t = t.replace(re, (m, p) => p + to); t = fitWait(t); res.statusCode = 200; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.end(t); };
   const bye = parts => out('id_list_message=' + [].concat(parts).filter(Boolean).join('.') + '&go_to_folder=hangup');
   let s = null; /* מחוץ ל-try: כדי שגם בתקלה (catch) תישמע הודעה מסודרת ולא ניתוק */
   try {
@@ -1613,6 +1613,16 @@ function ccArgs(s, amount) {
 }
 const ccOnOf = s => { const cc = (((s.cfg || {}).ivr || {}).cc) || {}; return !!(cc.on && cc.type); };
 /* ===== שלוחות נוספות ===== */
+/* זמן ההמתנה להקשה בכל read: ימות מתחילים לספור אותו כבר מתחילת ההקראה. הודעה ארוכה עם המתנה קצרה נקטעת באמצע ("לא התקבלה הקשה").
+   לכן ההמתנה היא לפחות זמן ההקראה המשוער ועוד עד 20 שניות. אומדן: 10 תווים לשנייה בטקסט, 3 שניות לקובץ שמע, חצי שנייה לספרה */
+const speakSec = msg => String(msg || '').split('.').reduce((a, seg) => { const k = seg.slice(0, 2), v = seg.slice(2);
+  return a + (k === 't-' ? v.length / 10 : k === 'f-' || k === 'm-' ? 3 : k === 'n-' ? 1.5 : k === 'd-' ? v.length * 0.5 : seg.length / 10); }, 0);
+const fitWait = t => {
+  if (!/^read=/.test(t)) return t; const i = t.lastIndexOf('='); if (i <= 5) return t;
+  const P = t.slice(i + 1).split(','); if (P[2] === 'record' || P[2] === 'voice' || !/^\d+$/.test(P[4] || '')) return t;
+  const o = +P[4], need = Math.ceil(speakSec(t.slice(5, i)) + Math.min(o, 20)); if (need > o) P[4] = String(Math.min(300, need));
+  return t.slice(0, i + 1) + P.join(',');
+};
 const rdOf = (out, ans, off = 0) => (parts, max, min, ok) => out('read=' + [].concat(parts).filter(Boolean).join('.') + '=' + ['X' + (off + ans.length + 1), 'no', max, min, 12, 'NO', 'no', 'no', '', ok ? ok + '.0' : '', '', '', '', '', 'no'].join(','));
 const tkS = n => +n === 1 ? 'כרטיס אחד' : n + ' כרטיסים';
 const dateSay = d => { const x = new Date(d); if (isNaN(x)) return ''; const z = new Date(x.toLocaleString('en-US', { timeZone: 'Asia/Jerusalem' })); return z.getDate() + ' ב' + ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'][z.getMonth()]; };

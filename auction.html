@@ -1235,7 +1235,7 @@ function buyView(){
       if(!/^https:\/\/(www\.)?matara\.pro$/.test(e.origin))return;var d=e.data;if(!d||!d.Name)return;
       if(d.Name==='Height'){ready=true;frame.style.height=Math.max(430,parseInt(d.Value,10)+30)+'px';msg('ממלאים את פרטי הכרטיס ולוחצים על כפתור התשלום.');updGo()}
       else if(d.Name==='TransactionResponse'){busy=false;var v=d.Value||{};
-        if(v.Status==='Error'){updGo();var em=String(v.Message||'');msg(/zeout/i.test(em)?'לכרטיס הזה נדרש מספר תעודת זהות של בעל הכרטיס.':(em||'התשלום לא עבר. בדקו את הפרטים ונסו שוב.'),1)}
+        if(v.Status==='Error'){payWait=null;updGo();var em=String(v.Message||'');msg(/zeout/i.test(em)?'לכרטיס הזה נדרש מספר תעודת זהות של בעל הכרטיס.':(em||'התשלום לא עבר. בדקו את הפרטים ונסו שוב.'),1)}
         else thanks()}});
     $('go').onclick=function(){
       if(busy)return;var name=$('bn').value.trim(),phone=$('bp').value.trim(),mail=$('bm').value.trim(),city=gv('bc'),zeout=$('bz').value.replace(/\D/g,'');
@@ -1248,7 +1248,7 @@ function buyView(){
       if(!agreeOk()){busy=false;updGo();var lb=$('later');if(lb)lb.disabled=false;$('agr').focus();return msg('צריך לאשר את תקנון המכירה.',1)}
       post({a:'checkout',don:DON,bonus:bonusV(),agree:true,s:SLUG,pkg:pkg?pkg.id:null,pkgs:PKS.map(function(k){return k.id}),items:items(),bpick:bpArr(),link:S.rep?S.rep.code:'',rep:typed,name:name,phone:phone,email:mail,city:ex.city,addr:ex.addr,fx:ex.fx,am:amGet()}).then(function(j){
         if(!j.tx){busy=false;updGo();msg(j.message||'לא הצלחנו להתחיל את התשלום. נסו שוב.',1);return}
-        orderId=j.id;var tl=Math.max(1,Math.min(12,parseInt(($('btl')||{}).value,10)||1));postF({Name:'FinishTransaction2',Value:Object.assign({},j.tx,{Zeout:zeout,FirstName:name,LastName:'',Phone:phone,Mail:mail},j.tx.PaymentType==='HK'?{}:{Tashlumim:String(tl)})});
+        orderId=j.id;var tl=Math.max(1,Math.min(12,parseInt(($('btl')||{}).value,10)||1));postF({Name:'FinishTransaction2',Value:Object.assign({},j.tx,{Zeout:zeout,FirstName:name,LastName:'',Phone:phone,Mail:mail},j.tx.PaymentType==='HK'?{}:{Tashlumim:String(tl)})});waitPaid(j.id);
       }).catch(function(){busy=false;updGo();msg('אין חיבור לשרת. נסו שוב.',1)});
     };
   }
@@ -1264,7 +1264,14 @@ function buyView(){
     var a=t.closest('a[href="#cncen"]');if(a||t.closest('.cenx')||t.id==='cenov'){var o=$('cenov');if(!o)return;e.preventDefault();e.stopPropagation();
       if(a){o.hidden=false;document.documentElement.classList.add('cenon');var x=o.querySelector('.cenx');if(x)x.focus()}else{o.hidden=true;document.documentElement.classList.remove('cenon')}}},true);
   document.addEventListener('keydown',function(e){var o=$('cenov');if(e.key==='Escape'&&o&&!o.hidden){o.hidden=true;document.documentElement.classList.remove('cenon')}});
-  function thanks(){document.documentElement.classList.remove('cpay');
+  /* גיבוי לתשובה מטופס נדרים: אם ההודעה מהטופס לא הגיעה (למשל אחרי אימות בנק או בטלפון), בודקים כל 3 שניות אם ההזמנה כבר שולמה (נדרים מעדכנים את השרת ישירות), ומציגים את דף התודה */
+  var payWait=null;
+  function waitPaid(id){var n=0;payWait=id;(function tick(){if(document.documentElement.classList.contains('thx')||payWait!==id)return;
+    get({a:'status',id:id}).then(function(j){if(document.documentElement.classList.contains('thx')||payWait!==id)return;
+      if(j.status==='paid'||j.status==='late'){busy=false;thanks();return}
+      if(++n===8&&busy)msg('התשלום בבדיקה. אל תסגרו את הדף, זה ייקח עוד כמה שניות…');
+      if(n<80)setTimeout(tick,3000)}).catch(function(){if(++n<80)setTimeout(tick,3000)})})()}
+  function thanks(){if(document.documentElement.classList.contains('thx'))return;payWait=null;document.documentElement.classList.remove('cpay');
     document.documentElement.classList.add('thx');cartClear();var m=$('main');m.innerHTML='<div class="done" role="status"><h2 style="font-size:28px">תודה רבה!</h2><p>'+(amount?'התשלום על סך <b>'+nis(amount)+'</b> התקבל. ':'')+'<span id="ono"></span></p><p class="lead" style="font-size:19px;white-space:pre-line">'+esc((S.cfg&&S.cfg.txt&&S.cfg.txt.thanks)||'תודה על רכישת אוצרות, תזכו למצוות ולאוצרות מלאים כל טוב!')+'</p><div id="tk"><p class="msg">מקבלים את מספרי הכרטיסים…</p></div><p class="np"><a href="'+location.pathname+'?s='+SLUG+'">לרכישה נוספת</a></p></div>';v2ThxStart();
     (function(){var dn=document.querySelector('.done');if(dn){var y=dn.getBoundingClientRect().top+(window.pageYOffset||0)-90;window.scrollTo(0,Math.max(0,y))}else window.scrollTo(0,0)})();setTimeout(function(){window.scrollTo(0,0)},300);var n=0;(function poll(){(THXD?Promise.resolve({status:'paid',no:1220,tickets:[{num:1,name:'מוצר לדוגמה (הגרלה)',serials:[101,102]},{num:2,name:'חצי קופה',serials:[205]}]}):get({a:'status',id:orderId})).then(function(j){
       if(j.no&&$('ono'))$('ono').innerHTML='מספר הרכישה: <b>'+esc(String(j.no))+'</b>';
