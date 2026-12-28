@@ -847,10 +847,17 @@ function xpRead(){const B=$('#xpBox');if(!B)return;C.extra=[...B.querySelectorAl
 function bind(){
   if($('#ysPlug'))$('#ysPlug').onclick=()=>{const m=$('#ysPlugMsg');m.textContent='בודק…';api({action:'yeshplugins'}).then(r=>{const L=r.plugins||[];m.textContent=L.length?'מחובר: '+L.map(x=>x.name).join(', '):'אין מסוף סליקה מחובר לחשבון ביש חשבונית. בלי מסוף, דף התשלום לא יעבוד.'}).catch(e=>m.textContent=e.message)};
   document.querySelectorAll('[data-uprc]').forEach(b=>b.onclick=()=>{if(!confirm('להפיק קבלה ב-UPAY לעסקה הזו? (אם כבר יש לה קבלה, לא תופק שנייה)'))return;b.disabled=true;b.textContent='מפיק…';
-    api({action:'uprcpt',id:b.dataset.uprc}).then(j=>{b.textContent=j.ok?'🧾 '+(j.receipt&&j.receipt.number||'הופקה')+(j.existed?' (כבר הייתה)':''):'⚠️ '+(j.err||'נכשל');b.title=JSON.stringify(j.receipt||j).slice(0,300)}).catch(e=>{b.disabled=false;b.textContent='⚠️ '+e.message})});
-  document.querySelectorAll('[data-updl]').forEach(b=>b.onclick=()=>{const w=window.open('about:blank','_blank');api({action:'uprcpt',id:b.dataset.updl,mode:'url'}).then(j=>{if(w)w.location=j.url;else location.href=j.url}).catch(e=>{if(w)w.close();alert(e.message)})});
-  document.querySelectorAll('[data-upsend]').forEach(b=>b.onclick=()=>{const o=(D.orders||[]).find(x=>x.id===b.dataset.upsend)||{};const to=prompt('לשלוח את הקבלה ללקוח במייל. כתובת:',o.email||'');if(!to)return;b.disabled=true;b.textContent='שולח…';
+    api({action:'uprcpt',id:b.dataset.uprc}).then(j=>{if(!j.ok){b.disabled=false;b.textContent='⚠️ '+(j.err||'נכשל');b.title=JSON.stringify(j).slice(0,300);return}
+      const id=b.dataset.uprc,o=(D.orders||[]).find(x=>x.id===id),n=(j.receipt||{}).number||'';if(o)o.rcpt={by:'upay',ok:true,num:n,sent:''};
+      /* מיד אחרי ההפקה: מספר הקבלה וכפתורי הורדה ושליחה, בלי לרענן */
+      const sp=document.createElement('span');sp.innerHTML=' <small title="קבלה '+esc(n)+' (UPAY)">🧾 '+esc(n)+(j.existed?' (כבר הייתה)':' (הופקה'+(j.mailed?', נשלחה אליך':'')+')')+'</small> <button class="btn small sec" type="button" data-updl="'+esc(id)+'" title="פתיחת קובץ הקבלה">⬇️</button> <button class="btn small sec" type="button" data-upsend="'+esc(id)+'" title="שליחת הקבלה ללקוח במייל">✉️</button>';
+      b.replaceWith(sp);upBind(sp)}).catch(e=>{b.disabled=false;b.textContent='⚠️ '+e.message})});
+  function upBind(root){
+  root.querySelectorAll('[data-updl]').forEach(b=>b.onclick=()=>{const w=window.open('about:blank','_blank');api({action:'uprcpt',id:b.dataset.updl,mode:'url'}).then(j=>{if(w)w.location=j.url;else location.href=j.url}).catch(e=>{if(w)w.close();alert(e.message)})});
+  root.querySelectorAll('[data-upsend]').forEach(b=>b.onclick=()=>{const o=(D.orders||[]).find(x=>x.id===b.dataset.upsend)||{};const to=prompt('לשלוח את הקבלה ללקוח במייל. כתובת:',o.email||'');if(!to)return;b.disabled=true;b.textContent='שולח…';
     api({action:'uprcpt',id:b.dataset.upsend,mode:'send',to:to.trim()}).then(j=>{b.disabled=false;b.textContent=j.ok?'✉️ ✓':'⚠️';b.title=j.ok?'נשלחה ל-'+j.to:(j.err||'נכשל');if(!j.ok)alert('השליחה נכשלה: '+(j.err||''))}).catch(e=>{b.disabled=false;b.textContent='⚠️';alert(e.message)})});
+  }
+  upBind(document);
   document.querySelectorAll('[data-refund]').forEach(b=>b.onclick=()=>{const o=(D.orders||[]).find(x=>x.id===b.dataset.refund);if(!o)return;
     const left=Math.round((+o.amount-(+o.refunded||0))*100)/100,pp=o.via==='paypal',nd=o.via==='nedarim'&&(D.payStatus||{}).nedApi;
     const v=prompt('החזר להזמנה '+o.id.slice(0,8)+' ('+(o.email||'')+')\nכמה להחזיר? (עד '+left+' ₪. החזר מלא מבטל ללקוח את המסלול)',String(left));if(v==null)return;const amt=Math.round(Number(v)*100)/100;
