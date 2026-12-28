@@ -127,7 +127,7 @@ async function main(req, res) {
       if (!/^[0-9a-f]{24}$/.test(String(b.id || ''))) return json(res, 400, { error: 'מספר הזמנה' });
       if (b.mode === 'url') return json(res, 200, { url: U.rcptUrl(String(b.id)) });
       if (b.mode === 'send') { try { return json(res, 200, await U.sendReceipt(String(b.id), b.to)); } catch (e) { return json(res, 200, { ok: false, err: String(e.message || e).slice(0, 300) }); } }
-      const r = await U.receiptForOrder(String(b.id), {});
+      const em = String(b.email || '').trim(), r = await U.receiptForOrder(String(b.id), /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) ? { email: em.slice(0, 120) } : {});
       /* קבלה חדשה (לא קיימת מקודם): נשלחת גם אליך במייל, כמו בהפקה האוטומטית */
       if (r.ok && !r.existed) r.mailed = !!(await U.mailOwner(String(b.id)).catch(() => ({}))).ok;
       return json(res, 200, r);
