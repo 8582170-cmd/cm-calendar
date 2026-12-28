@@ -40,6 +40,39 @@ async function api(mainaction, minoraction, parameters) {
 function scrub(o) { const em = env('UPAY_EMAIL'), key = env('UPAY_KEY'); let t = JSON.stringify(o); if (key) t = t.split(key).join('[KEY]'); if (em) t = t.split(em).join('[UPAY_EMAIL]');
   t = t.replace(/("(?:identitynumber|contactcompanyidentity|cardownername|expirydate|sessionid)"\s*:\s*")[^"]*/gi, '$1[hidden]'); return JSON.parse(t); }
 
+/* ===== קבלות (עוסק פטור: RECEIPT) לפי עסקה. מספר העסקה = transactionid מההודעה של UPAY (= cashierid אצלם) ===== */
+const ownerMail = () => env('OWNER_EMAIL') || env('ALERT_EMAIL') || '';
+const ilDate = d => new Date(d || Date.now()).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+async function findDoc(cashier) {
+  const r = await api('TRANSACTIONSINFO', 'GETSENDINVOICESREPORT', { cashierid: String(cashier) });
+  return ((r.result || {}).sentinvoices || []).filter(x => String(x.cashierid) === String(cashier))[0] || null;
+}
+async function issueReceipt({ cashier, date, email, desc }) {
+  const ex = await findDoc(cashier).catch(() => null); if (ex) return { ok: true, existed: true, doc: ex };
+  const P = { create: 1, cashierid: String(cashier), creationdate: date || ilDate(), invoicetypename: 'RECEIPT', connectiontype: 1 };
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email || '')) P.contactemail = email;
+  let r = await api('CUSTOMEROFFICE', 'CREATECLIENTINVOICE', P);
+  if (!r.ok && /PRODUCTDESCRIPTION/.test(String(r.header.errormessage || ''))) { P.products = [{ productdescription: String(desc || 'MyLuach').slice(0, 100), quantity: '1' }]; r = await api('CUSTOMEROFFICE', 'CREATECLIENTINVOICE', P); }
+  if (!r.ok && /CASHIERID_EXISTS/.test(String(r.header.errormessage || ''))) return { ok: true, existed: true, doc: await findDoc(cashier).catch(() => null) };
+  if (!r.ok) return { ok: false, err: (String(r.header.errormessage || '') + ' ' + String(r.header.errordescription || '')).trim().slice(0, 200) };
+  return { ok: true, doc: await findDoc(cashier).catch(() => null) };
+}
+/* מספר העסקה של הזמנה ששולמה דרך UPAY */
+function cashierOf(o) { const lg = (((o.callback || {}).upay || {}).log || []).filter(x => x.ok).pop(); return String(((lg || {}).body || {}).transactionid || o.txn || '').replace(/\D/g, ''); }
+/* הפקת קבלה להזמנה ושמירתה בהזמנה (callback.receipt, כמו בשאר הספקים) */
+async function receiptForOrder(id, { email } = {}) {
+  const { db } = require('./_lib');
+  const o = ((await db('orders?id=eq.' + id + '&select=id,plan,amount,status,paid_at,txn,callback')) || [])[0];
+  if (!o) return { ok: false, err: 'הזמנה לא נמצאה' };
+  const cashier = cashierOf(o); if (!cashier) return { ok: false, err: 'אין מספר עסקה של UPAY בהזמנה' };
+  let r; try { r = await issueReceipt({ cashier, date: ilDate(o.paid_at), email, desc: 'MyLuach · ' + o.plan }); } catch (e) { r = { ok: false, err: String(e.message || e).slice(0, 200) }; }
+  const d = r.doc || {}, cb = o.callback && typeof o.callback === 'object' ? o.callback : {};
+  const receipt = r.ok ? { by: 'upay', number: String(d.clientinvoiceid || d.invoiceid || ''), link: d.copylink || '', cashier, type: d.invoicetype || 'RECEIPT', at: new Date().toISOString(), existed: !!r.existed, to: email || '' }
+    : { by: 'upay', error: r.err, cashier, at: new Date().toISOString() };
+  await db('orders?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { ...cb, receipt } }) }).catch(() => {});
+  return { ...r, receipt };
+}
+
 /* יצירת דף תשלום להזמנה. מחזיר את הקישור לדף */
 async function createPayment({ id, amount, desc, email, phone, cfg }) {
   const em = env('UPAY_EMAIL'), key = env('UPAY_KEY'), H = { refername: 'UPAY', livesystem: 1, language: 'HE' }, R = rcptOf(cfg);
@@ -47,9 +80,9 @@ async function createPayment({ id, amount, desc, email, phone, cfg }) {
   const tr = { email: em, amount: (Math.round(amount * 100) / 100).toFixed(2), numberpayments: '1', currency: 'NIS', commissionreduction: '1', acceptedtransaction: '1',
     comment: String(desc || 'MyLuach').slice(0, 100), productdescription: String(desc || 'MyLuach').slice(0, 100),
     ipnurl: site() + '/api/pricing?' + q, returnurl: site() + '/pay-return.html?ok=1&via=upay',
-    createinvoiceandreceipt: R.create ? '1' : '0' };
-  /* לאן UPAY שולחים את החשבונית: ללקוח, או רק לבעל האתר */
-  const to = R.to === 'customer' ? email : R.to === 'owner' ? (env('OWNER_EMAIL') || env('ALERT_EMAIL') || em) : '';
+    createinvoiceandreceipt: '0', createinvoice: '0', createreceipt: R.to === 'customer' ? '1' : '0' };
+  /* ללקוח: UPAY מפיקים קבלה בדף התשלום ושולחים לו. "רק אליי": האתר מפיק את הקבלה אחרי התשלום (receiptForOrder) */
+  const to = R.to === 'customer' ? email : '';
   if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to || '')) tr.emailnotify = to;
   const ph = String(phone || '').replace(/\D/g, ''); if (/^05\d{8}$/.test(ph)) tr.cellphonenotify = ph;
   const res = await call([
@@ -91,6 +124,8 @@ async function callback(req, res) {
     const enough = r.amount != null && r.amount + 0.001 >= Number(o.amount);
     if (r.ok === true && enough) {
       await require('./_paid').markPaid(o, { txn: r.txn || o.txn || '', callback: { ...cb, upay } }, 'UPAY');
+      /* "רק אליי": האתר מפיק קבלה לעסקה, עם המייל של בעל האתר */
+      try { const cfg = await require('./_lib').loadConfig(); if (rcptOf(cfg).to === 'owner') await receiptForOrder(id, { email: ownerMail() }); } catch (e) { console.error('upay receipt', e.message); }
       return json(res, 200, { ok: true });
     }
     /* עסקה שנדחתה: ההזמנה נשארת פתוחה, כי הלקוח יכול לנסות כרטיס אחר באותו דף */
@@ -100,4 +135,4 @@ async function callback(req, res) {
   } catch (e) { console.error('upay callback', e); json(res, 500, { error: 'server error' }); }
 }
 
-module.exports = { ready, createPayment, parse, sigOk, callback, rcptOf, api, scrub };
+module.exports = { ready, createPayment, parse, sigOk, callback, rcptOf, api, scrub, findDoc, issueReceipt, receiptForOrder, cashierOf, ownerMail };

@@ -121,6 +121,12 @@ async function main(req, res) {
     /* בדיקת מערכת, יומן פעולות, מצב תחזוקה */
     if (req.method === 'POST' && b.action === 'health') return json(res, 200, await require('./_health').run());
     if (req.method === 'POST' && b.action === 'alog') { const L = await require('./_lib').loadSetting('adminlog').catch(() => []); return json(res, 200, { items: Array.isArray(L) ? L : [] }); }
+    /* הפקת קבלה ב-UPAY להזמנה ששולמה (נשלחת רק לבעל האתר) */
+    if (req.method === 'POST' && b.action === 'uprcpt') {
+      const U = require('./_upay'); if (!U.ready()) return json(res, 400, { error: 'חסרים UPAY_EMAIL / UPAY_KEY' });
+      if (!/^[0-9a-f]{24}$/.test(String(b.id || ''))) return json(res, 400, { error: 'מספר הזמנה' });
+      return json(res, 200, await U.receiptForOrder(String(b.id), { email: U.ownerMail() }));
+    }
     /* בדיקות חשבוניות UPAY (לפי תיעוד לא רשמי). report/tx: קריאה בלבד. draft: טיוטה (create=0), בלי מסמך רשמי */
     if (req.method === 'POST' && b.action === 'uptest') {
       const U = require('./_upay'); if (!U.ready()) return json(res, 400, { error: 'חסרים UPAY_EMAIL / UPAY_KEY' });
@@ -142,6 +148,13 @@ async function main(req, res) {
         } else if (b.what === 'draft') {
           if (!cid) return json(res, 400, { error: 'צריך מספר עסקה' });
           out.draft = U.scrub(await U.api('CUSTOMEROFFICE', 'CREATECLIENTINVOICE', { create: 0, cashierid: cid, creationdate: d, invoicetypename: 'INVOICEANDRECEIPT', connectiontype: 1 }));
+        } else if (b.what === 'file') {
+          if (!cid) return json(res, 400, { error: 'צריך מספר עסקה' });
+          const doc = await U.findDoc(cid); out.doc = doc ? { clientinvoiceid: doc.clientinvoiceid, invoicetype: doc.invoicetype, copylink: doc.copylink } : null;
+          /* תשובות ארוכות (כמו קובץ) מוצגות מקוצרות, עם האורך */
+          const cut = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'string' && x.length > 300 ? x.slice(0, 120) + '…[' + x.length + ' chars]' : x));
+          if (doc && doc.copylink) for (const ft of ['r', 'i']) out['download_' + ft] = cut(U.scrub(await U.api('TRANSACTIONSINFO', 'DOWNLOADFILE', { filename: doc.copylink, filetype: ft }).catch(e => ({ error: e.message }))));
+          out.getreceipt = cut(U.scrub(await U.api('TRANSACTIONSINFO', 'GETRECEIPT', { transactionid: cid, copy: 1 }).catch(e => ({ error: e.message }))));
         } else return json(res, 400, { error: 'what?' });
       } catch (e) { out.error = String(e.message || e).slice(0, 300); }
       try { const { loadSetting, saveSetting } = require('./_lib'), lg = await loadSetting('upaylog'), L = Array.isArray(lg.items) ? lg.items : []; L.unshift({ at: new Date().toISOString(), method: 'ADMIN-TEST ' + b.what, raw: JSON.stringify(out).slice(0, 6000) }); await saveSetting('upaylog', { items: L.slice(0, 60) }); } catch (e) { out.logErr = String(e.message || e).slice(0, 200); }
