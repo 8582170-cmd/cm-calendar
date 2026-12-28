@@ -144,7 +144,8 @@ async function main(req, res) {
           out.draft = U.scrub(await U.api('CUSTOMEROFFICE', 'CREATECLIENTINVOICE', { create: 0, cashierid: cid, creationdate: d, invoicetypename: 'INVOICEANDRECEIPT', connectiontype: 1 }));
         } else return json(res, 400, { error: 'what?' });
       } catch (e) { out.error = String(e.message || e).slice(0, 300); }
-      try { const { loadSetting, saveSetting } = require('./_lib'), lg = await loadSetting('upaylog'), L = Array.isArray(lg.items) ? lg.items : []; L.unshift({ at: new Date().toISOString(), method: 'ADMIN-TEST ' + b.what, raw: JSON.stringify(out).slice(0, 6000) }); await saveSetting('upaylog', { items: L.slice(0, 60) }); } catch (e) {}
+      try { const { loadSetting, saveSetting } = require('./_lib'), lg = await loadSetting('upaylog'), L = Array.isArray(lg.items) ? lg.items : []; L.unshift({ at: new Date().toISOString(), method: 'ADMIN-TEST ' + b.what, raw: JSON.stringify(out).slice(0, 6000) }); await saveSetting('upaylog', { items: L.slice(0, 60) }); } catch (e) { out.logErr = String(e.message || e).slice(0, 200); }
+      try { await require('./_lib').saveSetting('uptest_' + b.what, { at: new Date().toISOString(), out }); } catch (e) { out.logErr2 = String(e.message || e).slice(0, 200); }
       return json(res, 200, out);
     }
     /* שליחת ברכה מעוצבת במייל מאתר הברכות */
