@@ -1793,13 +1793,13 @@ const backKeyOf = s => { const K = keysOf(s.cfg); return Object.keys(K).find(k =
 const isBack = (s, raw) => { const k = backKeyOf(s), r0 = String(raw == null ? '' : raw).replace(/#/g, '').trim(); return k === '*' ? r0.includes('*') : r0 === k; };
 const upOut = (out, q) => { const cur = String((q || {}).ApiExtension || '').replace(/^ivr2:/, '').replace(/^\/+|\/+$/g, ''), up = cur.split('/').slice(0, -1).join('/'); return out('go_to_folder=/' + up); };
 /* פירוט הרכישות של הנציג בקצרה: שם, סכום ומספר כרטיסים, מהחדשה לישנה, 10 בכל פעם */
-async function repBuys(r) { return ((await db('auction_order?rep_id=eq.' + r.id + '&status=eq.paid&select=name,amount,lines&order=created_at.desc&limit=2000').catch(() => [])) || []).map(o => ({ name: String(o.name || '').trim() || 'ללא שם', amt: Math.round(+o.amount || 0), n: (o.lines || []).reduce((x, L) => x + +L.n, 0) })); }
+async function repBuys(r) { return ((await db('auction_order?or=(rep_id.eq.' + r.id + ',center_id.eq.' + r.id + ')&status=eq.paid&select=name,amount,lines&order=created_at.desc&limit=2000').catch(() => [])) || []).map(o => ({ name: String(o.name || '').trim() || 'ללא שם', amt: Math.round(+o.amount || 0), n: (o.lines || []).reduce((x, L) => x + +L.n, 0) })); }
 const buysSay = (L, pg) => L.slice(pg * 10, pg * 10 + 10).map(b => T(b.name + ', ' + nis(b.amt) + ', ' + tkS(b.n)));
 async function repInfoSay(s, id, rest, rd, bye, out, q) {
   const r = (await db('auction_rep?id=eq.' + id + '&select=id,code,goal,kind,phone,phone2,extra&limit=1').catch(() => []))[0]; if (!r) return bye(M(s, 'ph_3175b9'));
   /* בחירת קוד כניסה לאתר: רק למתרימים. למוקד אותו קוד משמש גם לכניסה בטלפון, והוא בוחר אותו בשלוחת הנציגים */
   const pinOn = !A().isCenter(s, r), BK = backKeyOf(s), BW = BK === '*' ? 'כוכבית' : BK, okB = (pinOn ? '1.2.3' : '1.2') + (BK === '*' ? '.*' : '.' + BK);
-  const prog = async () => { const O = (await db('auction_order?rep_id=eq.' + r.id + '&status=eq.paid&select=amount,lines&limit=10000').catch(() => [])) || [], amt = Math.round(O.reduce((t, o) => t + +o.amount, 0)), tk = O.reduce((t, o) => t + (o.lines || []).reduce((x, L) => x + +L.n, 0), 0);
+  const prog = async () => { const O = (await db('auction_order?or=(rep_id.eq.' + r.id + ',center_id.eq.' + r.id + ')&status=eq.paid&select=amount,lines&limit=10000').catch(() => [])) || [], amt = Math.round(O.reduce((t, o) => t + +o.amount, 0)), tk = O.reduce((t, o) => t + (o.lines || []).reduce((x, L) => x + +L.n, 0), 0);
     return [M(s, 'repCode', { 'מספר': { d: String(r.code) } }), T('גייסתם ' + nis(amt) + ' ב ' + (O.length === 1 ? 'הזמנה אחת' : O.length + ' הזמנות') + ', ' + tkS(tk))]
       .concat(+r.goal > 0 ? [T('היעד שלכם ' + nis(r.goal) + ', השגתם ' + Math.floor(amt / r.goal * 100) + ' אחוז' + (amt < r.goal ? ', נותרו ' + nis(r.goal - amt) : ''))] : []); };
   const MENU = T('לשמיעה חוזרת הקישו 1, לפירוט הרכישות הקישו 2, ' + (pinOn ? 'לבחירת קוד כניסה לטלפון ולאתר הקישו 3, ' : '') + 'לחזרה לתפריט הקודם הקישו ' + BW);
@@ -1842,7 +1842,7 @@ async function repMeFlow(s, ans, ph, out, bye, off = 0, q = {}, call = '') {
   if (!A().isCenter(s, r) && ![r.phone, r.phone2].includes(A().phoneN(ph))) return bye(M(s, 'repOnlyPhBye')); /* מתרים: רק מהטלפון הרשום */
   BAD.delete(bk);
   const c = A().cfgOf(s);
-  const mine = async () => { const O = (await db('auction_order?rep_id=eq.' + r.id + '&status=eq.paid&select=amount,lines&limit=10000').catch(() => [])) || [], amt = Math.round(O.reduce((t, o) => t + +o.amount, 0)), tk = O.reduce((t, o) => t + (o.lines || []).reduce((x, L) => x + +L.n, 0), 0);
+  const mine = async () => { const O = (await db('auction_order?or=(rep_id.eq.' + r.id + ',center_id.eq.' + r.id + ')&status=eq.paid&select=amount,lines&limit=10000').catch(() => [])) || [], amt = Math.round(O.reduce((t, o) => t + +o.amount, 0)), tk = O.reduce((t, o) => t + (o.lines || []).reduce((x, L) => x + +L.n, 0), 0);
     return [T('גייסתם ' + nis(amt) + ' ב ' + (O.length === 1 ? 'הזמנה אחת' : O.length + ' הזמנות') + ', ' + tkS(tk))].concat(+r.goal > 0 ? [T('היעד שלכם ' + nis(r.goal) + ', השגתם ' + Math.floor(amt / r.goal * 100) + ' אחוז' + (amt < r.goal ? ', נותרו ' + nis(r.goal - amt) : ', כל הכבוד'))] : goalOn ? [M(s, 'ph_e62023')] : []); };
   const sale = async () => { const O = (await db('auction_order?sale_id=eq.' + s.id + '&status=eq.paid&select=amount&limit=50000').catch(() => [])) || [], amt = Math.round(O.reduce((t, o) => t + +o.amount, 0)), g = +c.goal || 0;
     return [T('במכירה כולה נאספו עד עכשיו ' + nis(amt) + ' מ ' + O.length + ' רכישות' + (g > 0 ? ', מתוך יעד של ' + nis(g) + ', ' + Math.floor(amt / g * 100) + ' אחוז' : ''))]; };

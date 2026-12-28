@@ -1232,7 +1232,8 @@ module.exports = async (req, res) => {
         else notify(s, 'נציג רשם הזמנה', '<p>' + require('./_mail').escH(r.name || r.code) + ' רשם הזמנה עבור ' + require('./_mail').escH(R.order.name || '') + ': ' + R.price.count + ' כרטיסים בסך ' + (+R.order.amount) + ' ₪ (' + require('./_mail').escH(how) + '). ההזמנה ממתינה לאישור קבלת התשלום בדף ההזמנות.</p>').catch(() => {});
         return json(res, 200, { id: R.order.id, amount: R.order.amount, count: R.price.count, paid: perm === 'paid', tickets });
       }
-      const O = await all('auction_order?rep_id=eq.' + r.id + '&status=eq.paid&select=amount,lines,channel,name,paid_at&order=paid_at.desc');
+      /* רכישה שמוקד רשם עבור מתרים אחר נספרת לשניהם (כמו בדוח הכנסות לפי נציג) */
+      const O = await all('auction_order?or=(rep_id.eq.' + r.id + ',center_id.eq.' + r.id + ')&status=eq.paid&select=amount,lines,channel,name,paid_at&order=paid_at.desc');
       const mine = perm !== 'off' ? await db('auction_order?or=(rep_id.eq.' + r.id + ',center_id.eq.' + r.id + ')&channel=eq.rep&select=id,name,phone,amount,status,lines,created_at,callback,rep_id&order=created_at.desc&limit=200').catch(() => []) : [];
       return json(res, 200, { sale: { title: c.title, slug: s.slug, phoneLine: c.phoneLine, open: isOpen(s) }, rep: { name: r.name || '', code: r.code, grp: r.grp || '', goal: +r.goal || 0 },
         amount: r2(O.reduce((t, o) => t + +o.amount, 0)), orders: O.length, tickets: O.reduce((t, o) => t + (o.lines || []).reduce((x, L) => x + +L.n, 0), 0),
