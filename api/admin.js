@@ -127,7 +127,7 @@ async function main(req, res) {
       if (!/^[0-9a-f]{24}$/.test(String(b.id || ''))) return json(res, 400, { error: 'מספר הזמנה' });
       if (b.mode === 'url') return json(res, 200, { url: U.rcptUrl(String(b.id)) });
       if (b.mode === 'send') { try { return json(res, 200, await U.sendReceipt(String(b.id), b.to)); } catch (e) { return json(res, 200, { ok: false, err: String(e.message || e).slice(0, 300) }); } }
-      return json(res, 200, await U.receiptForOrder(String(b.id), { email: U.ownerMail() }));
+      return json(res, 200, await U.receiptForOrder(String(b.id), {}));
     }
     /* בדיקות חשבוניות UPAY (לפי תיעוד לא רשמי). report/tx: קריאה בלבד. draft: טיוטה (create=0), בלי מסמך רשמי */
     if (req.method === 'POST' && b.action === 'uptest') {

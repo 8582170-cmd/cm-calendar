@@ -99,6 +99,15 @@ async function sendReceipt(id, to) {
   await db('orders?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { ...cb, receipt: { ...(cb.receipt || R), sent: sentLog } } }) }).catch(() => {});
   return { ok: true, to: email, via: sent };
 }
+/* שליחת הקבלה שהופקה לבעל האתר (למייל של החשבון ב-UPAY), כקובץ מצורף. המייל לא נרשם על הקבלה עצמה */
+async function mailOwner(id) {
+  const to = ownerMail(); if (!to) return { ok: false, err: 'אין מייל' };
+  const { db } = require('./_lib'), P = require('./_paid');
+  const o = ((await db('orders?id=eq.' + id + '&select=*')) || [])[0]; const R = ((o || {}).callback || {}).receipt || {}; if (!o || !R.link) return { ok: false, err: 'אין קבלה' };
+  const url = rcptUrl(id), V = { ...P.vars({ ...o, via: 'UPAY' }), 'קבלה': R.number || '' };
+  await P.send('rcptown', to, V, { url: site() + '/admin', attach: { url, name: 'קבלה-' + (R.number || id.slice(0, 8)) + '.pdf', type: 'application/pdf' } }, 'rcptown');
+  return { ok: true };
+}
 /* מספר העסקה של הזמנה ששולמה דרך UPAY */
 function cashierOf(o) { const lg = (((o.callback || {}).upay || {}).log || []).filter(x => x.ok).pop(); return String(((lg || {}).body || {}).transactionid || o.txn || '').replace(/\D/g, ''); }
 /* הפקת קבלה להזמנה ושמירתה בהזמנה (callback.receipt, כמו בשאר הספקים) */
@@ -167,7 +176,7 @@ async function callback(req, res) {
     if (r.ok === true && enough) {
       await require('./_paid').markPaid(o, { txn: r.txn || o.txn || '', callback: { ...cb, upay } }, 'UPAY');
       /* "רק אליי": האתר מפיק קבלה לעסקה, עם המייל של בעל האתר */
-      try { const cfg = await require('./_lib').loadConfig(); if (rcptOf(cfg).to === 'owner') await receiptForOrder(id, { email: ownerMail() }); } catch (e) { console.error('upay receipt', e.message); }
+      try { const cfg = await require('./_lib').loadConfig(); if (rcptOf(cfg).to === 'owner') { const x = await receiptForOrder(id, {}); if (x.ok) await mailOwner(id); } } catch (e) { console.error('upay receipt', e.message); }
       return json(res, 200, { ok: true });
     }
     /* עסקה שנדחתה: ההזמנה נשארת פתוחה, כי הלקוח יכול לנסות כרטיס אחר באותו דף */
@@ -177,4 +186,4 @@ async function callback(req, res) {
   } catch (e) { console.error('upay callback', e); json(res, 500, { error: 'server error' }); }
 }
 
-module.exports = { ready, createPayment, parse, sigOk, callback, rcptOf, api, scrub, findDoc, issueReceipt, receiptForOrder, cashierOf, ownerMail, downloadDoc, rcptUrl, serveReceipt, sendReceipt };
+module.exports = { mailOwner, ready, createPayment, parse, sigOk, callback, rcptOf, api, scrub, findDoc, issueReceipt, receiptForOrder, cashierOf, ownerMail, downloadDoc, rcptUrl, serveReceipt, sendReceipt };
