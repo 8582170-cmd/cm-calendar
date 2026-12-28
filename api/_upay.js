@@ -131,10 +131,8 @@ async function createPayment({ id, amount, desc, email, phone, cfg }) {
   const tr = { email: em, amount: (Math.round(amount * 100) / 100).toFixed(2), numberpayments: '1', currency: 'NIS', commissionreduction: '1', acceptedtransaction: '1',
     comment: String(desc || 'MyLuach').slice(0, 100), productdescription: String(desc || 'MyLuach').slice(0, 100),
     ipnurl: site() + '/api/pricing?' + q, returnurl: site() + '/pay-return.html?ok=1&via=upay',
-    createinvoiceandreceipt: '0', createinvoice: '0', createreceipt: R.to === 'customer' ? '1' : '0' };
-  /* ללקוח: UPAY מפיקים קבלה בדף התשלום ושולחים לו. "רק אליי": האתר מפיק את הקבלה אחרי התשלום (receiptForOrder) */
-  const to = R.to === 'customer' ? email : '';
-  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to || '')) tr.emailnotify = to;
+    createinvoiceandreceipt: '0', createinvoice: '0', createreceipt: '0' };
+  /* הקבלה מופקת על ידי האתר אחרי התשלום (receiptForOrder), לא בדף התשלום של UPAY */
   const ph = String(phone || '').replace(/\D/g, ''); if (/^05\d{8}$/.test(ph)) tr.cellphonenotify = ph;
   const res = await call([
     { header: H, request: { mainaction: 'CONNECTION', minoraction: 'LOGIN', encoding: 'json', numbertemplate: 1, parameters: { email: em, key } } },
@@ -176,7 +174,9 @@ async function callback(req, res) {
     if (r.ok === true && enough) {
       await require('./_paid').markPaid(o, { txn: r.txn || o.txn || '', callback: { ...cb, upay } }, 'UPAY');
       /* "רק אליי": האתר מפיק קבלה לעסקה, עם המייל של בעל האתר */
-      try { const cfg = await require('./_lib').loadConfig(); if (rcptOf(cfg).to === 'owner') { const x = await receiptForOrder(id, {}); if (x.ok) await mailOwner(id); } } catch (e) { console.error('upay receipt', e.message); }
+      /* קבלה אוטומטית: "רק אליי" = בלי מייל על הקבלה; "ללקוח" = המייל של הרוכש על הקבלה (UPAY שולחים לו את המקור). בשני המקרים העתק אליך */
+      try { const cfg = await require('./_lib').loadConfig(), to = rcptOf(cfg).to;
+        if (to === 'owner' || to === 'customer') { const em = to === 'customer' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email || '') ? o.email : ''; const x = await receiptForOrder(id, em ? { email: em } : {}); if (x.ok) await mailOwner(id); } } catch (e) { console.error('upay receipt', e.message); }
       return json(res, 200, { ok: true });
     }
     /* עסקה שנדחתה: ההזמנה נשארת פתוחה, כי הלקוח יכול לנסות כרטיס אחר באותו דף */
