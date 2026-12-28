@@ -121,6 +121,32 @@ async function main(req, res) {
     /* בדיקת מערכת, יומן פעולות, מצב תחזוקה */
     if (req.method === 'POST' && b.action === 'health') return json(res, 200, await require('./_health').run());
     if (req.method === 'POST' && b.action === 'alog') { const L = await require('./_lib').loadSetting('adminlog').catch(() => []); return json(res, 200, { items: Array.isArray(L) ? L : [] }); }
+    /* בדיקות חשבוניות UPAY (לפי תיעוד לא רשמי). report/tx: קריאה בלבד. draft: טיוטה (create=0), בלי מסמך רשמי */
+    if (req.method === 'POST' && b.action === 'uptest') {
+      const U = require('./_upay'); if (!U.ready()) return json(res, 400, { error: 'חסרים UPAY_EMAIL / UPAY_KEY' });
+      const d = /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : new Date().toISOString().slice(0, 10), cid = String(b.cashier || '').replace(/\D/g, '').slice(0, 15);
+      const day = (x, e) => x + (e ? 'T23:59:59.999z' : 'T00:00:00.000z'), out = {};
+      if (b.what === 'last') {
+        const rows = await require('./_lib').db('orders?select=id,amount,plan,paid_at,txn,callback&status=eq.paid&callback->upay=not.is.null&order=paid_at.desc&limit=8').catch(() => []);
+        return json(res, 200, { orders: (rows || []).map(o => { const lg = ((o.callback || {}).upay || {}).log || [], ok = lg.filter(x => x.ok).pop() || {}, bd = ok.body || {};
+          return { id: o.id, amount: o.amount, plan: o.plan, paid_at: o.paid_at, txn: bd.transactionid || o.txn || '', cashier: bd.depositcashierid || '' }; }) });
+      }
+      try {
+        if (b.what === 'report') {
+          out.byDate = U.scrub(await U.api('TRANSACTIONSINFO', 'GETSENDINVOICESREPORT', { fromdate: d, todate: d }));
+          out.byTime = U.scrub(await U.api('TRANSACTIONSINFO', 'GETSENDINVOICESREPORT', { starttime: day(d), endtime: day(d, 1) }));
+          if (cid) out.byCashier = U.scrub(await U.api('TRANSACTIONSINFO', 'GETSENDINVOICESREPORT', { cashierid: cid }));
+        } else if (b.what === 'tx') {
+          out.byDate = U.scrub(await U.api('TRANSACTIONSINFO', 'GETTRANSACTIONS', { fromdate: d, todate: d }));
+          if (cid) out.byCashier = U.scrub(await U.api('TRANSACTIONSINFO', 'GETTRANSACTIONS', { cashierids: [cid] }));
+        } else if (b.what === 'draft') {
+          if (!cid) return json(res, 400, { error: 'צריך מספר עסקה' });
+          out.draft = U.scrub(await U.api('CUSTOMEROFFICE', 'CREATECLIENTINVOICE', { create: 0, cashierid: cid, creationdate: d, invoicetypename: 'INVOICEANDRECEIPT', connectiontype: 1 }));
+        } else return json(res, 400, { error: 'what?' });
+      } catch (e) { out.error = String(e.message || e).slice(0, 300); }
+      try { const { loadSetting, saveSetting } = require('./_lib'), lg = await loadSetting('upaylog'), L = Array.isArray(lg.items) ? lg.items : []; L.unshift({ at: new Date().toISOString(), method: 'ADMIN-TEST ' + b.what, raw: JSON.stringify(out).slice(0, 6000) }); await saveSetting('upaylog', { items: L.slice(0, 60) }); } catch (e) {}
+      return json(res, 200, out);
+    }
     /* שליחת ברכה מעוצבת במייל מאתר הברכות */
     if (req.method === 'POST' && (b.action === 'gmget' || b.action === 'gmset')) {
       const { loadSetting, saveSetting } = require('./_lib');

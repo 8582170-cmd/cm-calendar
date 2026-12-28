@@ -25,6 +25,21 @@ async function call(msgs) {
   return j.results;
 }
 
+/* קריאה כללית ל-API (התחברות + פעולה אחת). לפי תיעוד לא רשמי: github.com/shimondoodkin/upay-api-unofficial */
+async function api(mainaction, minoraction, parameters) {
+  const em = env('UPAY_EMAIL'), key = env('UPAY_KEY'), H = { refername: 'UPAY', livesystem: 1, language: 'HE' };
+  const res = await call([
+    { header: H, request: { mainaction: 'CONNECTION', minoraction: 'LOGIN', encoding: 'json', numbertemplate: 1, parameters: { email: em, key } } },
+    { header: H, request: { mainaction, minoraction, encoding: 'json', numbertemplate: 1, parameters: parameters || {} } }]);
+  const L = res[0] || {}, A = res[1] || {};
+  if (!/LOGIN_OK/.test(String((L.header || {}).errormessage || ''))) throw new Error('UPAY login: ' + String((L.header || {}).errordescription || (L.header || {}).errormessage || '').slice(0, 150));
+  const code = String((A.header || {}).errorcode || ''), ok = /_OK$/.test(String((A.header || {}).errormessage || '')) || (code && +code % 100 === 0 && +code > 1000);
+  return { ok, header: A.header || {}, result: A.result || {} };
+}
+/* הסתרת פרטים רגישים בתשובות שמוצגות בניהול */
+function scrub(o) { const em = env('UPAY_EMAIL'), key = env('UPAY_KEY'); let t = JSON.stringify(o); if (key) t = t.split(key).join('[KEY]'); if (em) t = t.split(em).join('[UPAY_EMAIL]');
+  t = t.replace(/("(?:identitynumber|contactcompanyidentity|cardownername|expirydate|sessionid)"\s*:\s*")[^"]*/gi, '$1[hidden]'); return JSON.parse(t); }
+
 /* יצירת דף תשלום להזמנה. מחזיר את הקישור לדף */
 async function createPayment({ id, amount, desc, email, phone, cfg }) {
   const em = env('UPAY_EMAIL'), key = env('UPAY_KEY'), H = { refername: 'UPAY', livesystem: 1, language: 'HE' }, R = rcptOf(cfg);
@@ -85,4 +100,4 @@ async function callback(req, res) {
   } catch (e) { console.error('upay callback', e); json(res, 500, { error: 'server error' }); }
 }
 
-module.exports = { ready, createPayment, parse, sigOk, callback, rcptOf };
+module.exports = { ready, createPayment, parse, sigOk, callback, rcptOf, api, scrub };
