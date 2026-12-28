@@ -208,6 +208,68 @@ async function nedPhone(s, oid, force) {
   await db('auction_order?id=eq.' + oid, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { ...(o2.callback || {}), ned: res } }) });
   return res;
 }
+/* ===== קבלות בנדרים על תשלומים שלא באשראי רגיל (מזומן, צ'ק, העברה, אשראי מחוץ לאתר) =====
+   לפי התיעוד: SaveAchnasot (Manage3, רישום הכנסה חיצונית) ואז CreateInvoice (Tamal3, Type=Achnasot) ו-ShowInvoice (קישור לקבלה).
+   הגדרות: cfg.pay.ach = { mode: off|manual|auto, type: 400|405|320, mail: true }. נדרים לא שולחים מייל: האתר שולח לרוכש את הקישור.
+   מגבלה של נדרים: 20 רישומים בשעה למוסד (לכל כתובת IP), לכן האתר סופר עד 18 בשעה, והשאר ממתינים בתור (callback.ach.q) */
+const ACH_T = { 1: 'מזומן', 2: "צ'ק", 3: 'העברה בנקאית', 4: 'אשראי חיצוני', 6: 'אחר' };
+function achType(o) { /* סוג ההכנסה בנדרים לפי אמצעי התשלום שנרשם. null = אשראי רגיל (כבר בנדרים / קשר) או לא ידוע */
+  const x = String(o.txn || ''), m = String(((o.callback || {}).method) || '');
+  if (!/^(rep|manual):/.test(x)) return null;
+  if (/מחוץ לאתר|במסוף/.test(m)) return 4; if (/מזומן/.test(m)) return 1; if (/צ'ק|צ׳ק/.test(m)) return 2; if (/העברה/.test(m)) return 3;
+  if (/^אחר$/.test(m)) return 6; return null;
+}
+const achBudget = async (s, use) => { const k = 'nedach:' + s.id, h = new Date().toISOString().slice(0, 13), S = (await loadSetting(k).catch(() => null)) || {}, n = S.h === h ? +S.n || 0 : 0;
+  if (!use) return 18 - n; if (n >= 18) return -1; await saveSetting(k, { h, n: n + 1 }).catch(() => {}); return 18 - n - 1; };
+async function nedAch(s, oid, opt) {
+  opt = opt || {}; const P = (s.cfg || {}).pay || {}, A0 = P.ach || {};
+  if (!P.apiKey || !/^\d{3,10}$/.test(String(P.mosad || ''))) return { err: 'חסר מפתח API או מספר מוסד של נדרים בהגדרות הסליקה' };
+  const o = (await db('auction_order?id=eq.' + enc(oid) + '&sale_id=eq.' + s.id + '&select=id,no,amount,status,name,phone,email,answers,txn,callback,paid_at,customer_id&limit=1'))[0];
+  if (!o) return { err: 'ההזמנה לא נמצאה' }; if (o.status !== 'paid') return { err: 'אפשר להפיק קבלה רק להזמנה ששולמה' }; if (!(+o.amount > 0)) return { err: 'סכום 0' };
+  const cb = o.callback || {}, st = { ...(cb.ach || {}) }; if (st.rcp === 'OK' && !opt.force) return { skip: 'done', link: st.link || '' };
+  if (!/^(rep|manual):/.test(String(o.txn || '')) || /^אשראי$/.test(String(cb.method || ''))) return { err: 'זו עסקת אשראי רגילה (בנדרים או בקשר). הקבלה עליה מופקת אצל חברת הסליקה' };
+  const T = +opt.type || achType(o); if (!ACH_T[T]) return { err: 'לא ידוע אמצעי התשלום של ההזמנה. בוחרים סוג בחלון ההפקה', needType: true };
+  const RT = ['400', '405', '320'].includes(String(opt.rcpType || A0.type)) ? String(opt.rcpType || A0.type) : '400';
+  const save = async x => { Object.assign(st, x, { at: new Date().toISOString() }); const o2 = (await db('auction_order?id=eq.' + o.id + '&select=callback&limit=1'))[0] || {}; await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { ...(o2.callback || {}), ach: st } }) }); };
+  const form = p => new URLSearchParams(Object.entries({ MosadId: String(P.mosad), ApiPassword: P.apiKey, ...p }).map(([k, v]) => [k, String(v == null ? '' : v).replace(/[<>]/g, ' ')]));
+  const ask = async (url, p, post) => { const q = form(p); const r = await fetch(post ? url : url + '?' + q.toString(), post ? { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: q.toString(), signal: AbortSignal.timeout(20000) } : { signal: AbortSignal.timeout(20000) }); const tx = (await r.text()).trim(); try { return JSON.parse(tx); } catch (e) { return { Result: /^OK/.test(tx) ? 'OK' : 'Error', Message: tx.slice(0, 300) }; } };
+  const M3 = 'https://matara.pro/nedarimplus/Reports/Manage3.aspx', T3 = 'https://matara.pro/nedarimplus/Reports/Tamal3.aspx';
+  /* 1. רישום ההכנסה (פעם אחת: אם כבר נרשמה, רק מפיקים קבלה) */
+  if (!st.id) {
+    const note = String(cb.note || ''), dg = (opt.asmahta != null ? String(opt.asmahta) : note).replace(/\D+/g, ' ').trim().split(' ').filter(Boolean);
+    const asm = T === 2 ? (opt.asmahta != null ? String(opt.asmahta).replace(/\D/g, '') : (dg[0] || '')) : T === 4 ? ((opt.asmahta != null ? String(opt.asmahta).replace(/\D/g, '') : (dg.find(x => x.length === 4) || '')).slice(-4)) : T === 3 ? String(opt.asmahta != null ? opt.asmahta : '').slice(0, 50) : T === 6 ? (String(cb.method || '') + ' ' + note).trim().slice(0, 50) || 'אחר' : '';
+    if (T === 2 && !asm) { await save({ q: false, err: "לצ'ק נדרש מספר צ'ק" }); return { err: "לצ'ק נדרש מספר צ'ק. מקלידים אותו בחלון ההפקה", needAsm: true }; }
+    if (T === 4 && asm.length !== 4) { await save({ q: false, err: 'לאשראי חיצוני נדרשות 4 ספרות אחרונות של הכרטיס' }); return { err: 'לאשראי חיצוני נדרשות 4 ספרות אחרונות של הכרטיס. מקלידים אותן בחלון ההפקה', needAsm: true }; }
+    if ((await achBudget(s, true)) < 0) { await save({ q: true, err: 'ממתין: הגענו למגבלה של נדרים (20 בשעה). יישלח אוטומטית בשעה הבאה' }); return { queued: true }; }
+    const an = o.answers || {}, cu = o.customer_id ? (await db('auction_customer?id=eq.' + o.customer_id + '&select=name,city,addr&limit=1').catch(() => []))[0] || {} : {};
+    const adr = [an.addr || cu.addr, an.city || cu.city].filter(Boolean).join(', '), d = new Date(o.paid_at || Date.now()), dd = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
+    const p = { Action: 'SaveAchnasot', Type: T, Amount: (+o.amount).toFixed(2), Date: dd, Currency: 1, SpecialName: String(o.name || cu.name || o.phone || 'רוכש').slice(0, 80), Avour: ('רכישה ' + (o.no || '') + ' · ' + (cfgOf(s).title || 'מכירה סינית')).slice(0, 400), CheckDouble: 1 };
+    if (P.groupe) p.Groupe = String(P.groupe).slice(0, 500); if (adr) p.SpecialAdresse = adr.slice(0, 100); if (asm && T !== 1) p.Asmahta = asm; if (opt.skipDouble) p.SkipDouble = 1;
+    const r1 = await ask(M3, p, true);
+    if (r1.Result === 'Double') { await save({ err: 'נמצאה בנדרים הכנסה דומה, ולא נרשמה שוב', dbl: (r1.Doubles || []).slice(0, 3).map(x => ({ id: x.ID, amount: x.Amount, date: x.DateText, name: x.SpecialName || [x.ToremFirstName, x.ToremLastName].filter(Boolean).join(' '), rcp: x.HasKabala })) }); return { double: true, list: st.dbl }; }
+    if (!r1.ID) { await save({ err: 'נדרים: ' + String(r1.Message || 'לא נרשם').slice(0, 200), q: false }); return { err: 'נדרים: ' + (r1.Message || 'לא נרשם') }; }
+    await save({ id: String(r1.ID), type: T, q: false, err: '' });
+  }
+  /* 2. הפקת הקבלה */
+  let r2 = await ask(T3, { Action: 'CreateInvoice', ID: st.id, Type: 'Achnasot', TamalType: RT });
+  if (r2.Result !== 'OK' && /ASKYEAR/.test(String(r2.Message || ''))) r2 = await ask(T3, { Action: 'CreateInvoice', ID: st.id, Type: 'Achnasot', TamalType: RT, Tkufa: new Date(o.paid_at || Date.now()).getFullYear() });
+  if (r2.Result !== 'OK') { await save({ err: 'ההכנסה נרשמה בנדרים, אבל הקבלה לא הופקה: ' + String(r2.Message || '').slice(0, 200) }); return { err: 'ההכנסה נרשמה, אבל הקבלה לא הופקה: ' + (r2.Message || '') }; }
+  /* 3. קישור לקבלה, ומייל לרוכש */
+  const r3 = await ask(T3, { Action: 'ShowInvoice', AchnasotId: st.id }).catch(() => ({})), link = r3.Result === 'OK' && /^https?:\/\//.test(String(r3.Message || '')) ? String(r3.Message) : '';
+  await save({ rcp: 'OK', rcpType: RT, link, err: '', by: opt.by || 'auto' });
+  let mailed = false;
+  if (A0.mail !== false && o.email && link) { const { sendMail, frame, escH } = require('./_mail'), c = cfgOf(s), nm = senderName(s, c.title) || undefined;
+    await sendMail({ to: o.email, fromName: nm, subject: 'קבלה על רכישה ' + (o.no ? 'מספר ' + o.no + ' ' : '') + '· ' + c.title, html: frame({ brand: nm, title: 'קבלה על הרכישה שלכם', body: '<p>שלום' + (o.name ? ' ' + escH(o.name) : '') + ',</p><p>תודה על הרכישה במכירה הסינית של ' + escH(c.title) + (o.no ? ' (רכישה מספר ' + o.no + ')' : '') + ', בסך ' + (+o.amount) + ' ₪.</p><p>הקבלה מוכנה, ואפשר לצפות בה ולהוריד אותה בקישור.</p>', button: 'לצפייה בקבלה', url: link }) }, 'auction').then(() => { mailed = true; }).catch(e => console.error('ach mail', e.message));
+    if (mailed) await save({ mailed: true }); }
+  return { ok: true, link, mailed };
+}
+/* תור הקבלות (מצב אוטומטי): ההזמנות שממתינות, עד המגבלה השעתית */
+async function achRun(s, max) {
+  const A0 = (((s.cfg || {}).pay || {}).ach) || {}; if (A0.mode !== 'auto') return { skip: 'mode' };
+  const L = (await db('auction_order?sale_id=eq.' + s.id + '&status=eq.paid&callback->ach->>q=eq.true&select=id&order=paid_at.asc&limit=' + (max || 4)).catch(() => [])) || [], out = [];
+  for (const o of L) { if ((await achBudget(s, false)) <= 0) break; out.push(await nedAch(s, o.id).catch(e => ({ err: e.message }))); }
+  return { done: out.length, out };
+}
 const nameKey = n => String(n || '').normalize('NFKD').replace(/[\u0591-\u05C7]/g, '').replace(/["'`׳״.,\-()]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase().split(' ').sort().join(' '); /* סדר המילים לא משנה: "כהן לאה" = "לאה כהן" */
 async function customer(s, o, meta) {
   const ph = phoneN(o.phone), em = mailN(o.email);
@@ -312,7 +374,16 @@ async function markPaid(id, extra) {
   const mails = Promise.allSettled([mailBuyer(o).catch(e => console.error('auction mail', e.message)), notifyPaid(o).catch(e => console.error('auction notify', e.message))]);
   /* ב-Cloudflare המיילים נשלחים ברקע, והתשובה (גם למתקשר בטלפון) לא מחכה להם. במקום אחר: עד 6 שניות */
   if (globalThis.__waitUntil) globalThis.__waitUntil(mails); else await Promise.race([mails, new Promise(r => setTimeout(r, 6000))]);
+  /* קבלה בנדרים על תשלום שלא באשראי רגיל, אם הוגדר "אוטומטי": נכנס לתור ונשלח מיד (ברקע), או בשעה הבאה אם הגענו למגבלה */
+  if (achType(o)) { const kick = achKick(o).catch(e => console.error('ach kick', e.message)); if (globalThis.__waitUntil) globalThis.__waitUntil(kick); else await Promise.race([kick, new Promise(r => setTimeout(r, 8000))]); }
   return { ok: true, order: o };
+}
+async function achKick(o) {
+  const S = await db('auction_sale?id=eq.' + o.sale_id + '&select=slug,cfg->pay->ach&limit=1').catch(() => []), x = S && S[0];
+  if (!x || !x.ach || x.ach.mode !== 'auto') return;
+  const o2 = (await db('auction_order?id=eq.' + o.id + '&select=callback&limit=1'))[0] || {};
+  await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { ...(o2.callback || {}), ach: { ...(((o2.callback || {}).ach) || {}), q: true } } }) });
+  const s = await load(x.slug, true); if (s) await nedAch(s, o.id);
 }
 /* עדכון מנדרים פלוס (מנותב מ-nedarim-callback.js כש-Param1 מתחיל ב-au) */
 /* Webhook "עדכוני עסקאות" של מוסד הארגון (נדרים): כתובת ?au=<slug>. לתשלום בטלפון (סליקת ימות) - לוקחים מנדרים את השם שימות קלטו.
@@ -565,7 +636,8 @@ function cleanCfg(old, b) {
   if (b.progress && typeof b.progress === 'object') c.progress = { on: !!b.progress.on, amount: b.progress.amount !== false, reps: b.progress.reps !== false, groups: b.progress.groups !== false, products: b.progress.products !== false };
   if (b.pay && typeof b.pay === 'object') { const p = { ...(c.pay || {}) }; if (b.pay.prov != null) p.prov = ['nedarim', 'kehilot', 'site'].includes(b.pay.prov) ? b.pay.prov : 'nedarim';
     if (b.pay.mosad != null) p.mosad = String(b.pay.mosad).replace(/\D/g, '').slice(0, 10); if (b.pay.apiValid != null) p.apiValid = clean(b.pay.apiValid, 60); if (b.pay.groupe != null) p.groupe = clean(b.pay.groupe, 60); if (b.pay.groupeDon != null) p.groupeDon = clean(b.pay.groupeDon, 60);
-    if (b.pay.apiKey) { const k = String(b.pay.apiKey).trim(); if (/^npk_[^\s,&=]{6,200}$/.test(k)) p.apiKey = k; } if (b.pay.clearApiKey) delete p.apiKey; if (b.pay.rcpType != null) p.rcpType = ['405', '400', '320'].includes(String(b.pay.rcpType)) ? String(b.pay.rcpType) : ''; if (b.pay.rcpTypeDon != null) p.rcpTypeDon = ['405', '400'].includes(String(b.pay.rcpTypeDon)) ? String(b.pay.rcpTypeDon) : ''; c.pay = p; }
+    if (b.pay.apiKey) { const k = String(b.pay.apiKey).trim(); if (/^npk_[^\s,&=]{6,200}$/.test(k)) p.apiKey = k; } if (b.pay.clearApiKey) delete p.apiKey; if (b.pay.rcpType != null) p.rcpType = ['405', '400', '320'].includes(String(b.pay.rcpType)) ? String(b.pay.rcpType) : ''; if (b.pay.rcpTypeDon != null) p.rcpTypeDon = ['405', '400'].includes(String(b.pay.rcpTypeDon)) ? String(b.pay.rcpTypeDon) : '';
+    if (b.pay.ach && typeof b.pay.ach === 'object') p.ach = { mode: ['manual', 'auto'].includes(b.pay.ach.mode) ? b.pay.ach.mode : 'off', type: ['400', '405', '320'].includes(String(b.pay.ach.type)) ? String(b.pay.ach.type) : '400', mail: b.pay.ach.mail !== false }; c.pay = p; }
   if (b.give && typeof b.give === 'object' && c.give) c.give = { ...c.give, on: !!b.give.on, mode: b.give.mode === 'button' ? 'button' : 'progress', prog: !!b.give.prog, ...(b.give.joint != null ? { joint: !!b.give.joint } : {}), ...(b.give.jointReps != null ? { jointReps: !!b.give.jointReps } : {}) };
   if (b.mailName != null) c.mailName = clean(b.mailName, 60);
   if (Array.isArray(b.notify)) c.notify = [...new Set(b.notify.map(mailN).filter(Boolean))].slice(0, 3);
@@ -1139,6 +1211,12 @@ module.exports = async (req, res) => {
         ids = Object.keys(cnt).map(Number).filter(id => ok.has(id) && cnt[id] > 0).sort((x, y) => cnt[y] - cnt[x]).slice(0, 8); TOPC.set(s.id, { t: Date.now(), ids }); } }
       return json(res, 200, { ids, t });
     }
+    /* תור קבלות נדרים (מצב אוטומטי): מופעל פעם בשעה מ-GitHub Actions (ops.yml), עד 3 קבלות בכל פנייה (מגבלת 50 פניות של Cloudflare). לא חושף מידע */
+    if (a === 'achCron') {
+      const L = (await db("auction_sale?cfg->pay->ach->>mode=eq.auto&select=slug&limit=20").catch(() => [])) || []; let done = 0;
+      for (const x of L) { if (done >= 3) break; const s = await load(x.slug, true); if (!s) continue; const r = await achRun(s, 3 - done).catch(e => ({ err: e.message })); done += r.done || 0; }
+      return json(res, 200, { ok: true, done });
+    }
     if (a === 'progress') {
       res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=20');
       const s = await load(b.s); if (!s) return json(res, 404, { error: 'no sale' }); const c = cfgOf(s), g0 = (s.cfg || {}).give || {};
@@ -1390,8 +1468,8 @@ module.exports = async (req, res) => {
       const st = ['paid', 'pending', 'failed', 'refunded', 'underpaid', 'late'].includes(b.status) ? '&status=eq.' + b.status : '';
       /* בלי callback המלא (תשובות ספק התשלום) ובלי ua: רק שלושת השדות מ-callback שהמסך מציג */
       const lim = '&order=created_at.desc,id.desc&limit=' + Math.min(500, Math.max(1, +b.limit || 500)) + '&offset=' + Math.max(0, Math.floor(+b.offset) || 0); /* המסך טוען בעמודים של 500 (מגבלת העיבוד של Cloudflare) */
-      const O = await db('auction_order?sale_id=eq.' + s.id + st + '&select=id,sale_id,customer_id,rep_id,center_id,rep_src,channel,pkg_id,items,lines,pkg_left,amount,status,txn,name,phone,email,ip,ip_geo,created_at,paid_at,answers,don,no,pkgs,cbl:callback->later,cbm:callback->>method,cbn:callback->>note&order=created_at.desc,id.desc&limit=' + Math.min(500, Math.max(1, +b.limit || 500)) + '&offset=' + Math.max(0, Math.floor(+b.offset) || 0)).catch(e => { console.error('orders select', e.message); return db('auction_order?sale_id=eq.' + s.id + st + '&select=*' + lim).then(L => (L || []).map(o => { const cb = o.callback || {}, { callback, ua, ...x } = o; return { ...x, cbl: cb.later, cbm: cb.method, cbn: cb.note }; })); }); /* גיבוי: כמו קודם */
-      return json(res, 200, { orders: (O || []).map(o => { const { cbl, cbm, cbn, ...x } = o; x.callback = { later: !!cbl, method: cbm || '', note: cbn || '' }; return x; }) });
+      const O = await db('auction_order?sale_id=eq.' + s.id + st + '&select=id,sale_id,customer_id,rep_id,center_id,rep_src,channel,pkg_id,items,lines,pkg_left,amount,status,txn,name,phone,email,ip,ip_geo,created_at,paid_at,answers,don,no,pkgs,cbl:callback->later,cbm:callback->>method,cbn:callback->>note,cba:callback->ach&order=created_at.desc,id.desc&limit=' + Math.min(500, Math.max(1, +b.limit || 500)) + '&offset=' + Math.max(0, Math.floor(+b.offset) || 0)).catch(e => { console.error('orders select', e.message); return db('auction_order?sale_id=eq.' + s.id + st + '&select=*' + lim).then(L => (L || []).map(o => { const cb = o.callback || {}, { callback, ua, ...x } = o; return { ...x, cbl: cb.later, cbm: cb.method, cbn: cb.note }; })); }); /* גיבוי: כמו קודם */
+      return json(res, 200, { orders: (O || []).map(o => { const { cbl, cbm, cbn, cba, ...x } = o; x.callback = { later: !!cbl, method: cbm || '', note: cbn || '' }; x.achT = achType({ txn: o.txn, callback: { method: cbm } }); x.ach = cba ? { ok: cba.rcp === 'OK', link: cba.link || '', err: cba.err || '', q: !!cba.q, mailed: !!cba.mailed } : null; return x; }) });
     }
     if (a === 'order') {
       const id = String(b.id || ''); if (!/^au[0-9a-f]{22}$/.test(id)) return json(res, 400, { error: 'id' });
@@ -1618,6 +1696,16 @@ module.exports = async (req, res) => {
       try { const r = await fetch('https://matara.pro/nedarimplus/Reports/Manage3.aspx', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: q.toString(), signal: AbortSignal.timeout(20000) }), j = JSON.parse(await r.text());
         return json(res, 200, { ok: j.Result === 'OK', url, existing: j.Existing || '', message: j.Message || '', changed: j.Changed }); } catch (e) { return json(res, 502, { error: 'ned', message: 'אין תשובה מנדרים: ' + e.message }); }
     }
+    /* קבלה בנדרים על תשלום שלא באשראי רגיל: לרכישה אחת (one, עם type/asmahta/skipDouble לבחירה), רשימת הממתינות (list), או עד 4 בלחיצה (all) */
+    if (a === 'nedAch') {
+      const P = (s.cfg || {}).pay || {}; if (!P.apiKey) return json(res, 400, { error: 'key', message: 'חסר מפתח API של נדרים (npk_) בהגדרות הסליקה' });
+      if (b.one) { if (!/^au[0-9a-f]{22}$/.test(String(b.one))) return json(res, 400, { error: 'id' }); const r = await nedAch(s, String(b.one), { type: b.type, asmahta: b.asmahta, skipDouble: !!b.skipDouble, rcpType: b.rcpType, force: !!b.force, by: u.email }).catch(e => ({ err: e.message })); return json(res, 200, r); }
+      const L = ((await all('auction_order?sale_id=eq.' + s.id + '&status=eq.paid&amount=gt.0&or=(txn.like.rep:*,txn.like.manual:*)&select=id,no,amount,name,txn,cbm:callback->>method,cba:callback->ach&order=paid_at.asc')) || []).filter(o => achType({ txn: o.txn, callback: { method: o.cbm } }) && !(o.cba && o.cba.rcp === 'OK'));
+      if (b.list) return json(res, 200, { ok: true, left: L.length, budget: await achBudget(s, false), list: L.slice(0, 300).map(o => ({ id: o.id, no: o.no, amount: +o.amount, name: o.name || '', type: ACH_T[achType({ txn: o.txn, callback: { method: o.cbm } })], err: (o.cba || {}).err || '' })) });
+      const part = L.filter(o => !((o.cba || {}).err) || (o.cba || {}).q).slice(0, 4), out = [];
+      for (const o of part) { if ((await achBudget(s, false)) <= 0) break; out.push({ no: o.no, ...(await nedAch(s, o.id, { by: u.email }).catch(e => ({ err: e.message }))) }); }
+      return json(res, 200, { ok: true, out, left: Math.max(0, L.length - out.filter(x => x.ok).length), budget: await achBudget(s, false) });
+    }
     if (a === 'nedFix') {
       const P = (s.cfg || {}).pay || {}; if (!P.apiKey) return json(res, 400, { error: 'key', message: 'חסר מפתח API של נדרים (npk_) בהגדרות הסליקה' });
       const L = ((await db('auction_order?sale_id=eq.' + s.id + '&status=eq.paid&channel=eq.phone&select=id,no,amount,callback&order=paid_at.asc&limit=1000')) || []).filter(o => nedTid(o) && (b.one ? o.id === b.one : ((o.callback || {}).ned || {}).rcp !== 'OK'));
@@ -1749,6 +1837,6 @@ async function ymUpload(token, path, buf) {
 }
 module.exports.pkgIdsOf = pkgIdsOf; module.exports._hundred = { hpOf, drawSort, hundredGrant }; module.exports.silN = silN; module.exports.silUpload = silUpload;
 module.exports.customer = customer; module.exports.orderDonor = orderDonor; module.exports.nedPhone = nedPhone; module.exports.nedHook = nedHook; module.exports.nedHookApply = nedHookApply; module.exports.nedPull = nedPull; module.exports.noteLive = PG.noteLive; module.exports.markPaid = markPaid; module.exports.phoneN = phoneN;; module.exports.drop = drop; module.exports.nedPaid = nedPaid; module.exports.notify = notify; module.exports.load = load; module.exports.tbOf = tbOf; module.exports.makeOrder = makeOrder; module.exports.cfgOf = cfgOf; module.exports.isOpen = isOpen; module.exports.repBy = repBy; module.exports.customer = customer; module.exports.nedPhone = nedPhone; module.exports.markPaid = markPaid; module.exports.pkgLive = pkgLive;
-module.exports._live = { livePub, liveData, pubWho }; module.exports._chg = { orderChange, orderInfo, giftsSp };
+module.exports._live = { livePub, liveData, pubWho }; module.exports._chg = { orderChange, orderInfo, giftsSp }; module.exports._ach = { nedAch, achRun, achType };
 module.exports.autoPaid = autoPaid;
 module.exports.isCenter = isCenter; module.exports.permOf = permOf; module.exports.centerPhones = centerPhones;
