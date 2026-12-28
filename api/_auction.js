@@ -165,7 +165,7 @@ const pkgLive = k => k.active !== false && (!(k.cfg || {}).until || (k.cfg.until
 
 /* נציג לפי קוד נציג (2 עד 8 ספרות) או לפי מספר טלפון רשום, ראשי או נוסף (9 עד 10 ספרות) */
 /* אמצעי התשלום שמוקד יכול לרשום בדף האישי: ברירת מחדל במכירה (cfg.repPay), ואפשר לשנות לכל נציג (auction_rep.pay). null = לפי המכירה */
-const PAYM = { cash: 'מזומן', check: "צ'ק", transfer: 'העברה בנקאית', card: 'אשראי' };
+const PAYM = { cash: 'מזומן', check: "צ'ק", transfer: 'העברה בנקאית', card: 'אשראי', ccout: 'אשראי שבוצע מחוץ לאתר' }; /* ccout: נרשם כשולם, בלי חיוב באתר */
 const payList = v => { if (!Array.isArray(v)) return null; const L = Object.keys(PAYM).filter(k => v.includes(k)); return L.length ? L : null; }; /* ריק = לפי ברירת המחדל */
 const paysOf = (r, c) => payList(r && r.pay) || payList(c.repPay) || ['cash'];
 /* מוקד או מתרים: רק מוקד רושם רכישות (מזומן וכו'). kind = center / fund ידנית בניהול; בלי סימון - מוקד אם הטלפון שלו ברשימת "מוקדי המכירה" שבאתר */
@@ -1221,7 +1221,7 @@ module.exports = async (req, res) => {
         const R = await makeOrder(s, { ...b, ...X, rep: '', link: '', repId: fund ? fund.id : r.id, repSrc: 'rep' }, 'rep', reqMeta(req)); if (R.error) return json(res, 400, R);
         if (pm === 'card' && !(+R.order.amount > 0)) { await db('auction_order?id=eq.' + R.order.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'failed' }) }).catch(() => {}); return json(res, 400, { error: 'zero', message: 'סכום 0 אי אפשר לשלם באשראי. בוחרים אמצעי תשלום אחר.' }); }
         if (fund) await db('auction_order?id=eq.' + R.order.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ center_id: r.id }) }).catch(() => {});
-        const how = PAYM[pm], ref = pm === 'check' || pm === 'transfer' ? clean(b.ref, 60) : '', note = [ref ? (pm === 'check' ? "צ'ק " : 'אסמכתא ') + ref : '', clean(b.note, 300)].filter(Boolean).join(' · ');
+        const how = PAYM[pm], ref = pm === 'check' || pm === 'transfer' || pm === 'ccout' ? clean(b.ref, 60) : '', note = [ref ? (pm === 'check' ? "צ'ק " : pm === 'ccout' ? 'פרטי התשלום: ' : 'אסמכתא ') + ref : '', clean(b.note, 300)].filter(Boolean).join(' · ');
         await db('auction_order?id=eq.' + R.order.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { byRep: r.id, method: how, note } }) }).catch(() => {});
         /* אשראי: אותו טופס נדרים פלוס כמו באתר המכירה (כולל תשלומים וקבלה). ההזמנה מסומנת שולמה כשנדרים מאשרים את התשלום */
         if (pm === 'card') { let tx = null; try { tx = await PAY.webTx(s, R.order, S1, 'מכירה סינית: ' + c.title); } catch (e) { console.error('rep card', e.message); return json(res, 502, { error: 'pay', message: 'לא הצלחנו לפתוח את טופס התשלום: ' + String(e.message).slice(0, 120) }); }

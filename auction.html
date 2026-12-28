@@ -1498,7 +1498,7 @@ function repLogin(){
       location.href='?s='+SLUG+'&rep='+x.t}).catch(function(){b.disabled=false;m.textContent='אין חיבור לשרת.';m.className='msg bad'})};
 }
 /* פונקציה ולא משתנה: דף הנציג נבנה לפני ששורות ההשמה בקובץ רצות (repView נקרא מוקדם) */
-function PMN(k){return {cash:'מזומן',check:'צ\'ק',transfer:'העברה בנקאית',card:'אשראי'}[k]}
+function PMN(k){return {cash:'מזומן',check:'צ\'ק',transfer:'העברה בנקאית',card:'אשראי',ccout:'אשראי שבוצע מחוץ לאתר'}[k]}
 function PML(j){return (j.pays&&j.pays.length?j.pays:['cash']).filter(function(k){return k!=='card'||j.cardOn})}
 function PMC(j){return PML(j).indexOf('card')>=0}
 /* בונוס כרטיסים (5=1 וכו'): המוקד בוחר לאיזה מוצרים נכנסים כרטיסי המתנה, לפי מחיר (רק מוצרים באותו מחיר). לא אוטומטי */
@@ -1579,7 +1579,7 @@ function wireRepForm(j){
   if($('rkn'))$('rkn').addEventListener('change',function(){var v=Math.max(1,Math.min(50,parseInt(this.value,10)||1));this.value=v;giftUpd();upd()});
   var fr=null,ready=false,cardId=null,postF=function(d){fr&&fr.contentWindow&&fr.contentWindow.postMessage(d,'*')};
   var pmv=function(){return $('rh').value};
-  var pmUpd=function(){var v=pmv(),cc=v==='card';var sr=v==='check'||v==='transfer';$('rrw').hidden=!sr;$('rrw').style.display=sr?'':'none';$('rrl').textContent=v==='check'?'מספר צ\'ק':'אסמכתא להעברה';
+  var pmUpd=function(){var v=pmv(),cc=v==='card';var sr=v==='check'||v==='transfer'||v==='ccout';$('rrw').hidden=!sr;$('rrw').style.display=sr?'':'none';$('rrl').textContent=v==='check'?'מספר צ\'ק':v==='ccout'?'פרטי זיהוי של התשלום (מספר אישור / 4 ספרות אחרונות)':'אסמכתא להעברה';
     if($('rcard')){$('rcard').hidden=!cc;$('rcard').style.display=cc?'flex':'none'}
     if(cc&&!fr){$('rfw').innerHTML='<iframe class="pay" id="rframe" title="טופס תשלום מאובטח" src="https://www.matara.pro/nedarimplus/iframe?language=he"></iframe>';fr=$('rframe');fr.addEventListener('load',function(){postF({Name:'GetHeight'})})}
     $('rgo').textContent=cc?'לתשלום באשראי':'רישום ההזמנה'};
