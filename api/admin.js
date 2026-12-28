@@ -154,7 +154,21 @@ async function main(req, res) {
           /* תשובות ארוכות (כמו קובץ) מוצגות מקוצרות, עם האורך */
           const cut = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'string' && x.length > 300 ? x.slice(0, 120) + '…[' + x.length + ' chars]' : x));
           if (doc && doc.copylink) for (const ft of ['r', 'i']) out['download_' + ft] = cut(U.scrub(await U.api('TRANSACTIONSINFO', 'DOWNLOADFILE', { filename: doc.copylink, filetype: ft }).catch(e => ({ error: e.message }))));
-          out.getreceipt = cut(U.scrub(await U.api('TRANSACTIONSINFO', 'GETRECEIPT', { transactionid: cid, copy: 1 }).catch(e => ({ error: e.message }))));
+          const gr = await U.api('TRANSACTIONSINFO', 'GETRECEIPT', { transactionid: cid, copy: 1 }).catch(e => ({ error: e.message }));
+          const msg = String(((gr || {}).result || {}).message || '');
+          out.getreceipt_links = [...new Set((msg.match(/https?:\/\/[^"'\s<>]+/g) || []))].slice(0, 15);
+          out.getreceipt_text = msg.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600);
+          out.getreceipt = cut(U.scrub(gr));
+          /* ניסיונות נוספים להורדה: שם הקובץ בגרסאות שונות, וכתובות ישירות אפשריות */
+          if (doc && doc.copylink) {
+            const base = doc.copylink.replace(/\.pdf$/, ''), names = [doc.copylink, base, base.replace(/equal/g, '='), base.replace(/equal/g, '=') + '.pdf'];
+            out.dl_tries = [];
+            for (const fn of names) for (const ft of ['pdf', 'e', 'c']) { const r = await U.api('TRANSACTIONSINFO', 'DOWNLOADFILE', { filename: fn, filetype: ft }).catch(e => ({ ok: false, header: { errormessage: e.message } }));
+              out.dl_tries.push({ fn: fn.slice(0, 12) + '…' + fn.slice(-10), ft, ok: r.ok, msg: (r.header || {}).errormessage, keys: Object.keys(r.result || {}) }); if (r.ok) { out.dl_ok = cut(U.scrub(r)); break; } }
+            out.url_tries = [];
+            for (const u of ['https://app.upay.co.il/BANKRESOURCES/UPAY/invoices/' + doc.copylink, 'https://app.upay.co.il/BANKRESOURCES/UPAY/copyinvoices/' + doc.copylink, 'https://app.upay.co.il/API6/invoices/' + doc.copylink, 'https://app.upay.co.il/BANKRESOURCES/UPAY/files/' + doc.copylink]) {
+              try { const r = await fetch(u, { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(8000) }); out.url_tries.push({ u: u.replace(doc.copylink, '<copylink>'), status: r.status, type: r.headers.get('content-type'), len: r.headers.get('content-length') }); try { r.body && r.body.cancel(); } catch (e) {} } catch (e) { out.url_tries.push({ u: u.replace(doc.copylink, '<copylink>'), err: e.message }); } }
+          }
         } else return json(res, 400, { error: 'what?' });
       } catch (e) { out.error = String(e.message || e).slice(0, 300); }
       try { const { loadSetting, saveSetting } = require('./_lib'), lg = await loadSetting('upaylog'), L = Array.isArray(lg.items) ? lg.items : []; L.unshift({ at: new Date().toISOString(), method: 'ADMIN-TEST ' + b.what, raw: JSON.stringify(out).slice(0, 6000) }); await saveSetting('upaylog', { items: L.slice(0, 60) }); } catch (e) { out.logErr = String(e.message || e).slice(0, 200); }
