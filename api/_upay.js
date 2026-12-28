@@ -41,7 +41,8 @@ function scrub(o) { const em = env('UPAY_EMAIL'), key = env('UPAY_KEY'); let t =
   t = t.replace(/("(?:identitynumber|contactcompanyidentity|cardownername|expirydate|sessionid)"\s*:\s*")[^"]*/gi, '$1[hidden]'); return JSON.parse(t); }
 
 /* ===== קבלות (עוסק פטור: RECEIPT) לפי עסקה. מספר העסקה = transactionid מההודעה של UPAY (= cashierid אצלם) ===== */
-const ownerMail = () => env('OWNER_EMAIL') || env('ALERT_EMAIL') || '';
+/* הקבלות של "רק אליי" נרשמות על המייל של החשבון ב-UPAY (UPAY_EMAIL) */
+const ownerMail = () => env('UPAY_EMAIL') || env('OWNER_EMAIL') || env('ALERT_EMAIL') || '';
 const ilDate = d => new Date(d || Date.now()).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
 async function findDoc(cashier) {
   const r = await api('TRANSACTIONSINFO', 'GETSENDINVOICESREPORT', { cashierid: String(cashier) });
