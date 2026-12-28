@@ -125,6 +125,8 @@ async function main(req, res) {
     if (req.method === 'POST' && b.action === 'uprcpt') {
       const U = require('./_upay'); if (!U.ready()) return json(res, 400, { error: 'חסרים UPAY_EMAIL / UPAY_KEY' });
       if (!/^[0-9a-f]{24}$/.test(String(b.id || ''))) return json(res, 400, { error: 'מספר הזמנה' });
+      if (b.mode === 'url') return json(res, 200, { url: U.rcptUrl(String(b.id)) });
+      if (b.mode === 'send') { try { return json(res, 200, await U.sendReceipt(String(b.id), b.to)); } catch (e) { return json(res, 200, { ok: false, err: String(e.message || e).slice(0, 300) }); } }
       return json(res, 200, await U.receiptForOrder(String(b.id), { email: U.ownerMail() }));
     }
     /* בדיקות חשבוניות UPAY (לפי תיעוד לא רשמי). report/tx: קריאה בלבד. draft: טיוטה (create=0), בלי מסמך רשמי */
@@ -776,7 +778,7 @@ async function main(req, res) {
       const cb = o.callback && typeof o.callback === 'object' ? o.callback : {};
       const via = cb.paypal ? 'paypal' : cb.sumit ? 'sumit' : cb.yesh ? 'yesh' : cb.upay ? 'upay' : cb.bit ? 'bit' : !(+o.amount) ? 'free' : Object.keys(cb).some(k => /^[A-Z]/.test(k)) ? 'nedarim' : '';
       const refunded = (cb.refunds || []).reduce((a, r) => a + (+r.amount || 0), 0), rc = cb.receipt || null;
-      const rcpt = rc ? { by: rc.by, ok: !rc.error, err: rc.error || '', num: rc.number || '' } : null; delete o.callback; return { ...o, via, refunded, rcpt };
+      const rcpt = rc ? { by: rc.by, ok: !rc.error, err: rc.error || '', num: rc.number || '', sent: ((rc.sent || []).slice(-1)[0] || {}).at || '' } : null; delete o.callback; return { ...o, via, refunded, rcpt };
     });
     const uses = {};
     (orders || []).forEach(o => { if (o.coupon && o.status === 'paid') uses[o.coupon] = (uses[o.coupon] || 0) + 1; });

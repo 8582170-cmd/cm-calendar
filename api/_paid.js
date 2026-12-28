@@ -16,6 +16,8 @@ const DEFAULTS = {
     button: 'לבונה הלוח', foot: 'מספר הזמנה: {הזמנה}. שאלות? פשוט עונים למייל הזה.' },
   donation: { subject: 'תודה על התרומה ל־MyLuach', title: 'תודה רבה על התרומה!',
     body: 'קיבלנו את תרומתך על סך {סכום}. תודה שאתם עוזרים לנו להמשיך.', button: '', foot: 'מספר הזמנה: {הזמנה}.' },
+  rcpt: { subject: 'קבלה על הרכישה ב־MyLuach', title: 'הקבלה שלך',
+    body: 'מצורפת הקבלה על {מסלול} ({סכום}).\nאפשר גם לפתוח אותה בכפתור למטה.', button: 'לפתיחת הקבלה', foot: 'מספר הזמנה: {הזמנה}. שאלות? פשוט עונים למייל הזה.' },
   refund: { subject: 'החזר תשלום מ־MyLuach', title: 'בוצע החזר תשלום',
     body: 'ביצענו החזר של {החזר} עבור {מסלול} (הזמנה {הזמנה}).\nההחזר יופיע באמצעי התשלום שבו שילמתם, בדרך כלל תוך כמה ימי עסקים.', button: '', foot: 'שאלות? פשוט עונים למייל הזה.' },
   owner: { subject: '💰 {סוג} חדשה: {מסלול} · {סכום}', title: '{סוג} חדשה',
@@ -46,7 +48,7 @@ const DEFAULTS = {
   reminder: { subject: 'תזכורת: {שם} {מתי}', title: '{שם}', body: '**{מתי}**, יום {יום}\n{תאריך עברי} · {תאריך}', button: '{כפתור}',
     foot: 'קיבלתם את המייל כי ביקשתם תזכורת בלוח השנה של MyLuach.' }
 };
-const KINDS = { welcome: 'ללקוח אחרי הרשמה', purchase: 'ללקוח אחרי רכישה', donation: 'לתורם אחרי תרומה', refund: 'ללקוח אחרי החזר תשלום', owner: 'אליך על כל רכישה ותרומה',
+const KINDS = { welcome: 'ללקוח אחרי הרשמה', purchase: 'ללקוח אחרי רכישה', donation: 'לתורם אחרי תרומה', refund: 'ללקוח אחרי החזר תשלום', rcpt: 'ללקוח: קבלה (נשלחת מהניהול, UPAY)', owner: 'אליך על כל רכישה ותרומה',
   event: 'לבעל אירוע אחרי תשלום על דף הזמנה', gift: 'לבעל אירוע כשאורח שולח מתנה', greet: 'ללקוח אחרי תשלום על ברכה / הזמנה מעוצבת', greetlink: 'ללקוח שמבקש שוב את הקישור לעיצוב', remconfirm: 'אישור הרשמה לתזכורות במייל', subbuy: 'ללקוח אחרי קניית מנוי או חבילה', cardfail: 'ללקוח כשחיוב חודשי של מנוי נכשל', greetmail: 'ברכה מעוצבת שגולש שלח במייל מאתר הברכות', dirme: 'קישור לאזור האישי של ספרי הטלפונים (עדכון / מחיקת מייל)', renew: 'ללקוח לפני סוף מנוי (חידוש)', reminder: 'התזכורת עצמה (מהלוח המקוון)' };
 
 /* בונה מייל לפי הנוסח (מהניהול או הרגיל) והנתונים */
@@ -105,7 +107,7 @@ async function send(kind, to, V, opt, logKind) {
   if (!TPL || Date.now() - TPL.at > 60000) TPL = { at: Date.now(), v: (await loadConfig()).mailTpl };
   const tpl = TPL.v;
   const m = render(kind, V || {}, tpl, opt);
-  return sendMail({ to, ...m, ...(opt.headers ? { headers: opt.headers } : {}), ...(opt.replyTo ? { replyTo: opt.replyTo } : {}) }, logKind || kind);
+  return sendMail({ to, ...m, ...(opt.headers ? { headers: opt.headers } : {}), ...(opt.replyTo ? { replyTo: opt.replyTo } : {}), ...(opt.attach ? { attach: opt.attach } : {}) }, logKind || kind);
 }
 /* מייל אחרי קניית מנוי / חבילה: מה עושים עכשיו, ועד מתי */
 function subMail(o, V, tpl) {
@@ -138,4 +140,4 @@ async function refundMail(o, amt) {
   const { sendMail } = require('./_mail'), tpl = (await loadConfig()).mailTpl;
   try { await sendMail({ to: o.email, ...render('refund', { ...vars(o), 'החזר': (+amt).toLocaleString('he-IL') + ' ₪' }, tpl) }, 'refund'); } catch (e) { console.error('refund mail', e.message); }
 }
-module.exports = { markPaid, notify, welcome, previews, refundMail, send, render, DEFAULTS, KINDS };
+module.exports = { markPaid, notify, welcome, previews, refundMail, send, render, vars, DEFAULTS, KINDS };

@@ -118,6 +118,8 @@ module.exports = async (req, res) => {
   if (cp === '_pubcal') return require('./_pubcal').read(req, res);
   /* UPAY: עדכון על תשלום להזמנה (ipnurl חתום) */
   if (cp === '_upaycb') return require('./_upay').callback(req, res);
+  /* קובץ הקבלה של הזמנה (קישור חתום) */
+  if (cp === '_uprc') return require('./_upay').serveReceipt(req, res);
   /* UPAY: קישור בדיקה של ₪1 שנוצר אוטומטית (הסכום והכתובות נקבעים כאן), לבדיקת החיבור */
   if (cp === '_upaytest') {
     const { env } = require('./_lib'), em = env('UPAY_EMAIL');

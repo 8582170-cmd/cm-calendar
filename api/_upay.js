@@ -57,6 +57,47 @@ async function issueReceipt({ cashier, date, email, desc }) {
   if (!r.ok) return { ok: false, err: (String(r.header.errormessage || '') + ' ' + String(r.header.errordescription || '')).trim().slice(0, 200) };
   return { ok: true, doc: await findDoc(cashier).catch(() => null) };
 }
+/* הורדת קובץ המסמך (PDF) מ-UPAY: התחברות לקבלת session, ואז DOWNLOADFILE עם filetype = סוג המסמך (RECEIPT). כך עושה גם האתר של UPAY */
+async function downloadDoc(copylink, type) {
+  const em = env('UPAY_EMAIL'), key = env('UPAY_KEY'), H = { refername: 'UPAY', livesystem: 1, language: 'HE' };
+  const L = (await call([{ header: H, request: { mainaction: 'CONNECTION', minoraction: 'LOGIN', encoding: 'json', numbertemplate: 1, parameters: { email: em, key } } }]))[0] || {};
+  const sid = (L.result || {}).sessionid; if (!sid) throw new Error('UPAY login');
+  const msg = { header: { sessionid: sid }, request: { mainaction: 'TRANSACTIONSINFO', minoraction: 'DOWNLOADFILE', encoding: 'json', parameters: { filename: copylink, filetype: type || 'RECEIPT' } } };
+  const r = await fetch(API + '?msg=' + encodeURIComponent(JSON.stringify(msg)), { signal: AbortSignal.timeout(25000) });
+  const buf = new Uint8Array(await r.arrayBuffer());
+  if (!r.ok || !(buf.length > 4 && buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46)) throw new Error('UPAY: הקובץ לא התקבל (' + r.status + ' ' + (r.headers.get('content-type') || '') + ') ' + new TextDecoder().decode(buf.slice(0, 160)));
+  return buf;
+}
+/* קישור חתום לקובץ הקבלה של הזמנה (לניהול, ולמייל ללקוח) */
+const rsig = id => crypto.createHmac('sha256', env('UPAY_KEY')).update('rcpt:' + String(id)).digest('hex').slice(0, 32);
+const rcptUrl = id => site() + '/api/pricing?c=_uprc&id=' + id + '&s=' + rsig(id);
+async function serveReceipt(req, res) {
+  const { db, readBody, json } = require('./_lib'), p = readBody(req), id = String(p.id || ''), exp = ready() && /^[0-9a-f]{24}$/.test(id) ? rsig(id) : '', got = String(p.s || '');
+  if (!exp || got.length !== exp.length || !crypto.timingSafeEqual(Buffer.from(exp), Buffer.from(got))) return json(res, 403, { error: 'signature' });
+  try {
+    let o = ((await db('orders?id=eq.' + id + '&select=id,callback')) || [])[0]; if (!o) return json(res, 404, { error: 'no order' });
+    let R = (o.callback || {}).receipt || {};
+    if (!(R.by === 'upay' && R.link)) { await receiptForOrder(id, {}); o = ((await db('orders?id=eq.' + id + '&select=id,callback')) || [])[0]; R = ((o || {}).callback || {}).receipt || {}; }
+    if (!R.link) return json(res, 404, { error: 'אין קבלה להזמנה הזו' });
+    const pdf = await downloadDoc(R.link, R.type || 'RECEIPT');
+    res.statusCode = 200; res.setHeader('Content-Type', 'application/pdf'); res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Content-Disposition', "inline; filename=\"receipt-" + (R.number || id.slice(0, 8)) + ".pdf\"; filename*=UTF-8''" + encodeURIComponent('קבלה-' + (R.number || id.slice(0, 8)) + '.pdf'));
+    return res.end(Buffer.from(pdf));
+  } catch (e) { console.error('upay rcpt', e.message); return json(res, 502, { error: String(e.message || e).slice(0, 300) }); }
+}
+/* שליחת הקבלה ללקוח במייל מהאתר (עם הקובץ מצורף וקישור) */
+async function sendReceipt(id, to) {
+  const { db } = require('./_lib'), P = require('./_paid');
+  const o = ((await db('orders?id=eq.' + id + '&select=*')) || [])[0]; if (!o) return { ok: false, err: 'הזמנה לא נמצאה' };
+  const email = String(to || o.email || '').trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, err: 'אין מייל ללקוח בהזמנה' };
+  let R = (o.callback || {}).receipt || {}; if (!(R.by === 'upay' && R.link)) { const x = await receiptForOrder(id, {}); if (!x.ok) return x; R = x.receipt; }
+  await downloadDoc(R.link, R.type || 'RECEIPT'); /* לוודא שהקובץ זמין לפני ששולחים */
+  const url = rcptUrl(id), V = { ...P.vars({ ...o, via: 'UPAY' }), 'קבלה': R.number || '' };
+  const sent = await P.send('rcpt', email, V, { url, attach: { url, name: 'קבלה-' + (R.number || id.slice(0, 8)) + '.pdf', type: 'application/pdf' } }, 'rcpt');
+  const cb = o.callback && typeof o.callback === 'object' ? o.callback : {}, sentLog = [...((cb.receipt || {}).sent || []), { at: new Date().toISOString(), to: email }].slice(-5);
+  await db('orders?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ callback: { ...cb, receipt: { ...(cb.receipt || R), sent: sentLog } } }) }).catch(() => {});
+  return { ok: true, to: email, via: sent };
+}
 /* מספר העסקה של הזמנה ששולמה דרך UPAY */
 function cashierOf(o) { const lg = (((o.callback || {}).upay || {}).log || []).filter(x => x.ok).pop(); return String(((lg || {}).body || {}).transactionid || o.txn || '').replace(/\D/g, ''); }
 /* הפקת קבלה להזמנה ושמירתה בהזמנה (callback.receipt, כמו בשאר הספקים) */
@@ -135,4 +176,4 @@ async function callback(req, res) {
   } catch (e) { console.error('upay callback', e); json(res, 500, { error: 'server error' }); }
 }
 
-module.exports = { ready, createPayment, parse, sigOk, callback, rcptOf, api, scrub, findDoc, issueReceipt, receiptForOrder, cashierOf, ownerMail };
+module.exports = { ready, createPayment, parse, sigOk, callback, rcptOf, api, scrub, findDoc, issueReceipt, receiptForOrder, cashierOf, ownerMail, downloadDoc, rcptUrl, serveReceipt, sendReceipt };
