@@ -66,7 +66,7 @@ function cfgOf(s) {
   const amounts = Array.isArray(c.amounts) && c.amounts.length ? c.amounts : [{ v: 180 }, { v: 360 }, { v: 500 }, { v: 1000 }, { v: 1800 }, { v: 3600 }];
   const matchers = Array.isArray(m.matchers) ? m.matchers : [];
   return {
-    title: c.title || s.name || '', sub: c.sub || '', story: c.story || '', logo: c.logo || '', banner: c.banner || '', video: c.video || '', gallery: Array.isArray(c.gallery) ? c.gallery : [],
+    expIn: c.expMode === 'in', title: c.title || s.name || '', sub: c.sub || '', story: c.story || '', logo: c.logo || '', banner: c.banner || '', video: c.video || '', gallery: Array.isArray(c.gallery) ? c.gallery : [],
     listed: c.listed === true, theme: THEMES.includes(c.theme) ? c.theme : 'classic', color: /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '', color2: /^#[0-9a-f]{6}$/i.test(c.color2 || '') ? c.color2 : '', heroLayout: ['banner', 'split', 'center'].includes(c.heroLayout) ? c.heroLayout : 'banner',
     goal: +c.goal || 0, bonus: (Array.isArray(c.bonus) ? c.bonus : []).filter(x => +x.goal > 0).sort((a, b) => a.goal - b.goal),
     startAt: c.startAt || '', endAt: c.endAt || '', shabbat: ['pause', 'block', 'full'].includes(c.shabbat) ? c.shabbat : 'pause',
@@ -297,6 +297,7 @@ function cleanCfg(old, b) {
   if (Array.isArray(b.gallery)) c.gallery = b.gallery.map(url).filter(Boolean).slice(0, 30);
   if (b.org && typeof b.org === 'object') c.org = require('./_orgpages').clean(b.org, c.org);
   if (b.listed != null) c.listed = !!b.listed;
+  if (b.expMode != null) c.expMode = b.expMode === 'in' ? 'in' : 'sep'; /* תוקף הכרטיס: sep = חודש ושנה בשדות שלנו (ברירת מחדל), in = בתוך הטופס של נדרים */
   if (b.rcp && typeof b.rcp === 'object') c.rcp = { mail: b.rcp.mail !== false, org: clean(b.rcp.org, 80), num: clean(b.rcp.num, 30), note: clean(b.rcp.note, 500) };
   if (b.theme != null) c.theme = THEMES.includes(b.theme) ? b.theme : 'classic';
   if (b.heroLayout != null) c.heroLayout = ['banner', 'split', 'center'].includes(b.heroLayout) ? b.heroLayout : 'banner';

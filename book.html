@@ -71,6 +71,10 @@ body.dark .err{background:#4a1f1b;color:#ffc9c2}
 <body>
 <div id="app"><div class="wrap"><p class="hint" style="padding-top:40px;text-align:center">טוען…</p></div></div>
 <script>
+/* תוקף הכרטיס בשדות שלנו (חודש ושנה) במקום השדה של נדרים (iframe עם Tokef=Hide). נשלח כ-Tokef (MMYY) ב-FinishTransaction2 */
+window.NExp=window.NExp||{h:function(p,c){var y=new Date().getFullYear(),Y='',M='';for(var i=0;i<16;i++)Y+='<option value="'+String(y+i).slice(2)+'">'+(y+i)+'</option>';for(var k=1;k<=12;k++){var s=('0'+k).slice(-2);M+='<option value="'+s+'">'+s+'</option>'}return '<div class="'+(c||'')+'" id="'+p+'w" role="group" aria-label="תוקף הכרטיס"><span style="display:block">תוקף הכרטיס <small style="font-weight:400;opacity:.8">כפי שכתוב על הכרטיס, למשל 05/31</small></span><span style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:5px"><select id="'+p+'m" aria-label="חודש התוקף" style="width:100%;min-width:0"><option value="">חודש</option>'+M+'</select><select id="'+p+'y" aria-label="שנת התוקף" style="width:100%;min-width:0"><option value="">שנה</option>'+Y+'</select></span></div>'},
+  v:function(p){var m=document.getElementById(p+'m'),y=document.getElementById(p+'y');if(!m||!y||m.offsetParent===null)return {v:''};if(!m.value)return {err:'צריך לבחור את חודש התוקף של הכרטיס.',el:m};if(!y.value)return {err:'צריך לבחור את שנת התוקף של הכרטיס.',el:y};var d=new Date();if(2000+ +y.value===d.getFullYear()&&+m.value<d.getMonth()+1)return {err:'תוקף הכרטיס שבחרתם כבר עבר. בדקו את החודש והשנה.',el:m};return {v:m.value+y.value}}};
+
 (function(){
 'use strict';
 var API='/api/pricing?c=_book',Q=new URLSearchParams(location.search),EMB=Q.get('embed')==='1';
@@ -281,7 +285,7 @@ function payScreen(o){
     if(k==='nedarim')ned();else if(k==='sumit')sumit();else if(k==='kesher')ksh();else pp()};
   [].forEach.call(document.querySelectorAll('[data-pv]'),function(b){b.onclick=function(){pick(b.dataset.pv)}});
   function ned(){
-    $('pbox').innerHTML='<iframe id="frame" title="טופס תשלום מאובטח" src="https://www.matara.pro/nedarimplus/iframe?language=he" style="width:100%;border:0;min-height:430px"></iframe><label class="f" style="margin-top:8px"><span>תעודת זהות של בעל הכרטיס <small class="hint">(אם הכרטיס דורש)</small></span><input id="zo" inputmode="numeric" dir="ltr" autocomplete="off"></label>';
+    $('pbox').innerHTML=NExp.h('kx','f')+'<iframe id="frame" title="טופס תשלום מאובטח" src="https://www.matara.pro/nedarimplus/iframe?language=he&Tokef=Hide" style="width:100%;border:0;min-height:430px"></iframe><label class="f" style="margin-top:8px"><span>תעודת זהות של בעל הכרטיס <small class="hint">(אם הכרטיס דורש)</small></span><input id="zo" inputmode="numeric" dir="ltr" autocomplete="off"></label>';
     var frame=$('frame'),post=function(d){frame.contentWindow&&frame.contentWindow.postMessage(d,'*')};say('טוענים את טופס התשלום…');
     frame.addEventListener('load',function(){post({Name:'GetHeight'})});setTimeout(function(){if(!ready&&cur==='nedarim')say('טופס התשלום לא נטען. נסו לרענן את הדף.',true)},12000);
     PAYH=function(e){if(!/^https:\/\/(www\.)?matara\.pro$/.test(e.origin))return;var d=e.data;if(!d||!d.Name)return;
@@ -290,7 +294,7 @@ function payScreen(o){
         if(v.Status==='Error'){var em=String(v.Message||'');say(/zeout/i.test(em)?'לכרטיס הזה נדרש מספר תעודת זהות של בעל הכרטיס.':(em||'התשלום לא עבר. בדקו את הפרטים ונסו שוב.'),true)}
         else{window.removeEventListener('message',PAYH);PAYH=null;fin()}}};
     window.addEventListener('message',PAYH);
-    go.onclick=function(){if(busy||!ready)return;busy=true;go.disabled=true;say('מעבד את התשלום…');post({Name:'FinishTransaction2',Value:Object.assign({},o.tx,{Zeout:$('zo').value.replace(/\D/g,''),FirstName:o.name||'',LastName:'',Phone:o.phone||'',Mail:o.email||''})})}}
+    go.onclick=function(){if(busy||!ready)return;var XP=NExp.v('kx');if(XP.err){XP.el.focus();say(XP.err,true);return}busy=true;go.disabled=true;say('מעבד את התשלום…');post({Name:'FinishTransaction2',Value:Object.assign({},o.tx,{Zeout:$('zo').value.replace(/\D/g,''),FirstName:o.name||'',LastName:'',Phone:o.phone||'',Mail:o.email||''},XP.v?{Tokef:XP.v}:{})})}}
   function ksh(){say('לוחצים על כפתור התשלום ועוברים לדף תשלום מאובטח. בסיום חוזרים לכאן.');go.disabled=false;go.onclick=function(){go.disabled=true;location.href=o.kurl}}
   function sumit(){
     $('pbox').innerHTML='<form id="smf" onsubmit="return false" dir="rtl" style="display:flex;flex-direction:column;gap:10px"><label class="f"><span>מספר כרטיס</span><input type="text" data-og="cardnumber" inputmode="numeric" autocomplete="cc-number" dir="ltr" maxlength="19"></label>'

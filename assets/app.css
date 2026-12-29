@@ -1738,3 +1738,4 @@ body.file-drag .sx-drop-hint{display:block}
 .pay-agree{margin:8px 0;font-weight:600}.pay-modal.noagree #payChoose,.pay-modal.noagree #payFrame,.pay-modal.noagree #ppBox,.pay-modal.noagree #payGo{pointer-events:none;opacity:.35;filter:grayscale(1)}
 /* בחלון התשלום: טופס התשלום (iframe) לא מתכווץ, והטקסט שאחריו לא עולה עליו */
 .modal.pay-modal>*{flex-shrink:0}.pp-box iframe{display:block}
+.pay-exp{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:600;margin:8px 0}.pay-exp[hidden]{display:none}.pay-exp select{font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line,#dde2df);border-radius:10px;background:var(--paper,#fff);color:inherit}

@@ -4,10 +4,14 @@
    body נשלח ל-/api/checkout כמו שהוא (למשל plan:'greet', tpl, v, state). */
 (function(){
 'use strict';
+/* תוקף הכרטיס בשדות שלנו (חודש ושנה) במקום השדה של נדרים (iframe עם Tokef=Hide). נשלח כ-Tokef (MMYY) ב-FinishTransaction2 */
+window.NExp=window.NExp||{h:function(p,c){var y=new Date().getFullYear(),Y='',M='';for(var i=0;i<16;i++)Y+='<option value="'+String(y+i).slice(2)+'">'+(y+i)+'</option>';for(var k=1;k<=12;k++){var s=('0'+k).slice(-2);M+='<option value="'+s+'">'+s+'</option>'}return '<div class="'+(c||'')+'" id="'+p+'w" role="group" aria-label="תוקף הכרטיס"><span style="display:block">תוקף הכרטיס <small style="font-weight:400;opacity:.8">כפי שכתוב על הכרטיס, למשל 05/31</small></span><span style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:5px"><select id="'+p+'m" aria-label="חודש התוקף" style="width:100%;min-width:0"><option value="">חודש</option>'+M+'</select><select id="'+p+'y" aria-label="שנת התוקף" style="width:100%;min-width:0"><option value="">שנה</option>'+Y+'</select></span></div>'},
+  v:function(p){var m=document.getElementById(p+'m'),y=document.getElementById(p+'y');if(!m||!y||m.offsetParent===null)return {v:''};if(!m.value)return {err:'צריך לבחור את חודש התוקף של הכרטיס.',el:m};if(!y.value)return {err:'צריך לבחור את שנת התוקף של הכרטיס.',el:y};var d=new Date();if(2000+ +y.value===d.getFullYear()&&+m.value<d.getMonth()+1)return {err:'תוקף הכרטיס שבחרתם כבר עבר. בדקו את החודש והשנה.',el:m};return {v:m.value+y.value}}};
+
 var CSS = '.mlp-back{position:fixed;inset:0;background:rgb(0 0 0 / .45);z-index:9999;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 12px}' +
   '.mlp{background:var(--sheet,#fff);color:var(--ink,#172126);border-radius:20px;max-width:540px;width:100%;padding:24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px -10px rgb(0 0 0 / .4);font-family:inherit}' +
   '.mlp.fix{--ink:#172126;--mute:#5c686c;--line:#dde2df;--paper:#f6f7f4;--sheet:#fff;color:#172126}.mlp h3{margin:0;font-size:24px}.mlp .hint{margin:0;color:var(--mute,#5c686c);font-size:16px}.mlp .bad{color:#b3261e;font-weight:700}.mlp .ok{color:#1d7a3e;font-weight:700}' +
-  '.mlp label{display:flex;flex-direction:column;gap:5px;font-size:15px;font-weight:700}.mlp label[hidden]{display:none}' +
+  '.mlp label{display:flex;flex-direction:column;gap:5px;font-size:15px;font-weight:700}.mlp label[hidden],.mlp .nexp[hidden]{display:none}.mlp .nexp{font-size:15px;font-weight:700}' +
   '.mlp input,.mlp select{font:inherit;font-size:18px;font-weight:400;padding:10px 12px;border:1.5px solid var(--line,#dde2df);border-radius:12px;background:var(--paper,#f6f7f4);color:inherit}' +
   '.mlp .who{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mlp .who label:first-child{grid-column:1/-1}@media (max-width:520px){.mlp .who{grid-template-columns:1fr}}' +
   '.mlp iframe{width:100%;height:320px;border:0;border-radius:12px;background:#fff}.mlp .box{min-height:60px}' +
@@ -38,7 +42,7 @@ function open(opt){
     '<label data-ned>תעודת זהות של בעל הכרטיס <small style="font-weight:400">(לכרטיס ישראלי)</small><input type="text" id="mlpZeout" inputmode="numeric" dir="ltr" maxlength="9" autocomplete="off"></label></div>' +
     '<label class="agree"><input type="checkbox" id="mlpAgree"> <span>קראתי ואני מסכים/ה ל<a href="/terms.html" target="_blank">תקנון האתר</a> ול<a href="/privacy.html" target="_blank">מדיניות הפרטיות</a></span></label>' +
     '<div class="choose" id="mlpChoose" role="radiogroup" aria-label="דרך תשלום" hidden></div><p class="hint" id="mlpMsg"></p>' +
-    '<iframe id="mlpFrame" title="טופס תשלום מאובטח" data-src="https://www.matara.pro/nedarimplus/iframe?language=he" hidden></iframe><div class="box" id="mlpBox" hidden></div>' +
+    NExp.h('mlpX', 'nexp').replace('<div ', '<div data-ned ') + '<iframe id="mlpFrame" title="טופס תשלום מאובטח" data-src="https://www.matara.pro/nedarimplus/iframe?language=he&Tokef=Hide" hidden></iframe><div class="box" id="mlpBox" hidden></div>' +
     '<div class="row"><button class="btn primary" type="button" id="mlpGo">המשך לתשלום</button><button class="btn" type="button" id="mlpCancel">ביטול</button></div></div>';
   document.body.appendChild(back);
   /* בדפים שלא מגדירים צבעי דף לבן (--sheet), למשל דף הזמנה בערכת צבעים כהה, החלון נשאר עם צבעים קבועים וקריאים */
@@ -195,8 +199,9 @@ function open(opt){
     if (zeout && !tzOk(zeout)) { msg('מספר תעודת הזהות לא תקין. בדקו את הספרות, או השאירו ריק אם הכרטיס אינו ישראלי.', 1); $('mlpZeout').focus(); return; }
     try { localStorage.setItem('myluach-buyer', JSON.stringify({ name: name, mail: mail, phone: phone })) } catch (e) {}
     if (!ready) { msg('טופס התשלום עדיין נטען, נסו שוב בעוד רגע.', 1); return; }
+    var XP = NExp.v('mlpX'); if (XP.err) { msg(XP.err, 1); XP.el.focus(); return; }
     go.disabled = true; go.textContent = 'מעבד תשלום…'; msg('מעבד תשלום…');
-    post({ Name: 'FinishTransaction2', Value: Object.assign({}, order.tx, { Zeout: zeout, FirstName: name, LastName: '', Phone: phone, Mail: mail }) });
+    post({ Name: 'FinishTransaction2', Value: Object.assign({}, order.tx, { Zeout: zeout, FirstName: name, LastName: '', Phone: phone, Mail: mail }, XP.v ? { Tokef: XP.v } : {}) });
   }
   function waitPaid(){
     var t0 = Date.now();

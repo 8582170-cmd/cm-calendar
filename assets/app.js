@@ -1,3 +1,6 @@
+/* תוקף הכרטיס בשדות שלנו (חודש ושנה) במקום השדה של נדרים (iframe עם Tokef=Hide). נשלח כ-Tokef (MMYY) ב-FinishTransaction2 */
+window.NExp=window.NExp||{h:function(p,c){var y=new Date().getFullYear(),Y='',M='';for(var i=0;i<16;i++)Y+='<option value="'+String(y+i).slice(2)+'">'+(y+i)+'</option>';for(var k=1;k<=12;k++){var s=('0'+k).slice(-2);M+='<option value="'+s+'">'+s+'</option>'}return '<div class="'+(c||'')+'" id="'+p+'w" role="group" aria-label="תוקף הכרטיס"><span style="display:block">תוקף הכרטיס <small style="font-weight:400;opacity:.8">כפי שכתוב על הכרטיס, למשל 05/31</small></span><span style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:5px"><select id="'+p+'m" aria-label="חודש התוקף" style="width:100%;min-width:0"><option value="">חודש</option>'+M+'</select><select id="'+p+'y" aria-label="שנת התוקף" style="width:100%;min-width:0"><option value="">שנה</option>'+Y+'</select></span></div>'},
+  v:function(p){var m=document.getElementById(p+'m'),y=document.getElementById(p+'y');if(!m||!y||m.offsetParent===null)return {v:''};if(!m.value)return {err:'צריך לבחור את חודש התוקף של הכרטיס.',el:m};if(!y.value)return {err:'צריך לבחור את שנת התוקף של הכרטיס.',el:y};var d=new Date();if(2000+ +y.value===d.getFullYear()&&+m.value<d.getMonth()+1)return {err:'תוקף הכרטיס שבחרתם כבר עבר. בדקו את החודש והשנה.',el:m};return {v:m.value+y.value}}};
 (function(){
 'use strict';
 const $=s=>document.querySelector(s);
@@ -3701,7 +3704,7 @@ function buyPlan(planId){
   const m=modal('<h3>תשלום · מסלול '+esc(p.name)+'</h3><p class="hint">'+esc(price)+' ללוח שנתי. התשלום מאובטח.</p>'+
     '<div class="pay-who"><label>שם מלא<input type="text" id="payName" autocomplete="name" value="'+esc(saved.name||'')+'"></label><label>מייל (לקבלה ולשחזור הלוח)<input type="email" id="payMail" autocomplete="email" dir="ltr" value="'+esc(saved.mail||'')+'"></label><label>טלפון<input type="tel" id="payPhone" autocomplete="tel" dir="ltr" value="'+esc(saved.phone||'')+'"></label><label>תעודת זהות של בעל הכרטיס <small>(לכרטיס ישראלי)</small><input type="text" id="payZeout" inputmode="numeric" dir="ltr" maxlength="9" autocomplete="off"></label><label class="pay-coupon">קוד קופון<span><input type="text" id="payCoupon" dir="ltr" autocomplete="off" spellcheck="false"><button class="btn" type="button" id="payCouponGo">החלה</button></span><small id="payCouponMsg"></small></label></div>'+
     '<label class="chk pay-agree"><input type="checkbox" id="payAgree"> <span>קראתי ואני מסכים/ה ל<a href="terms.html" target="_blank">תקנון האתר</a> ול<a href="privacy.html" target="_blank">מדיניות הפרטיות</a></span></label>'+
-    '<div id="payChoose" class="pay-choose" role="radiogroup" aria-label="דרך תשלום" hidden></div><p class="hint" id="payMsg">טוען טופס תשלום מאובטח…</p><iframe class="pay-frame" id="payFrame" title="טופס תשלום מאובטח" data-src="https://www.matara.pro/nedarimplus/iframe?language=he" hidden></iframe><div id="ppBox" class="pp-box" hidden></div>'+
+    '<div id="payChoose" class="pay-choose" role="radiogroup" aria-label="דרך תשלום" hidden></div><p class="hint" id="payMsg">טוען טופס תשלום מאובטח…</p>'+NExp.h('payX','pay-exp').replace('<div ','<div hidden ')+'<iframe class="pay-frame" id="payFrame" title="טופס תשלום מאובטח" data-src="https://www.matara.pro/nedarimplus/iframe?language=he&Tokef=Hide" hidden></iframe><div id="ppBox" class="pp-box" hidden></div>'+
     '<div class="row"><button class="btn primary" type="button" id="payGo" disabled>לתשלום '+esc(price)+'</button><button class="btn" type="button" id="payCancel">ביטול</button></div>'+acTrust());
   m.querySelector('.modal').classList.add('pay-modal');
   /* פרטי בעל הכרטיס מוצגים רק בנדרים פלוס (בפייפל ממלאים אצלם). הקופון תמיד */
@@ -3745,7 +3748,7 @@ function buyPlan(planId){
   const PNAME={nedarim:'💳 כרטיס אשראי',sumit:'💳 כרטיס אשראי',yesh:'💳 כרטיס אשראי',upay:'💳 כרטיס אשראי / ביט',paypal:'PayPal / כרטיס מחו״ל'};
   const UNSUP=/לא נתמך|אינו נתמך|not supported|unsupported|foreign|חו["״]?ל|כרטיס זר|אמריקן|american express|amex|diners|דיינרס|zeout/i;
   const canPP=()=>PROVS.includes('paypal')||!!PPC;
-  function resetPay(){const box=$m('#ppBox');box.innerHTML='';box.hidden=true;frame.hidden=true;if(NED_GO)go.onclick=NED_GO;go.hidden=false;go.disabled=true;go.textContent='לתשלום '+(order?order.amount+' ₪':price);
+  function resetPay(){const box=$m('#ppBox');box.innerHTML='';box.hidden=true;frame.hidden=true;$m('#payXw').hidden=true;if(NED_GO)go.onclick=NED_GO;go.hidden=false;go.disabled=true;go.textContent='לתשלום '+(order?order.amount+' ₪':price);
     m.querySelectorAll('.pay-who>label:not(.pay-coupon)').forEach(x=>x.hidden=true);PROV='';ready=false}
   function switchTo(pv,why,avoid){if(stop)return;if(avoid)AVOID=avoid;WANT=pv||'';resetPay();msg(why||'טוען…');orderP=mkOrder(CUR_COUPON);orderP.catch(e=>{if(e.fb&&AVOID!==(WANT||'yesh')){switchTo('',e.msg,WANT||'yesh');return}msg(e.msg?esc(e.msg):'התשלום באתר לא זמין כרגע. נסו שוב בעוד כמה דקות.',1)})}
   function drawChoose(){const c=$m('#payChoose');if(!c)return;const L=PROVS.slice();if(L.length<2){c.hidden=true;return}
@@ -3753,7 +3756,7 @@ function buyPlan(planId){
     c.hidden=false;c.innerHTML=L.map(k=>'<button type="button" role="radio" aria-checked="'+(k===PROV)+'" data-pv="'+k+'">'+nm(k)+'</button>').join('');
     c.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{if(b.dataset.pv!==PROV)switchTo(b.dataset.pv)})}
   function setupProv(pv){PROV=pv||'nedarim';if(!NED_GO)NED_GO=go.onclick;drawChoose();
-    if(PROV==='nedarim'){frame.hidden=false;frame.src=frame.dataset.src;m.querySelectorAll('.pay-who>label').forEach(x=>x.hidden=false);return}
+    if(PROV==='nedarim'){frame.hidden=false;$m('#payXw').hidden=false;frame.src=frame.dataset.src;m.querySelectorAll('.pay-who>label').forEach(x=>x.hidden=false);return}
     /* יש חשבונית: דף התשלום המאובטח שלהם בתוך החלון. העדכון מגיע לשרת (/api/yesh-callback), והחלון מחכה לאישור */
     if(PROV==='yesh'||PROV==='upay'){provName=PROV==='upay'?'UPAY':'יש חשבונית';const PV=PROV;ready=true;go.hidden=true;m.querySelectorAll('.pay-who>label:not(.pay-coupon)').forEach(x=>x.hidden=true);
       const box=$m('#ppBox');box.hidden=false;box.innerHTML='<iframe title="טופס תשלום מאובטח" allow="payment" style="width:100%;height:560px;border:0;border-radius:12px;background:#fff"></iframe>';
@@ -3829,9 +3832,10 @@ function buyPlan(planId){
     if(name.split(/\s+/).length<2){msg('נא למלא שם פרטי ושם משפחה.',1);$m('#payName').focus();return}
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){msg('נא למלא כתובת מייל תקינה.',1);$m('#payMail').focus();return}
     if(zeout&&!tzOk(zeout)){msg('מספר תעודת הזהות לא תקין. בדקו את הספרות, או השאירו ריק אם הכרטיס אינו ישראלי.',1);$m('#payZeout').focus();return}
+    const XP=NExp.v('payX');if(XP.err){msg(XP.err,1);XP.el.focus();return}
     try{localStorage.setItem('myluach-buyer',JSON.stringify({name,mail,phone}))}catch(e){}
     go.disabled=true;go.textContent='מעבד תשלום…';msg('מעבד תשלום…');
-    const send=o=>post({Name:'FinishTransaction2',Value:{...o.tx,Zeout:zeout,FirstName:name,LastName:'',Phone:phone,Mail:mail}});
+    const send=o=>post({Name:'FinishTransaction2',Value:{...o.tx,Zeout:zeout,FirstName:name,LastName:'',Phone:phone,Mail:mail,...(XP.v?{Tokef:XP.v}:{})}});
     orderP.then(o=>{if(!ready){go.disabled=false;go.textContent='לתשלום '+o.amount+' ₪';msg('טופס התשלום עדיין נטען, נסו שוב בעוד רגע.',1);return}send(o)}).catch(()=>{});
   };
   function waitPaid(){const t0=Date.now();

@@ -7,7 +7,11 @@
 <meta name="description" content="קמפיין התרמה: תרומה מאובטחת, נציגים, קבוצות והתקדמות בזמן אמת.">
 <link rel="icon" href="/assets/logo.svg?v=2" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/icon-180.png?v=2">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&family=Frank+Ruhl+Libre:wght@500;700;900&family=Rubik:wght@400;500;700;800&display=swap">
-<script>window.__mlShabbat=true</script>
+<script>
+/* תוקף הכרטיס בשדות שלנו (חודש ושנה) במקום השדה של נדרים (iframe עם Tokef=Hide). נשלח כ-Tokef (MMYY) ב-FinishTransaction2 */
+window.NExp=window.NExp||{h:function(p,c){var y=new Date().getFullYear(),Y='',M='';for(var i=0;i<16;i++)Y+='<option value="'+String(y+i).slice(2)+'">'+(y+i)+'</option>';for(var k=1;k<=12;k++){var s=('0'+k).slice(-2);M+='<option value="'+s+'">'+s+'</option>'}return '<div class="'+(c||'')+'" id="'+p+'w" role="group" aria-label="תוקף הכרטיס"><span style="display:block">תוקף הכרטיס <small style="font-weight:400;opacity:.8">כפי שכתוב על הכרטיס, למשל 05/31</small></span><span style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:5px"><select id="'+p+'m" aria-label="חודש התוקף" style="width:100%;min-width:0"><option value="">חודש</option>'+M+'</select><select id="'+p+'y" aria-label="שנת התוקף" style="width:100%;min-width:0"><option value="">שנה</option>'+Y+'</select></span></div>'},
+  v:function(p){var m=document.getElementById(p+'m'),y=document.getElementById(p+'y');if(!m||!y||m.offsetParent===null)return {v:''};if(!m.value)return {err:'צריך לבחור את חודש התוקף של הכרטיס.',el:m};if(!y.value)return {err:'צריך לבחור את שנת התוקף של הכרטיס.',el:y};var d=new Date();if(2000+ +y.value===d.getFullYear()&&+m.value<d.getMonth()+1)return {err:'תוקף הכרטיס שבחרתם כבר עבר. בדקו את החודש והשנה.',el:m};return {v:m.value+y.value}}};
+window.__mlShabbat=true</script>
 <style>
 :root{--bg:#F4F2EC;--card:#fff;--ink:#16203A;--mute:#5B6375;--line:#E2DED3;--acc:#B8902F;--acc2:#16203A;--accInk:#fff;--soft:#F7EFD9;--bar:#E9E4D6;--hero:#16203A;--heroInk:#fff;--hf:"Frank Ruhl Libre",serif;--bf:Heebo,Arial,sans-serif;--r:16px;--good:#1C7A56;--bad:#A3261B;--shadow:0 6px 24px rgba(20,25,40,.08)}
 body[data-theme=modern]{--bg:#F6F8FB;--ink:#0F1B2D;--mute:#5E6B7E;--line:#E3E8EF;--acc:#1E6FD9;--acc2:#0F1B2D;--soft:#E8F1FD;--bar:#E3E8EF;--hero:#fff;--heroInk:#0F1B2D;--hf:Rubik,Arial,sans-serif;--bf:Rubik,Arial,sans-serif;--r:20px}
@@ -312,7 +316,7 @@ function donHtml(){var c=D.cfg,T=D.time;
     h+='<label class="f" for="fsn">השם שיוצג ברשימה (לא חובה)<input id="fsn" placeholder="למשל: משפחת כהן"></label>';
     if(c.f.anon)h+='<label class="ck"><input type="checkbox" id="fan"> תרומה בעילום שם (השם לא יוצג)</label>';
     h+='</details>'}
-  if(D.payVia!=='kehilot')h+='<label class="f" for="fz">תעודת זהות (אם חברת האשראי מבקשת)<input id="fz" inputmode="numeric" dir="ltr"></label><iframe class="pay" id="frame" title="טופס תשלום מאובטח" src="https://www.matara.pro/nedarimplus/iframe?language=he"></iframe>';
+  if(D.payVia!=='kehilot')h+='<label class="f" for="fz">תעודת זהות (אם חברת האשראי מבקשת)<input id="fz" inputmode="numeric" dir="ltr"></label>'+(c.expIn?'<p class="msg" style="margin:4px 0 0">בשדה התוקף מקלידים 4 ספרות: חודש ושנה, למשל 0531</p>':NExp.h('gx','f'))+'<iframe class="pay" id="frame" title="טופס תשלום מאובטח" src="https://www.matara.pro/nedarimplus/iframe?language=he'+(c.expIn?'':'&Tokef=Hide')+'"></iframe>';
   h+='<button class="go" id="go" type="button" disabled>בוחרים סכום</button><p class="msg" id="pmsg" role="status"></p></aside>';return h}
 function wireDon(){if(!$('go'))return;var c=D.cfg;
   try{var B=JSON.parse(localStorage.getItem('give-donor')||'null');if(B){$('fn').value=B.n||'';$('fp').value=B.p||'';$('fe').value=B.e||''}}catch(e){}
@@ -338,12 +342,13 @@ function pay(postF){if(busy)return;var c=D.cfg,n=$('fn').value.trim(),p=$('fp').
   try{localStorage.setItem('give-donor',JSON.stringify({n:n,p:p,e:e}))}catch(x){}
   var rep='';if($('fr')&&$('fr').value){var m=/·\s*(\d+)\s*$/.exec($('fr').value)||/^(\d+)$/.exec($('fr').value.trim());if(m)rep=m[1];else{var hit=D.reps.find(function(r){return r.name===$('fr').value.trim()});if(hit)rep=hit.code;else{$('fr').focus();return msg('הנציג לא נמצא. בחרו מהרשימה או השאירו ריק.',1)}}}
   var v=function(i){return $(i)?$(i).value.trim():''};
+  var XP=NExp.v('gx');if(XP.err){XP.el.focus();return msg(XP.err,1)}
   busy=true;upd();msg('מעבד…');
   post({a:'donate',s:SLUG,amount:F.amount,monthly:F.monthly,months:F.months,name:n,phone:p,email:e,link:D.rep?D.rep.code:'',rep:rep,team:D.team?D.team.id:v('ft'),dedicType:v('fdt'),dedicName:v('fdn'),message:v('fmsg'),showName:v('fsn'),anon:$('fan')?$('fan').checked:false}).then(function(j){
     if(j._st!==200){busy=false;upd();return msg(j.message||'לא הצלחנו להתחיל את התרומה.',1)}donId=j.id;
     try{sessionStorage.setItem('give-last',JSON.stringify({id:j.id,amount:F.amount,monthly:F.monthly}))}catch(x){}
     if(j.url){location.href=j.url;return}
-    postF({Name:'FinishTransaction2',Value:Object.assign({},j.tx,{Zeout:v('fz').replace(/\D/g,''),FirstName:n,LastName:'',Phone:p,Mail:e})});
+    postF({Name:'FinishTransaction2',Value:Object.assign({},j.tx,{Zeout:v('fz').replace(/\D/g,''),FirstName:n,LastName:'',Phone:p,Mail:e},XP.v?{Tokef:XP.v}:{})});
   }).catch(function(){busy=false;upd();msg('אין חיבור לשרת. נסו שוב.',1)})}
 function thanks(){var a=document.querySelector('.don');if(!a)return;var c=D.cfg;
   a.innerHTML='<div class="done" role="status"><div class="big" aria-hidden="true">♥</div><h2>תודה רבה!</h2><p>התרומה שלכם ('+nis(F.amount)+(F.monthly?' לחודש':'')+') התקבלה.'+(c.match.on?' עם ההכפלה זה '+nis(F.amount*c.match.ratio*(F.monthly&&c.monthly.count!=='first'?(F.months||c.monthly.countUnl):1))+' לקמפיין!':'')+'</p>'+(c.thanks?'<p class="story">'+esc(c.thanks)+'</p>':'')+shareHtml()+'<button class="btn" type="button" id="again">לתרומה נוספת</button></div>';
