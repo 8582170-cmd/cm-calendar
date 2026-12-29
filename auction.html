@@ -594,8 +594,11 @@ function buyView(){
     if($('ntcpop'))return;if(old){if(mode==='pop')old.remove();else bar();return}
     var wait=function(){if($('crt')||document.querySelector('#app .ldr'))return setTimeout(wait,300);setTimeout(show,400)};wait()}
   function payBar(r){var h=document.documentElement,b=$('cnpaybar');if(!h.classList.contains('cn')||!S.open){if(b)b.hidden=true;h.classList.remove('cnpb');return}
-    if(!b){b=document.createElement('button');b.type='button';b.id='cnpaybar';b.className='cn-paybar';b.hidden=true;b.innerHTML='<span></span><b>לתשלום ←</b>';b.onclick=function(){cartOpen(false);payView(true)};document.body.appendChild(b)}
-    var c=r&&!r.error?r.count:0,on=c>0||DON>0;b.hidden=!on;h.classList.toggle('cnpb',on);if(on){var pp=pkProg(PKS,r);b.firstChild.innerHTML=esc((c?(c===1?'כרטיס אחד':c+' כרטיסים')+' · ':'')+nis((r&&!r.error?r.amount:0)+(DON||0)))+(pp?'<small style="display:block;font-size:12px;font-weight:400;opacity:.9">'+esc(pp)+'</small>':'')}}
+    if(!b){b=document.createElement('button');b.type='button';b.id='cnpaybar';b.className='cn-paybar';b.hidden=true;b.innerHTML='<span></span><b>לתשלום ←</b>';b.onclick=function(){if(b.dataset.pk){cartOpen(true);return}cartOpen(false);payView(true)};document.body.appendChild(b)}
+    var c=r&&!r.error?r.count:0,po=c||DON>0?0:pkOnly(r),on=c>0||DON>0||po>0;b.hidden=!on;h.classList.toggle('cnpb',on);
+    /* חבילה בלי כרטיסים עדיין: הפס מציג את החבילה ואת ההתקדמות, והכפתור פותח את הסל (אין עוד מה לשלם) */
+    b.dataset.pk=po>0?'1':'';if(b.lastChild)b.lastChild.textContent=po>0?'הסל שלי ←':'לתשלום ←';
+    if(on){var pp=pkProg(PKS,r);b.firstChild.innerHTML=esc((c?(c===1?'כרטיס אחד':c+' כרטיסים')+' · ':'')+nis(po||(r&&!r.error?r.amount:0)+(DON||0)))+(pp?'<small style="display:block;font-size:12px;font-weight:400;opacity:.9">'+esc(pp)+'</small>':'')}}
   /* חבילה שנבחרה לפני שנבחרו כרטיסים (למשל אוצר הנחת): הסל מציג את מחיר החבילה, כדי שיהיה ברור שהיא נוספה */
   function pkOnly(r){return (!r||r.error==='empty')&&PKS.length?PKS.reduce(function(t,k){return t+(+k.price||0)},0):0}
   function boxCnt(r){var n=r&&!r.error?r.count:0,p=n?0:pkOnly(r);return p?nis(p):n}
