@@ -544,6 +544,20 @@ async function giveBox(s, S) {
 /* מי מנהל את המכירה: מי שפתח אותה, המיילים שבעל האתר / המנהל הוסיף (cfg.managers), ובעלי האתר */
 const managersOf = s => (Array.isArray((s.cfg || {}).managers) ? s.cfg.managers : []).map(mailN).filter(Boolean);
 const canManage = (s, u) => !!u && (s.user_id === u.id || isAdmin(u) || managersOf(s).includes(String(u.email || '').toLowerCase()));
+/* הרשאות למנהלי המכירה (cfg.mperm, לפי מייל): לשוניות (t) ופעולות בהזמנות (x). בעל המכירה ובעלי האתר: הכל.
+   מנהל בלי רשומה: הכל (כמו לפני ההרשאות). רק בעל המכירה קובע הרשאות ומוסיף מנהלים */
+const PT = ['ov', 'set', 'des', 'pay', 'prod', 'pkg', 'rep', 'ord', 'cus', 'rpt', 'ivr', 'draw', 'pgs', 'org', 'give'], PX = ['tkedit', 'paid', 'setrep', 'manual', 'ach'];
+const isOwner = (s, u) => !!u && (s.user_id === u.id || isAdmin(u));
+const mgrPerm = (s, u) => { if (!u || isOwner(s, u)) return null; const m = ((s.cfg || {}).mperm || {})[String(u.email || '').toLowerCase()]; if (!m) return null; return { t: new Set(m.t || []), x: new Set(m.x || []) }; };
+const can = (P, k) => !P || [].concat(k).some(x => P.t.has(x) || P.x.has(x));
+const mpermClean = (v, mg) => { const o = {}; if (v && typeof v === 'object') for (const m of mg) { const e = v[m]; if (e && typeof e === 'object') o[m] = { t: PT.filter(k => [].concat(e.t || []).includes(k)), x: PX.filter(k => [].concat(e.x || []).includes(k)) }; } return o; };
+/* לאיזו לשונית שייך כל מפתח בהגדרות (בשמירה, מפתח של לשונית בלי הרשאה נשאר כמו שהיה). מה שלא כאן: "הגדרות" */
+const KT = { pay: 'pay', tb: 'pkg', ivr: 'ivr', ivrtxt: 'ivr', ivrAdd: ['ivr', 'pkg', 'prod'], drawOrder: 'draw', namePol: 'draw', live: 'draw', winNames: ['set', 'draw'], notes: 'pgs', pages: 'pgs', fields: 'pgs', org: 'org', give: 'give' };
+'color look prodSize detail logoSz loadFx loadClr style wantMode wantList txt logo banner video bannerMode vidMode intro journey scene catalog prodBg lockIn cine cartBtn fullW bnFull'.split(' ').forEach(k => { KT[k] = 'des'; });
+/* פעולות בניהול שמשנות משהו, ואיזו הרשאה צריך לכל אחת (קריאה בלבד לא נחסמת) */
+const AG = { open: 'set', close: 'set', feePlan: 'set', viewAdd: 'ov', viewDel: 'ov', products: 'prod', pkgs: 'pkg', manual: 'manual', xSave: 'draw', xDel: 'draw', xDraw: 'draw', xWinEdit: 'draw', draw: 'draw', livePub: 'draw', namePub: 'draw', altPub: 'draw', ivrApply: 'ivr', holdUrl: 'ivr', holdSet: 'ivr', sysUrl: 'ivr', sysSet: 'ivr', sysExts: 'ivr', sysPush: 'ivr', ivrSil: 'ivr', ivrSync: 'ivr', msgAudioUrl: 'ivr', msgAudioSet: 'ivr', nedPull: 'pay', nedHookSet: 'pay', nedFix: 'pay', nedAch: 'ach', orgmsgDel: 'org', giveCreate: 'give', mediaUrl: ['des', 'prod', 'pkg', 'ivr'], audioUrl: ['prod', 'pkg', 'ivr'], audioSet: ['prod', 'pkg', 'ivr'], msgAddSave: ['ivr', 'pkg', 'prod'], msgAddUrl: ['ivr', 'pkg', 'prod'], msgAddRec: ['ivr', 'pkg', 'prod'] };
+const ODO = { paid: 'paid', refund: 'paid', lateRef: 'paid', setRep: 'setrep', tkChange: 'tkedit', tkVoid: 'tkedit', tkAdd: 'tkedit' };
+function permNeed(a, b) { if (AG[a]) return AG[a]; if (a === 'reps' && b.list) return 'rep'; if (a === 'customer' && b.set) return 'cus'; if (a === 'order' && ODO[b.do]) return ODO[b.do]; return null; }
 /* שם שולח בטוח לכותרת המייל: בלי תווים שמשבשים את הכתובת */
 const senderName = (s, dflt) => String(((s.cfg || {}).mailName) || dflt || '').replace(/[<>"\\,;@]/g, '').trim().slice(0, 60);
 async function inviteManagers(s, list, by) {
@@ -1363,6 +1377,7 @@ module.exports = async (req, res) => {
       return json(res, 200, { slug });
     }
     const M = await mineOr403(req, res, b); if (!M) return; const { u, s } = M;
+    const PM = mgrPerm(s, u); { const need = permNeed(a, b); if (need && !can(PM, need)) return json(res, 403, { error: 'perm', message: 'אין לך הרשאה לפעולה הזאת. אפשר לבקש מבעל המכירה' }); }
     if (a === 'orgmsgs') return json(res, 200, await require('./_orgpages').list('auction', s));
     if (a === 'views' || a === 'viewAdd' || a === 'viewDel') {
       if (a === 'viewAdd') { const name = clean(b.name, 60); if (!name) return json(res, 400, { error: 'name', message: 'חסר שם לקישור' });
@@ -1374,7 +1389,7 @@ module.exports = async (req, res) => {
       return json(res, 200, { views: (L || []).map(v => ({ id: v.id, name: v.name, tok: v.tok, pin: !!v.pin_hash, at: v.created_at, by: v.created_by, last: v.last_at })) });
     }
     if (a === 'orgmsgDel') { await require('./_orgpages').del('auction', s, b.id); return json(res, 200, await require('./_orgpages').list('auction', s)); }
-    if (a === 'get') { const S = await site(), g = (s.cfg || {}).give; let gs = null; if (g && g.slug) gs = await gsum(g.slug).catch(() => null); return json(res, 200, { ...mgrView(s, S), amAdmin: isAdmin(u), amOwner: s.user_id === u.id || isAdmin(u), giveSum: gs, ...(isAdmin(u) ? { admin: (s.cfg || {}).admin || {} } : {}) }); }
+    if (a === 'get') { const S = await site(), g = (s.cfg || {}).give; let gs = null; if (g && g.slug) gs = await gsum(g.slug).catch(() => null); return json(res, 200, { ...mgrView(s, S), amAdmin: isAdmin(u), amOwner: isOwner(s, u), perm: PM ? { t: [...PM.t], x: [...PM.x] } : null, mperm: isOwner(s, u) ? ((s.cfg || {}).mperm || {}) : undefined, giveSum: gs, ...(isAdmin(u) ? { admin: (s.cfg || {}).admin || {} } : {}) }); }
     /* בעל האתר: הגדרות למכירה מסוימת (התרמה במקביל, דמי שימוש) */
     if (a === 'adminSet') {
       if (!isAdmin(u)) return json(res, 403, { error: 'admin' });
@@ -1406,7 +1421,11 @@ module.exports = async (req, res) => {
     }
     if (a === 'save') {
       const before = managersOf(s), up = { cfg: cleanCfg(s.cfg, b.cfg || {}), updated_at: new Date().toISOString() };
-      if (Array.isArray((b.cfg || {}).managers)) { up.cfg.managers = [...new Set(b.cfg.managers.map(mailN).filter(Boolean))].slice(0, 5); const added = up.cfg.managers.filter(m => !before.includes(m) && m !== u.email); if (added.length) inviteManagers({ ...s, cfg: up.cfg }, added, u.email).catch(() => {}); } if (b.name != null && clean(b.name, 120)) up.name = clean(b.name, 120);
+      if (!isOwner(s, u)) { const old = s.cfg || {}; /* מנהל: לא משנה מנהלים והרשאות, ולא הגדרות של לשוניות שאין לו */
+        if (b.cfg) delete b.cfg.managers; up.cfg.mperm = old.mperm; if (!old.mperm) delete up.cfg.mperm;
+        if (PM) for (const k of new Set([...Object.keys(old), ...Object.keys(up.cfg)])) { if (k === 'managers' || k === 'mperm') continue; if (!can(PM, KT[k] || 'set')) { if (k in old) up.cfg[k] = old[k]; else delete up.cfg[k]; } } }
+      if (Array.isArray((b.cfg || {}).managers)) { up.cfg.managers = [...new Set(b.cfg.managers.map(mailN).filter(Boolean))].slice(0, 5); const added = up.cfg.managers.filter(m => !before.includes(m) && m !== u.email); if (added.length) inviteManagers({ ...s, cfg: up.cfg }, added, u.email).catch(() => {}); }
+      if (isOwner(s, u)) { const mg = managersOf({ cfg: up.cfg }); up.cfg.mperm = mpermClean((b.cfg || {}).mperm !== undefined ? b.cfg.mperm : (s.cfg || {}).mperm, mg); } if (b.name != null && clean(b.name, 120)) up.name = clean(b.name, 120);
       await db('auction_sale?id=eq.' + s.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(up) }); drop(s.slug);
       /* קישור מלא: ההתרמה סופרת את הכנסות המכירה (אחרת הספירה לא הדדית) */
       if (up.cfg.give && up.cfg.give.slug && !up.cfg.give.joint) { try { require('./_give').drop(up.cfg.give.slug); } catch (e) { } }
@@ -1485,9 +1504,9 @@ module.exports = async (req, res) => {
         await db('auction_order?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ rep_id: to, rep_src: to ? 'admin' : null, answers: { ...A0, repLog: log } }) });
         drop(s.slug); return json(res, 200, { ok: true });
       }
-      /* עריכת כרטיסים בהזמנה ששולמה (רק בעל המכירה): ביטול כרטיסים בודדים, או הוספת כרטיסים. כל שינוי נרשם ב-callback.edits */
+      /* עריכת כרטיסים בהזמנה ששולמה (מנהלי המכירה): ביטול כרטיסים בודדים, או הוספת כרטיסים. כל שינוי נרשם ב-callback.edits */
       if (b.do === 'tkInfo' || b.do === 'tkVoid' || b.do === 'tkAdd' || b.do === 'tkChange') {
-        if (!(s.user_id === u.id || isAdmin(u))) return json(res, 403, { error: 'owner', message: 'רק בעל המכירה יכול לשנות כרטיסים' });
+        if (!canManage(s, u)) return json(res, 403, { error: 'owner', message: 'רק מנהלי המכירה יכולים לשנות כרטיסים' }); /* בעל המכירה, המיילים שרשומים כמנהלים בהגדרות, ובעלי האתר */
         const R = b.do === 'tkInfo' ? await orderInfo(s, o) : await orderChange(s, o, b, u.email); return json(res, R.status || 200, R.body);
       }
       if (b.do === 'lateRef') { if (o.status !== 'late') return json(res, 409, { error: 'state' });
