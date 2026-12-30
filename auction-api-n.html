@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>טופס עמדות נדרים פלוס למכירה הסינית · MyLuach</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/logo.svg?v=2" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Frank+Ruhl+Libre:wght@500;700&display=swap">
+<style>
+:root{--ink:#1d2433;--mut:#5b6476;--line:#e3e6ec;--bg:#f7f6f2;--card:#fff;--acc:#8a5a14;--code:#f3f1ea}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.7 Heebo,Arial,sans-serif}
+main{max-width:920px;margin:0 auto;padding:28px 18px 80px}
+h1{font-family:"Frank Ruhl Libre",serif;font-size:32px;margin:0 0 6px}
+h2{font-size:21px;margin:38px 0 10px;padding-top:10px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:22px 0 6px}
+p{margin:8px 0}
+.sub{color:var(--mut);margin:0 0 18px}
+nav.toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin:18px 0}
+nav.toc a{color:var(--acc);text-decoration:none}nav.toc a:hover{text-decoration:underline}
+nav.toc ol{margin:4px 0;padding-inline-start:20px}
+code{background:var(--code);padding:1px 6px;border-radius:5px;font:13.5px/1.5 ui-monospace,Consolas,monospace;direction:ltr;unicode-bidi:embed}
+pre{background:#1f2430;color:#e8e6df;padding:14px 16px;border-radius:10px;overflow:auto;direction:ltr;text-align:left;font:13px/1.55 ui-monospace,Consolas,monospace;margin:10px 0}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th{background:#f1efe8;font-weight:700}
+tr:last-child td{border-bottom:0}
+.note{background:#fff8e6;border:1px solid #f0dca8;border-radius:10px;padding:10px 14px;margin:12px 0}
+.ok{background:#eef8f0;border:1px solid #cfe8d5;border-radius:10px;padding:10px 14px;margin:12px 0}
+.m{display:inline-block;font:700 12px ui-monospace,Consolas,monospace;padding:2px 7px;border-radius:5px;background:#e7eefc;color:#1d4ed8;direction:ltr}
+.m.post{background:#e9f7ee;color:#15803d}
+footer{color:var(--mut);font-size:13px;margin-top:40px}
+</style>
+</head>
+<body>
+<main>
+<h1>טופס בעמדות נדרים פלוס</h1>
+<p class="sub">מסמך למחלקת הטפסים של נדרים פלוס: טופס אחד לכל המכירות הסיניות באתר MyLuach. שם המכירה נשלח כמשתנה, כך שלא צריך לבנות טופס חדש לכל מכירה.</p>
+
+<nav class="toc"><b>תוכן</b><ol>
+<li><a href="#open">כתובות לפתיחה בעמדות</a></li>
+<li><a href="#load">טעינת המוצרים, המחירים והחבילות</a></li>
+<li><a href="#form">מה הטופס כולל</a></li>
+<li><a href="#price">חישוב הסכום</a></li>
+<li><a href="#send">העברת הרכישות לאתר</a></li>
+<li><a href="#test">בדיקה לפני העלייה לאוויר</a></li>
+</ol></nav>
+
+<h2 id="open">כתובות לפתיחה בעמדות</h2>
+<p>יש לפתוח בעמדות את כל הכתובות שמתחילות ב:</p>
+<pre><code>https://www.myluach.org/api/pricing</code></pre>
+<p>כל מכירה משתמשת באותן כתובות, עם שם המכירה בפרמטר <code>s</code> (למשל <code>s=otzroteinu</code>).</p>
+
+<h2 id="load">טעינת המוצרים, המחירים והחבילות</h2>
+<p><span class="m">GET</span> <code>https://www.myluach.org/api/pricing?c=_auction&amp;a=kiosk&amp;s=&lt;שם המכירה&gt;</code></p>
+<p>מחזירה JSON עם מצב המכירה, המוצרים (<code>code</code>, שם, מחיר) והחבילות (<code>code</code>, שם, מחיר, סוג, כמה כרטיסים בוחרים, מקסימום למוצר, המוצרים המותרים ומתנות הבונוס), וגם: תרומה בלי כרטיסים, שדות נוספים שהמכירה מגדירה, ומקסימום תשלומים. כל שינוי באתר מתעדכן בטופס לבד. מומלץ לטעון בכל פתיחה של רכישה (התשובה נשמרת במטמון עד דקה). הפירוט המלא של כל שדה: <a href="/auction-api#catalog">בתיעוד המלא</a>.</p>
+<div class="note">כש־<code>sale.open</code> הוא <code>false</code> (המכירה סגורה, או שבת וחג), הטופס לא מאפשר תשלום.</div>
+
+<h2 id="form">מה הטופס כולל</h2>
+<table>
+<tr><th style="width:28%">שדה</th><th style="width:30%">שם השדה בטופס</th><th>הערות</th></tr>
+<tr><td>מוצר</td><td>קוד המוצר (למשל <code>105</code>)</td><td>הערך = כמות הכרטיסים. קוד המוצר = מספר המוצר באתר</td></tr>
+<tr><td>חבילה</td><td><code>P</code> ומספר החבילה (למשל <code>P1</code>)</td><td>הערך = כמות. בחבילת בחירה (<code>kind: free</code>) הקונה בוחר מוצרים בתוך החבילה, לפי <code>tickets</code> ו־<code>maxPerProduct</code></td></tr>
+<tr><td>שם מלא</td><td><code>name</code></td><td>חובה</td></tr>
+<tr><td>טלפון / מייל</td><td><code>phone</code>, <code>mail</code></td><td>לפחות אחד, לפי <code>fields.phoneMail</code></td></tr>
+<tr><td>עמדה</td><td><code>kiosk</code></td><td>שם או מספר העמדה (אם לא נשלח, נלקח MasofName)</td></tr>
+<tr><td>קוד מתרים</td><td><code>rep</code></td><td>לא חובה. לבדיקת קוד והצגת שם המתרים: <a href="/auction-api#rep">kioskRep</a></td></tr>
+<tr><td>מתנת בונוס</td><td><code>gift</code></td><td>כשלחבילה יש <code>gift.mode: choose</code></td></tr>
+<tr><td>תרומה</td><td><code>don</code></td><td>סכום, כש־<code>donation.on</code></td></tr>
+<tr><td>עיר, כתובת</td><td><code>city</code>, <code>addr</code></td><td>לפי <code>fields.city</code>, <code>fields.addr</code></td></tr>
+<tr><td>שדות נוספים</td><td>ה־<code>id</code> מ־<code>fields.extra</code> (למשל <code>f_k3x9a1</code>)</td><td>לפי ההגדרה של כל מכירה</td></tr>
+<tr><td>שם המכירה</td><td><code>s</code> (שדה נסתר)</td><td>אם לא נכלל בכתובת ה־Callback</td></tr>
+</table>
+<p>הקבלה בטופס היא קבלה על רכישה (לא קבלת תרומה לפי סעיף 46), כמו בתשלום באתר. התשלום נכנס למוסד של המכירה.</p>
+
+<h2 id="price">חישוב הסכום</h2>
+<p>מומלץ שהטופס יבקש מהאתר את הסכום לחיוב לפני התשלום, כדי שחבילות ובונוסים יחושבו תמיד לפי ההגדרות באתר:</p>
+<p><span class="m post">POST</span> <code>https://www.myluach.org/api/pricing?c=_auction&amp;a=kioskQuote&amp;s=&lt;שם המכירה&gt;</code></p>
+<pre><code>{ "pkgs": [ { "code": "P1" } ], "items": [ { "code": "105", "qty": 2 } ], "don": 0 }
+=&gt; { "ok": true, "amount": 365, "tickets": 40, "left": { "tickets": 38 }, ... }</code></pre>
+<p>אם הטופס מחשב לבד ויוצא סכום שונה, הרכישה נקלטת עם סימון לבדיקה אצל מנהל המכירה. פירוט: <a href="/auction-api#quote">בתיעוד המלא</a>.</p>
+
+<h2 id="send">העברת הרכישות לאתר</h2>
+<p>כל מנהל מכירה בוחר אחת משתי הדרכים:</p>
+<h3>א. Callback</h3>
+<p>אחרי תשלום מוצלח, JSON (שם שדה וערך) לכתובת:</p>
+<pre><code>https://www.myluach.org/api/pricing?c=_auction&amp;a=kioskHook&amp;s=&lt;שם המכירה&gt;</code></pre>
+<ul>
+<li>מתקבל רק מהכתובות 18.194.219.73 ו־18.196.146.117.</li>
+<li>יש לכלול: <code>TransactionId</code>, <code>MosadId</code>, <code>Amount</code>, ואת שדות הטופס שבטבלה למעלה. אפשר אובייקט, או מערך של <code>{"Name": ..., "Value": ...}</code>.</li>
+<li>אותה עסקה לא נרשמת פעמיים, ועסקה של מוסד אחר נדחית.</li>
+</ul>
+<h3>ב. משיכה (בלי Callback)</h3>
+<p>האתר מושך את רשומות הטופס דרך <code>GetJson</code> של הטפסים, עם מפתח ה־API של המוסד. מנהל המכירה מזין בניהול את מספר הטופס ואת <code>GetJsonParam</code>, כשהשמות בצד שמאל הם שמות השדות שבטבלה למעלה:</p>
+<pre><code>{"name":"Field7","phone":"Field9","kiosk":"Field2","rep":"Field4","105":"Field12","P1":"Field13"}</code></pre>
+<p>כל עסקה נבדקת מול <code>GetHistoryJson</code> לפני הנפקת הכרטיסים. אין צורך בפעולה מצד נדרים.</p>
+
+<h2 id="test">בדיקה לפני העלייה לאוויר</h2>
+<p>נשמח לעסקת ניסיון אחת, כדי לוודא שהשדות נקלטים נכון. רכישה שלא נקלטה (למשל שדות בשמות אחרים) נשמרת אצל מנהל המכירה עם הנתונים שהתקבלו, ואפשר להתאים.</p>
+<p>התיעוד המלא של הממשק, לכל ממשק חיצוני: <a href="/auction-api">myluach.org/auction-api</a></p>
+
+<footer>MyLuach · <a href="/">myluach.org</a></footer>
+</main>
+</body>
+</html>
