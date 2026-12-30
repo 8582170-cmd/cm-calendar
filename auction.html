@@ -439,7 +439,7 @@ function buyView(){
     if(c.faq&&c.faq.length&&!(c.org&&c.org.faq))h+='<section class="sec faq"><h2>'+esc(X('faq'))+'</h2>'+c.faq.map(function(x){return '<details><summary>'+esc(x.q)+'</summary><p>'+esc(x.a)+'</p></details>'}).join('')+'</section>';
     if(c.terms&&!(c.org&&c.org.terms))h+='<p class="msg"><a href="?s='+SLUG+'&view=terms" target="_blank" rel="noopener">'+esc(X('terms'))+'</a></p>';
     if(c.txt&&c.txt.foot)h+='<p class="msg foot" style="text-align:center;white-space:pre-line">'+esc(c.txt.foot)+'</p>';
-    if(!EMB)h+='<p class="msg" style="text-align:center;font-size:13px;margin-top:28px"><a href="?s='+SLUG+'&view=reps" style="color:inherit">כניסת נציגים</a> · <a href="/auction-manage?s='+SLUG+'" style="color:inherit">ניהול המכירה</a></p>';
+    if(!EMB)h+='<p class="msg" style="text-align:center;font-size:13px;margin-top:28px"><a href="?s='+SLUG+'&view=reps" style="color:inherit">כניסת נציגים</a> · <a href="/auction-manage?s='+SLUG+'" style="color:inherit">ניהול המכירה</a><br><a href="/chinese-auction" style="color:inherit;opacity:.75">מערכת למכירה סינית: MyLuach</a></p>';
     h+='</main>';
     app.innerHTML=h;cdRun();if(S.give&&S.give.pending&&!S._gl){S._gl=1;get({a:'givebox',s:SLUG}).then(function(j){var g=j&&j.give;S.give=g||null;var ph=$('gvph');if(ph){if(g)ph.outerHTML=giveHtml(g);else ph.remove()}}).catch(function(){var ph=$('gvph');if(ph)ph.remove()})}
 /* רקע לאזור המוצרים (cfg.prodBg): מצויר בקוד (מנעול ומפתח) או תמונה, בשקיפות נמוכה מאחורי הכרטיסים */

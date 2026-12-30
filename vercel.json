@@ -107,6 +107,7 @@
   },
   { "source": "/auction-manage", "destination": "/auction-admin.html" },
   { "source": "/auction-api", "destination": "/auction-api.html" },
+  { "source": "/chinese-auction", "destination": "/chinese-auction.html" },
   { "source": "/auction-api-n", "destination": "/auction-api-n.html" },
   { "source": "/auction-live", "destination": "/auction-live.html" },
   { "source": "/give-manage", "destination": "/give-admin.html" },
