@@ -325,7 +325,7 @@ async function makeOrder(s, b, channel, meta, id) {
   const FREE = []; if (PV && Array.isArray(b.extraFree)) { for (const x of b.extraFree.slice(0, 500)) { const n = Math.floor(+(x && x.n)); const p = s.products.find(q => String(q.id) === String(x && x.p) && q.active !== false); if (n > 0 && n <= 5000 && p) FREE.push({ p: p.id, n }); } }
   if (FREE.length && pr.error === 'empty') pr = { amount: 0, count: 0, lines: [], left: null, pkgPrice: 0, extra: 0, bonus: 0 };
   /* תרומה (cfg.cine.donOn): נוספת לסכום ההזמנה ונשמרת בנפרד, כדי שלא תיספר בכרטיסים ובחצי הקופה */
-  const kc = cleanCine((s.cfg || {}).cine), don = (channel === 'web' && kc.donOn) || (channel === 'phone' && (((s.cfg || {}).ivr || {}).menu || []).some(r => r.a === 'don')) ? Math.max(0, Math.min(50000, Math.floor(+b.don) || 0)) : 0;
+  const kc = cleanCine((s.cfg || {}).cine), don = ((channel === 'web' || channel === 'kiosk') && kc.donOn) || (channel === 'phone' && (((s.cfg || {}).ivr || {}).menu || []).some(r => r.a === 'don')) ? Math.max(0, Math.min(50000, Math.floor(+b.don) || 0)) : 0;
   if (pr.error === 'empty' && don > 0) pr = { amount: 0, count: 0, lines: [], left: null, pkgPrice: 0, extra: 0, bonus: 0 };
   if (pr.error) return pr;
   if (FREE.length) { for (const f of FREE) { let L = pr.lines.find(x => String(x.p) === String(f.p)); if (!L) { L = { p: String(f.p), n: 0, pkg: 0 }; pr.lines.push(L); } L.n += f.n; L.bonus = (L.bonus || 0) + f.n; L.sp = (L.sp || 0) + f.n; pr.count += f.n; } }
@@ -360,12 +360,18 @@ async function makeOrder(s, b, channel, meta, id) {
    שדות: בכל צורה של שם וערך (אובייקט, או מערך של {Name,Value}). קוד מוצר = מספר המוצר באתר, הערך = כמות.
    חבילה: קוד P ואחריו מזהה החבילה (P1), הערך = כמות. שם, טלפון או מייל, עמדה, מספר עסקה, סכום */
 const KIOSK_IPS = ['18.194.219.73', '18.196.146.117'];
+const kc0 = k => { const B = (k.cfg || {}).bonus; return B && Array.isArray(B.items) && B.items.length ? { mode: B.mode === 'auto' ? 'auto' : 'choose', items: B.items } : undefined; }; /* מתנת בונוס בחבילה: auto = כולן, choose = בוחרים אחת */
 function kioskData(s) {
   const c = cfgOf(s), P = s.products.filter(p => p.active !== false), byId = new Map(P.map(p => [String(p.id), p]));
-  return { sale: { s: s.slug, title: c.title || s.name || '', open: isOpen(s) },
+  const kc = cleanCine((s.cfg || {}).cine), F0 = c.fields || {};
+  return { sale: { s: s.slug, title: c.title || s.name || '', open: isOpen(s), closeAt: (s.cfg || {}).closeAt || null, drawAt: c.drawAt || null, terms: c.terms ? SITE() + '/auction?s=' + s.slug + '&view=terms' : null, maxTashlumim: 12 },
+    rep: { ask: !c.repSkip && ['start', 'end', 'both'].includes(c.repWeb) ? 'required' : 'optional' }, /* קוד מתרים: אפשר תמיד לשלוח; required = במכירה הזאת הוא נשאל באתר */
+    donation: kc.donOn ? { on: true, amounts: String(kc.donAmts || '').split(/[^\d]+/).map(Number).filter(n => n > 0).slice(0, 8) } : { on: false },
+    fields: { phoneMail: F0.phoneMail || 'either', city: F0.city || '', addr: F0.addr || '', extra: (F0.extra || []).map(x => ({ id: 'f_' + x.id, label: x.label, type: x.type, req: !!x.req, options: x.type === 'select' ? x.opts : undefined })) },
     products: P.map(p => ({ code: String(p.num), name: p.name, price: +p.price, draws: +p.draws || 1 })),
     packages: s.pkgs.filter(pkgLive).map(k => { const kc = k.cfg || {}, all = k.kind === 'fixed' && !(Array.isArray(k.comp) && k.comp.length);
-      return { code: 'P' + k.id, name: k.name, price: +k.price, kind: k.kind, /* free = בוחרים כרטיסים בחבילה; fixed = קבועה */
+      const B = kc0(k);
+      return { code: 'P' + k.id, name: k.name, price: +k.price, kind: k.kind, /* free = בוחרים כרטיסים בחבילה; fixed = קבועה */ gift: B,
         tickets: k.kind === 'free' ? +k.qty || 0 : null, perProduct: all ? +k.qty || 1 : null, allCatalog: all || undefined, maxPerProduct: +kc.maxPer || null,
         products: k.kind === 'free' && Array.isArray(k.products) && k.products.length ? k.products.map(id => byId.get(String(id))).filter(Boolean).map(p => String(p.num)) : undefined,
         comp: Array.isArray(k.comp) && k.comp.length ? k.comp.filter(x => +x.n > 0).map(x => ({ code: String((byId.get(String(x.p)) || {}).num || ''), n: +x.n })).filter(x => x.code) : undefined }; }) };
@@ -377,6 +383,9 @@ function kioskFields(b) {
     if (typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (v && typeof v === 'object') walk(v, d + 1); else put(k, v); } };
   walk(b, 0); return M;
 }
+/* מתוך מפת שדות (Callback / משיכה): מתרים, מתנה, תרומה, עיר, כתובת ושדות נוספים (לפי f_מזהה או לפי הכותרת שלהם) */
+const kExtras = (s, F) => { const fl = {}, nz = x => String(x || '').trim().toLowerCase().replace(/\s+/g, ''); for (const x of ((cfgOf(s).fields || {}).extra || [])) { const v = F.get('f_' + x.id) || F.get(nz(x.label)); if (v) fl['f_' + x.id] = v; }
+  return { rep: kGet(F, ['rep', 'repcode', 'קודמתרים', 'מתרים', 'קודנציג', 'נציג']), gift: kGet(F, ['gift', 'bonus', 'מתנה', 'מתנתבונוס']), don: kGet(F, ['don', 'donation', 'תרומה']).replace(/[^\d.]/g, ''), city: kGet(F, ['city', 'עיר']), addr: kGet(F, ['addr', 'address', 'כתובת']), fields: fl }; };
 const kGet = (F, names) => { for (const n of names) { const v = F.get(n); if (v) return v; } return ''; };
 async function kioskBad(s, why, raw) { try { const k = 'kioskbad:' + s.id, L = ((await loadSetting(k).catch(() => null)) || {}).L || []; L.unshift({ at: new Date().toISOString(), why, raw: JSON.stringify(raw).slice(0, 4000) }); await saveSetting(k, { L: L.slice(0, 50) }); } catch (e) { console.error('kioskBad', e.message); } }
 /* בחירה (מוצרים לפי קוד = מספר המוצר, חבילות לפי P+מזהה) מתוך מפת השדות */
@@ -397,7 +406,12 @@ function apiPick(s, b) {
   (Array.isArray(b.pkgs) ? b.pkgs : b.pkg != null ? [{ code: b.pkg, qty: 1 }] : []).slice(0, 50).forEach(x => { const c = x && typeof x === 'object' ? (x.code != null ? x.code : x.id) : x; R.add(/^p/i.test(String(c)) ? c : 'P' + c, x && typeof x === 'object' && x.qty != null ? x.qty : 1); });
   return { items: R.items, pkgs: R.pkgs };
 }
-function kioskQuote(s, pick) {
+function kioskQuote(s, pick, don) {
+  const kc = cleanCine((s.cfg || {}).cine), D = kc.donOn ? Math.max(0, Math.min(50000, Math.floor(+don) || 0)) : 0;
+  const q = kioskQuote0(s, pick); if (q.error && q.error === 'empty' && D > 0) return { ok: true, amount: D, tickets: 0, don: D, lines: [] };
+  if (q.error) return q; if (D) { q.amount = r2(q.amount + D); q.don = D; } return q;
+}
+function kioskQuote0(s, pick) {
   const K = pick.pkgs.map(id => s.pkgs.find(k => String(k.id) === id && pkgLive(k)));
   if (K.some(k => !k)) return { error: 'pkg', message: 'החבילה לא זמינה' };
   const pr = C.price(s.products, K.length > 1 ? K : K[0] || null, pick.items);
@@ -423,9 +437,10 @@ async function kioskProcess(s, o) {
   const { tid, pick, buyer, src, ip, raw } = o, txn = 'kiosk:' + String(tid).slice(0, 60);
   const dup = ((await db('auction_order?or=(txn.eq.' + enc(txn) + ',txn.eq.' + enc(String(tid)) + ',answers->>kioskTid.eq.' + enc(String(tid).slice(0, 60)) + ')&select=id,sale_id,status&limit=1').catch(() => [])) || [])[0];
   if (dup) { if (dup.sale_id !== s.id) return { st: 409, ok: false, error: 'used', message: 'מספר העסקה כבר שימש לרכישה אחרת' }; return { st: 200, ok: true, dup: true, ...(await kioskOut(s, dup.id)) }; }
-  if (!pick.items.length && !pick.pkgs.length) { if (raw) await kioskBad(s, 'לא נמצאו מוצרים או חבילות', raw); return { st: 400, ok: false, error: 'items', message: 'לא נבחרו מוצרים' }; }
-  let q = kioskQuote(s, pick), note = null;
-  if (q.error && pick.pkgs.length) { note = 'החבילה לא נקלטה (' + (q.message || q.error) + '), נרשמו הכרטיסים בלבד'; pick.pkgs = []; q = kioskQuote(s, pick); }
+  const donOn = cleanCine((s.cfg || {}).cine).donOn, don = donOn ? Math.max(0, Math.min(50000, Math.floor(+buyer.don) || 0)) : 0;
+  if (!pick.items.length && !pick.pkgs.length && !don) { if (raw) await kioskBad(s, 'לא נמצאו מוצרים או חבילות', raw); return { st: 400, ok: false, error: 'items', message: 'לא נבחרו מוצרים' }; }
+  let q = kioskQuote(s, pick, don), note = null;
+  if (q.error && pick.pkgs.length) { note = 'החבילה לא נקלטה (' + (q.message || q.error) + '), נרשמו הכרטיסים בלבד'; pick.pkgs = []; q = kioskQuote(s, pick, don); }
   if (q.error) { if (raw) await kioskBad(s, q.message || q.error, raw); return { st: 400, ok: false, error: 'items', message: q.message || 'בחירה לא תקינה' }; }
   let amount = +o.amount || 0, held = null, V = null;
   if (o.verify) {
@@ -440,9 +455,14 @@ async function kioskProcess(s, o) {
     else held = V.error === 'nokey' ? 'אין מפתח API של נדרים בהגדרות הסליקה, לא ניתן לבדוק את העסקה' : 'לא ניתן לבדוק מול נדרים כרגע';
   }
   const name = clean(buyer.name || (V && V.name) || '', 80), phone = buyer.phone || (V && V.phone) || '', email = buyer.email || (V && V.mail) || '', kiosk = clean(buyer.kiosk || (V && V.masof) || '', 60);
-  const base = { name, phone, email, items: pick.items, pkgs: pick.pkgs, dupOk: true, noLimit: true, [PRIV]: true, ...(amount > 0 ? { priceSet: amount, priceNote: src === 'api' ? 'ממשק חיצוני' : 'שולם בעמדה', priceBy: src === 'api' ? 'ממשק' : 'עמדה' } : {}),
-    fx: { kiosk: kiosk || null, kioskTid: String(tid).slice(0, 60), kioskSrc: src, ...(note ? { kioskNote: note } : {}), ...(held ? { kioskHeld: held } : {}), ...(amount > 0 && Math.abs(amount - q.amount) > 0.5 ? { kioskDiff: true } : {}), ...(o.verify && V && V.ok ? { kioskVerified: 1 } : {}) } };
-  const r = await makeOrder(s, base, 'kiosk', { ip });
+  /* שדות נוספים של המכירה (עיר, כתובת, שדות שהמנהל הגדיר): כמו בקנייה באתר; שדה לא תקין לא מפיל רכישה ששולמה */
+  const F0 = cfgOf(s).fields || {}, FX = {}; for (const x of (F0.extra || [])) { const v = (buyer.fields || {})['f_' + x.id] ?? (buyer.fields || {})[x.id] ?? (buyer.fields || {})[x.label]; if (v != null && v !== '') FX[x.id] = v; }
+  const AN = PG.checkAnswers({ ...F0, city: '', addr: '', extra: (F0.extra || []).map(x => ({ ...x, req: false })) }, { fx: FX });
+  const base = { name, phone, email, city: clean(buyer.city, 60), addr: clean(buyer.addr, 160), rep: clean(buyer.rep, 30) || undefined, bonus: buyer.gift ? (typeof buyer.gift === 'object' ? buyer.gift : clean(buyer.gift, 60)) : undefined, don,
+    items: pick.items, pkgs: pick.pkgs, dupOk: true, noLimit: true, [PRIV]: true, ...(amount > 0 ? { priceSet: r2(Math.max(0, amount - don)), /* התרומה נוספת בנפרד בהזמנה */ priceNote: src === 'api' ? 'ממשק חיצוני' : 'שולם בעמדה', priceBy: src === 'api' ? 'ממשק' : 'עמדה' } : {}),
+    fx: { ...((AN && AN.answers) || {}), kiosk: kiosk || null, kioskTid: String(tid).slice(0, 60), kioskSrc: src, ...(note ? { kioskNote: note } : {}), ...(held ? { kioskHeld: held } : {}), ...(amount > 0 && Math.abs(amount - q.amount) > 0.5 ? { kioskDiff: true } : {}), ...(o.verify && V && V.ok ? { kioskVerified: 1 } : {}) } };
+  let r = await makeOrder(s, base, 'kiosk', { ip });
+  if (r.error === 'rep') r = await makeOrder(s, { ...base, rep: undefined, fx: { ...base.fx, kioskNote: (base.fx.kioskNote ? base.fx.kioskNote + ' · ' : '') + 'קוד המתרים ' + base.rep + ' לא נמצא' } }, 'kiosk', { ip });
   if (r.error) { if (raw) await kioskBad(s, r.message || r.error, raw); return { st: 400, ok: false, error: r.error, message: r.message }; }
   if (held) { await db('auction_order?id=eq.' + r.order.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ txn, callback: { via: src, held, raw: raw || null } }) }).catch(() => {}); return { st: 202, ok: true, held: true, order: r.order.id, message: 'הרכישה נקלטה ותאושר על ידי מנהל המכירה' }; }
   await markPaid(r.order.id, { txn, callback: { via: src, kiosk: kiosk || null, ip, raw: raw || null } });
@@ -462,7 +482,7 @@ async function kioskHook(s, b, ip) {
   const mos = kGet(F, ['mosadid', 'mosad', 'מוסד']), my = String((((s.cfg || {}).pay || {}).mosad) || '').trim();
   if (mos && my && mos.replace(/\D/g, '') !== my.replace(/\D/g, '')) { await kioskBad(s, 'מספר מוסד לא תואם', b); return { st: 403, error: 'mosad' }; }
   const st = kGet(F, ['status', 'transactionstatus']); if (st && /fail|error|נכשל|declin/i.test(st)) return { st: 200, ok: true, ignored: 'status' };
-  const buyer = { name: kGet(F, ['name', 'fullname', 'clientname', 'שם', 'שםמלא', 'firstname']) + (F.get('lastname') ? ' ' + F.get('lastname') : ''), phone: kGet(F, ['phone', 'tel', 'telephone', 'mobile', 'טלפון', 'נייד']), email: kGet(F, ['mail', 'email', 'מייל', 'אימייל']), kiosk: kGet(F, ['kiosk', 'emda', 'emdaid', 'emdaname', 'terminal', 'terminalid', 'station', 'device', 'deviceid', 'masofname', 'masofid', 'עמדה', 'שםעמדה']) };
+  const buyer = { name: kGet(F, ['name', 'fullname', 'clientname', 'שם', 'שםמלא', 'firstname']) + (F.get('lastname') ? ' ' + F.get('lastname') : ''), phone: kGet(F, ['phone', 'tel', 'telephone', 'mobile', 'טלפון', 'נייד']), email: kGet(F, ['mail', 'email', 'מייל', 'אימייל']), kiosk: kGet(F, ['kiosk', 'emda', 'emdaid', 'emdaname', 'terminal', 'terminalid', 'station', 'device', 'deviceid', 'masofname', 'masofid', 'עמדה', 'שםעמדה']), ...kExtras(s, F) };
   const r = await kioskProcess(s, { tid, pick: kioskPick(s, F), buyer, src: 'callback', ip, raw: b, amount: +kGet(F, ['amount', 'sum', 'total', 'סכום']).replace(/[^\d.]/g, '') || 0, verify: false });
   return { ...r, st: r.st === 202 ? 200 : r.st >= 400 && r.error === 'items' ? 200 : r.st };
 }
@@ -478,7 +498,7 @@ async function kioskPull(s, max) {
   for (const rec of arr) {
     const id = +rec.ID || 0; if (id <= last) continue;
     if (!rec.TransactionId) { hi = Math.max(hi, id); continue; } /* טופס בלי תשלום: מדלגים */
-    const F = kioskFields(rec), buyer = { name: kGet(F, ['name', 'fullname', 'שם', 'שםמלא']), phone: kGet(F, ['phone', 'tel', 'טלפון']), email: kGet(F, ['mail', 'email', 'מייל']), kiosk: kGet(F, ['kiosk', 'עמדה']) || String(rec.MasofId || '') };
+    const F = kioskFields(rec), buyer = { name: kGet(F, ['name', 'fullname', 'שם', 'שםמלא']), phone: kGet(F, ['phone', 'tel', 'טלפון']), email: kGet(F, ['mail', 'email', 'מייל']), kiosk: kGet(F, ['kiosk', 'עמדה']) || String(rec.MasofId || ''), ...kExtras(s, F) };
     const r = await kioskProcess(s, { tid: String(rec.TransactionId), pick: kioskPick(s, F), buyer, src: 'pull', raw: rec, verify: true });
     if (r.ok && r.held) held++; else if (r.ok) done++; else { bad++; if (r.error !== 'used') await kioskBad(s, r.message || r.error, rec); }
     hi = Math.max(hi, id);
@@ -1385,7 +1405,12 @@ module.exports = async (req, res) => {
     if (a === 'kiosk') { const s = await load(String(b.s || ''), true); if (!s) return json(res, 404, { error: 'nf', message: 'המכירה לא נמצאה' }); res.setHeader('Cache-Control', 'public, max-age=60'); return json(res, 200, kioskData(s)); }
     if (a === 'kioskQuote') { const s = await load(String(b.s || ''), true); if (!s) return json(res, 404, { ok: false, error: 'nf', message: 'המכירה לא נמצאה' }); res.setHeader('Cache-Control', 'no-store');
       if (!isOpen(s)) return json(res, 200, { ok: false, error: 'closed', message: 'המכירה סגורה כרגע' });
-      const r = kioskQuote(s, apiPick(s, b)); return json(res, 200, r.error ? { ok: false, error: r.error === 'empty' ? 'items' : r.error, message: r.message || 'לא נבחרו מוצרים' } : r); }
+      const r = kioskQuote(s, apiPick(s, b), b.don); return json(res, 200, r.error ? { ok: false, error: r.error === 'empty' ? 'items' : r.error, message: r.message || 'לא נבחרו מוצרים' } : r); }
+    if (a === 'kioskRep') { /* בדיקת קוד מתרים: רק השם, ורק לקוד מדויק */
+      const s = await load(String(b.s || '')); if (!s) return json(res, 404, { ok: false, error: 'nf', message: 'המכירה לא נמצאה' });
+      const code = String(b.code || b.rep || '').replace(/\D/g, '').slice(0, 8); const r = code ? /* קוד בלבד, לא טלפון */ await repBy(s.id, code).catch(() => null) : null;
+      return json(res, 200, r && r.active !== false ? { ok: true, code: r.code, name: r.name || '' } : { ok: false, error: 'rep', message: 'קוד המתרים לא נמצא' });
+    }
     if (a === 'kioskOrder') {
       if (req.method !== 'POST') return json(res, 405, { ok: false, error: 'method' });
       const s = await load(String(b.s || ''), true); if (!s) return json(res, 404, { ok: false, error: 'nf', message: 'המכירה לא נמצאה' });
@@ -1393,7 +1418,7 @@ module.exports = async (req, res) => {
       const name = clean(b.name, 80), phone = phoneN(b.phone), email = mailN(b.email);
       if (!name || (!phone && !email)) return json(res, 400, { ok: false, error: 'buyer', message: 'צריך שם מלא וטלפון או מייל' });
       const ip = String(req.headers['cf-connecting-ip'] || req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-      const r = await kioskProcess(s, { tid, pick: apiPick(s, b), buyer: { name, phone, email, kiosk: clean(b.device || b.kiosk, 60) }, src: 'api', ip, raw: null, verify: true });
+      const r = await kioskProcess(s, { tid, pick: apiPick(s, b), buyer: { name, phone, email, kiosk: clean(b.device || b.kiosk, 60), rep: b.rep, gift: b.gift, don: b.don, city: b.city, addr: b.addr, fields: b.fields && typeof b.fields === 'object' ? b.fields : {} }, src: 'api', ip, raw: null, verify: true });
       const { st, ...out } = r; return json(res, st || 200, out);
     }
     if (a === 'kioskPull') { /* מתוזמן (ops.yml): משיכת טפסים מנדרים לכל המכירות שהגדירו טופס */

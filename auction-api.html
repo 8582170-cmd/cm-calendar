@@ -44,6 +44,7 @@ footer{color:var(--mut);font-size:13px;margin-top:40px}
 <li><a href="#basics">כללי</a></li>
 <li><a href="#catalog">1. מוצרים, מחירים וחבילות</a></li>
 <li><a href="#quote">2. חישוב סכום לפני חיוב</a></li>
+<li><a href="#rep">בדיקת קוד מתרים</a></li>
 <li><a href="#order">3. דיווח רכישה אחרי תשלום</a></li>
 <li><a href="#security">אבטחה: למה אי אפשר לרשום רכישה בלי תשלום</a></li>
 <li><a href="#errors">שגיאות וניסיונות חוזרים</a></li>
@@ -65,7 +66,7 @@ footer{color:var(--mut);font-size:13px;margin-top:40px}
 <table>
 <tr><th style="width:28%">כתובת בסיס</th><td><code>https://www.myluach.org/api/pricing?c=_auction</code></td></tr>
 <tr><th>שם המכירה</th><td>הפרמטר <code>s</code>, למשל <code>s=otzroteinu</code>. זה החלק אחרי <code>?s=</code> בכתובת דף המכירה.</td></tr>
-<tr><th>פעולה</th><td>הפרמטר <code>a</code>: <code>kiosk</code>, <code>kioskQuote</code> או <code>kioskOrder</code>.</td></tr>
+<tr><th>פעולה</th><td>הפרמטר <code>a</code>: <code>kiosk</code>, <code>kioskQuote</code>, <code>kioskRep</code> או <code>kioskOrder</code>.</td></tr>
 <tr><th>פורמט</th><td>JSON בקידוד UTF-8, גם בבקשה (<code>Content-Type: application/json</code>) וגם בתשובה. ב־GET אפשר לשלוח את הפרמטרים בכתובת.</td></tr>
 <tr><th>הרשאה</th><td>לא צריך מפתח. כל רכישה נבדקת מול נדרים פלוס (ראו <a href="#security">אבטחה</a>).</td></tr>
 <tr><th>קוד מוצר</th><td>מספר המוצר באתר, כמו בקטלוג ובקו הטלפון (למשל <code>"105"</code>).</td></tr>
@@ -78,13 +79,20 @@ footer{color:var(--mut);font-size:13px;margin-top:40px}
 <p><span class="m">GET</span> <code>/api/pricing?c=_auction&amp;a=kiosk&amp;s=otzroteinu</code></p>
 <p>מומלץ לרענן כל 10 דקות, ובתחילת כל רכישה אם עברו יותר מ־10 דקות. התשובה נשמרת במטמון עד דקה.</p>
 <pre><code>{
-  "sale": { "s": "otzroteinu", "title": "אוצרותינו - אמא במשמרת", "open": true },
+  "sale": { "s": "otzroteinu", "title": "אוצרותינו - אמא במשמרת", "open": true,
+            "closeAt": "2027-01-19T20:00:00Z", "drawAt": "...", "terms": "https://www.myluach.org/auction?s=otzroteinu&view=terms",
+            "maxTashlumim": 12 },
+  "rep": { "ask": "optional" },
+  "donation": { "on": true, "amounts": [18, 36, 100] },
+  "fields": { "phoneMail": "either", "city": "opt", "addr": "",
+              "extra": [ { "id": "f_k3x9a1", "label": "הקדשה", "type": "text", "req": false } ] },
   "products": [
     { "code": "105", "name": "שעון קיר בסגנון עתיק", "price": 10, "draws": 1 }
   ],
   "packages": [
     { "code": "P1", "name": "אוצר הנחת", "price": 365, "kind": "free",
-      "tickets": 40, "maxPerProduct": 3, "products": ["102", "103", "105"] },
+      "tickets": 40, "maxPerProduct": 3, "products": ["102", "103", "105"],
+      "gift": { "mode": "choose", "items": ["ספר", "שעון"] } },
     { "code": "P2", "name": "אוצר הברכה", "price": 540, "kind": "fixed",
       "perProduct": 1, "allCatalog": true }
   ]
@@ -92,6 +100,15 @@ footer{color:var(--mut);font-size:13px;margin-top:40px}
 <table>
 <tr><th style="width:30%">שדה</th><th>משמעות</th></tr>
 <tr><td><code>sale.open</code></td><td><code>false</code>: המכירה סגורה (או שבת וחג). לא מוכרים.</td></tr>
+<tr><td><code>sale.closeAt</code>, <code>sale.drawAt</code></td><td>מועד הסגירה (ISO) ומועד ההגרלה (טקסט להצגה)</td></tr>
+<tr><td><code>sale.terms</code></td><td>קישור לתקנון המכירה (ריק = אין)</td></tr>
+<tr><td><code>sale.maxTashlumim</code></td><td>מקסימום תשלומים שאפשר להציע בחיוב בנדרים</td></tr>
+<tr><td><code>rep.ask</code></td><td><code>required</code> = במכירה הזאת קוד מתרים נשאל באתר כחובה; <code>optional</code> = לא חובה. אפשר תמיד לשלוח קוד</td></tr>
+<tr><td><code>donation</code></td><td>תרומה בלי כרטיסים: <code>on</code> ואת הסכומים המוצעים. סכום אחר מותר</td></tr>
+<tr><td><code>fields.phoneMail</code></td><td>מה חובה: <code>either</code> טלפון או מייל, <code>phone</code>, <code>email</code> או <code>both</code></td></tr>
+<tr><td><code>fields.city</code>, <code>fields.addr</code></td><td><code>req</code> חובה, <code>opt</code> לא חובה, ריק = לא שואלים</td></tr>
+<tr><td><code>fields.extra[]</code></td><td>שדות שמנהל המכירה הוסיף: <code>id</code>, כותרת, סוג (<code>text</code>, <code>textarea</code>, <code>select</code> עם <code>options</code>, <code>checkbox</code>) והאם חובה</td></tr>
+<tr><td><code>packages[].gift</code></td><td>מתנת בונוס בחבילה: <code>auto</code> = כל המתנות, <code>choose</code> = הקונה בוחר אחת מ־<code>items</code></td></tr>
 <tr><td><code>products[].code</code></td><td>קוד המוצר (מספר המוצר באתר)</td></tr>
 <tr><td><code>products[].price</code></td><td>מחיר כרטיס אחד</td></tr>
 <tr><td><code>products[].draws</code></td><td>כמה זוכים יוגרלו במוצר</td></tr>
@@ -125,9 +142,14 @@ footer{color:var(--mut);font-size:13px;margin-top:40px}
 }</code></pre>
 <ul>
 <li><code>pkgs</code> לא חובה. אפשר גם <code>"pkg": "P1"</code>. כמה חבילות: כמה פריטים, או <code>"qty"</code> בחבילה.</li>
+<li><code>"don": 36</code> (לא חובה): תרומה בלי כרטיסים, כשהיא מופעלת במכירה. היא נוספת ל־<code>amount</code> ומופיעה בתשובה כ־<code>don</code>. אפשר גם תרומה בלבד, בלי מוצרים.</li>
 <li><code>left.tickets</code>: כמה כרטיסים עוד אפשר לבחור בחבילה. אפשר להציג לקונה "נבחרו X מתוך Y".</li>
 <li>בחירה לא תקינה (מוצר לא קיים, חריגה מכללי החבילה) מחזירה <code>{"ok": false, "error": "items", "message": "..."}</code> עם הודעה בעברית להצגה.</li>
 </ul>
+
+<h2 id="rep">בדיקת קוד מתרים</h2>
+<p><span class="m">GET</span> <code>/api/pricing?c=_auction&amp;a=kioskRep&amp;s=otzroteinu&amp;code=1003</code></p>
+<p>כדי להציג לקונה למי הוא תורם לפני התשלום. מחזירה <code>{"ok": true, "code": "1003", "name": "יוסי כהן"}</code>, או <code>{"ok": false, "error": "rep", "message": "קוד המתרים לא נמצא"}</code>. רק קוד מתרים (עד 8 ספרות), לא חיפוש לפי טלפון.</p>
 
 <h2 id="order">3. דיווח רכישה אחרי תשלום</h2>
 <p><span class="m post">POST</span> <code>/api/pricing?c=_auction&amp;a=kioskOrder&amp;s=otzroteinu</code></p>
@@ -139,7 +161,13 @@ footer{color:var(--mut);font-size:13px;margin-top:40px}
   "name": "דוד כהן",
   "phone": "0521234567",
   "email": "",
-  "device": "בית הכנסת הגדול"
+  "device": "בית הכנסת הגדול",
+  "rep": "1003",
+  "gift": "שעון",
+  "don": 36,
+  "city": "בני ברק",
+  "addr": "",
+  "fields": { "f_k3x9a1": "לעילוי נשמת..." }
 }</code></pre>
 <table>
 <tr><th style="width:22%">שדה</th><th style="width:12%">חובה</th><th>משמעות</th></tr>
@@ -148,6 +176,11 @@ footer{color:var(--mut);font-size:13px;margin-top:40px}
 <tr><td><code>name</code></td><td>כן</td><td>שם מלא של הקונה</td></tr>
 <tr><td><code>phone</code> / <code>email</code></td><td>אחד מהם</td><td>לפחות אחד. אם יש מייל, הקונה מקבל את מספרי הכרטיסים גם במייל</td></tr>
 <tr><td><code>device</code></td><td>לא</td><td>שם העמדה או המקום. מופיע בהזמנות ובדוחות כ"עמדה · השם"</td></tr>
+<tr><td><code>rep</code></td><td>לא</td><td>קוד מתרים. הרכישה נרשמת על המתרים ונספרת לו בדף ההתקדמות. קוד שלא נמצא: הרכישה נקלטת בלי מתרים, עם הערה</td></tr>
+<tr><td><code>gift</code></td><td>לא</td><td>מתנת הבונוס שנבחרה בחבילה (אחת מ־<code>gift.items</code>). כמה חבילות: <code>{"1": "ספר", "2": "שעון"}</code> לפי מספר החבילה</td></tr>
+<tr><td><code>don</code></td><td>לא</td><td>תרומה בלי כרטיסים (אותו סכום שנשלח לחישוב)</td></tr>
+<tr><td><code>city</code>, <code>addr</code></td><td>לפי ההגדרה</td><td>עיר וכתובת (ראו <code>fields</code> בקריאה 1)</td></tr>
+<tr><td><code>fields</code></td><td>לפי ההגדרה</td><td>השדות הנוספים של המכירה, לפי ה־<code>id</code> שלהם</td></tr>
 </table>
 <p>תשובה, כשהעסקה נבדקה ונמצאה תקינה:</p>
 <pre><code>{
@@ -164,6 +197,7 @@ footer{color:var(--mut);font-size:13px;margin-top:40px}
 }</code></pre>
 <ul>
 <li><b>קריאה חוזרת עם אותו <code>txn</code></b> מחזירה את אותה תשובה (עם <code>"dup": true</code>) ולא יוצרת כרטיסים נוספים. בטוח לנסות שוב אחרי ניתוק.</li>
+<li><b>הסכום</b> שנבדק מול נדרים כולל את התרומה (<code>don</code>), כמו בחישוב.</li>
 <li><b>אם הסכום בנדרים שונה מהמחיר</b>, או שלא ניתן לבדוק מול נדרים כרגע: ההזמנה נרשמת "ממתינה לבדיקה", בלי כרטיסים. התשובה: סטטוס HTTP 202 ו־<code>{"ok": true, "held": true, "message": "הרכישה נקלטה ותאושר על ידי מנהל המכירה"}</code>. מציגים לקונה את ההודעה, ולא מחייבים שוב.</li>
 <li>הרכישה נקלטת גם אם המכירה נסגרה בינתיים: מי ששילם לא נשאר בלי כרטיסים.</li>
 </ul>
@@ -200,7 +234,7 @@ footer{color:var(--mut);font-size:13px;margin-top:40px}
 <p><code>https://www.myluach.org/api/pricing?c=_auction&amp;a=kioskHook&amp;s=otzroteinu</code></p>
 <ul>
 <li>האתר מקבל רק מהכתובות הקבועות של נדרים: <code>18.194.219.73</code>, <code>18.196.146.117</code>, ובודק שמספר המוסד תואם למכירה.</li>
-<li>השדות בכל צורה של שם וערך (אובייקט, או מערך של <code>{"Name": ..., "Value": ...}</code>). שמות שהאתר מזהה: <code>TransactionId</code>, <code>MosadId</code>, <code>Amount</code>, <code>name</code> (או "שם מלא"), <code>phone</code> (או "טלפון"), <code>mail</code>, <code>kiosk</code> (או "עמדה"). לכל מוצר: שדה בשם קוד המוצר והכמות כערך (<code>"105": "2"</code>). לכל חבילה: <code>"P1": "1"</code>.</li>
+<li>השדות בכל צורה של שם וערך (אובייקט, או מערך של <code>{"Name": ..., "Value": ...}</code>). שמות שהאתר מזהה: <code>TransactionId</code>, <code>MosadId</code>, <code>Amount</code>, <code>name</code> (או "שם מלא"), <code>phone</code> (או "טלפון"), <code>mail</code>, <code>kiosk</code> (או "עמדה"), <code>rep</code> (או "קוד מתרים"), <code>gift</code> (או "מתנה"), <code>don</code> (או "תרומה"), <code>city</code> (או "עיר"), <code>addr</code> (או "כתובת"), ולשדות הנוספים: ה־<code>id</code> שלהם או הכותרת שלהם. לכל מוצר: שדה בשם קוד המוצר והכמות כערך (<code>"105": "2"</code>). לכל חבילה: <code>"P1": "1"</code>.</li>
 <li>רכישה שלא נקלטה (למשל בלי מוצרים מוכרים) נשמרת בניהול המכירה ← סליקה, לרישום ידני.</li>
 </ul>
 <h3>ב. משיכה (חינם)</h3>
