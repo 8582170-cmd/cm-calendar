@@ -310,7 +310,7 @@ const pkgIdsOf = o => Array.isArray(o && o.pkgs) && o.pkgs.length ? o.pkgs.map(N
 const PRIV = Symbol('priv');
 async function makeOrder(s, b, channel, meta, id) {
   const PV = b && b[PRIV] === true;
-  if (channel !== 'manual' && !isOpen(s)) return { error: 'closed', message: 'המכירה סגורה כרגע' };
+  if (channel !== 'manual' && channel !== 'kiosk' && !isOpen(s)) return { error: 'closed', message: 'המכירה סגורה כרגע' };
   /* חבילה אחת (b.pkg) או כמה (b.pkgs: מזהים, בלי כפילויות) */
   const ask0 = (Array.isArray(b.pkgs) && b.pkgs.length ? b.pkgs : b.pkg ? [b.pkg] : []).map(String);
   /* dupOk (דף מוקד באתר): אותה חבילה כמה פעמים (עד 50). בשאר הערוצים בלי כפילויות */
@@ -352,6 +352,63 @@ async function makeOrder(s, b, channel, meta, id) {
   await db('auction_order', { meta: meta || null, method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) });
   if (b.fx && Object.keys(b.fx).length) await db('auction_order?id=eq.' + row.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ answers: b.fx }) }).catch(e => console.error('auction answers', e.message));
   return { order: row, price: pr, pkg, pkgs: K, rep: R.rep };
+}
+
+/* ===== עמדות נדרים פלוס (טופס אחד לכל המכירות; שם המכירה במשתנה s) =====
+   GET  ?c=_auction&a=kiosk&s=SLUG      : המוצרים, המחירים והחבילות (JSON) לטעינה בטופס
+   POST ?c=_auction&a=kioskHook&s=SLUG  : נדרים שולחים אחרי תשלום שהצליח (רק מהכתובות הקבועות שלהם).
+   שדות: בכל צורה של שם וערך (אובייקט, או מערך של {Name,Value}). קוד מוצר = מספר המוצר באתר, הערך = כמות.
+   חבילה: קוד P ואחריו מזהה החבילה (P1), הערך = כמות. שם, טלפון או מייל, עמדה, מספר עסקה, סכום */
+const KIOSK_IPS = ['18.194.219.73', '18.196.146.117'];
+function kioskData(s) {
+  const c = cfgOf(s), P = s.products.filter(p => p.active !== false), byId = new Map(P.map(p => [String(p.id), p]));
+  return { sale: { s: s.slug, title: c.title || s.name || '', open: isOpen(s) },
+    products: P.map(p => ({ code: String(p.num), name: p.name, price: +p.price, draws: +p.draws || 1 })),
+    packages: s.pkgs.filter(pkgLive).map(k => { const kc = k.cfg || {}, all = k.kind === 'fixed' && !(Array.isArray(k.comp) && k.comp.length);
+      return { code: 'P' + k.id, name: k.name, price: +k.price, kind: k.kind, /* free = בוחרים כרטיסים בחבילה; fixed = קבועה */
+        tickets: k.kind === 'free' ? +k.qty || 0 : null, perProduct: all ? +k.qty || 1 : null, allCatalog: all || undefined, maxPerProduct: +kc.maxPer || null,
+        products: k.kind === 'free' && Array.isArray(k.products) && k.products.length ? k.products.map(id => byId.get(String(id))).filter(Boolean).map(p => String(p.num)) : undefined,
+        comp: Array.isArray(k.comp) && k.comp.length ? k.comp.filter(x => +x.n > 0).map(x => ({ code: String((byId.get(String(x.p)) || {}).num || ''), n: +x.n })).filter(x => x.code) : undefined }; }) };
+}
+/* שדות מהטופס: מפה של שם → ערך (שמות באותיות קטנות, בלי רווחים) */
+function kioskFields(b) {
+  const M = new Map(), put = (k, v) => { if (k == null) return; const K = String(k).trim().toLowerCase().replace(/\s+/g, ''); if (K && v != null && typeof v !== 'object') M.set(K, String(v).trim()); };
+  const walk = (o, d) => { if (!o || d > 3) return; if (Array.isArray(o)) { o.forEach(x => { if (x && typeof x === 'object' && ('Name' in x || 'name' in x || 'Key' in x || 'key' in x)) put(x.Name ?? x.name ?? x.Key ?? x.key, x.Value ?? x.value); else walk(x, d + 1); }); return; }
+    if (typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (v && typeof v === 'object') walk(v, d + 1); else put(k, v); } };
+  walk(b, 0); return M;
+}
+const kGet = (F, names) => { for (const n of names) { const v = F.get(n); if (v) return v; } return ''; };
+async function kioskBad(s, why, raw) { try { const k = 'kioskbad:' + s.id, L = ((await loadSetting(k).catch(() => null)) || {}).L || []; L.unshift({ at: new Date().toISOString(), why, raw: JSON.stringify(raw).slice(0, 4000) }); await saveSetting(k, { L: L.slice(0, 50) }); } catch (e) { console.error('kioskBad', e.message); } }
+async function kioskHook(s, b, ip) {
+  const F = kioskFields(b);
+  const tid = kGet(F, ['transactionid', 'transactionnumber', 'tid', 'מספרעסקה', 'confirmation', 'shovar', 'id']);
+  if (!tid) { await kioskBad(s, 'אין מספר עסקה', b); return { st: 400, error: 'tid' }; }
+  const txn = 'kiosk:' + String(tid).slice(0, 60);
+  const dup = ((await db('auction_order?sale_id=eq.' + s.id + '&txn=eq.' + enc(txn) + '&select=id&limit=1').catch(() => [])) || [])[0];
+  if (dup) return { st: 200, ok: true, dup: true, order: dup.id };
+  const mos = kGet(F, ['mosadid', 'mosad', 'מוסד']), my = String((((s.cfg || {}).pay || {}).mosad) || '').trim();
+  if (mos && my && mos.replace(/\D/g, '') !== my.replace(/\D/g, '')) { await kioskBad(s, 'מספר מוסד לא תואם', b); return { st: 403, error: 'mosad' }; }
+  const st = kGet(F, ['status', 'transactionstatus']); if (st && /fail|error|נכשל|declin/i.test(st)) return { st: 200, ok: true, ignored: 'status' };
+  const amount = +kGet(F, ['amount', 'sum', 'total', 'סכום']).replace(/[^\d.]/g, '') || 0;
+  const name = clean(kGet(F, ['name', 'fullname', 'clientname', 'שם', 'שםמלא', 'firstname']) + (F.get('lastname') ? ' ' + F.get('lastname') : ''), 80);
+  const phone = kGet(F, ['phone', 'tel', 'telephone', 'mobile', 'טלפון', 'נייד']), email = kGet(F, ['mail', 'email', 'מייל', 'אימייל']);
+  const kiosk = clean(kGet(F, ['kiosk', 'emda', 'emdaid', 'emdaname', 'terminal', 'terminalid', 'station', 'device', 'deviceid', 'עמדה', 'שםעמדה']), 60);
+  /* מוצרים וחבילות לפי הקוד */
+  const byNum = new Map(s.products.filter(p => p.active !== false).map(p => [String(p.num), p])), items = [], pkgs = [];
+  for (const [k, v] of F) { const n = Math.floor(+String(v).replace(/[^\d.]/g, '')); if (!(n > 0) || n > 5000) continue;
+    const pk = k.match(/^p(?:kg)?(\d+)$/), pc = k.match(/^(?:p|מוצר|product|code)?(\d{1,9})$/);
+    if (pk && s.pkgs.some(x => String(x.id) === pk[1])) { for (let i = 0; i < Math.min(n, 50); i++) pkgs.push(pk[1]); continue; }
+    if (pc && byNum.has(pc[1])) { const p = byNum.get(pc[1]), L = items.find(x => x.p === p.id); if (L) L.n += n; else items.push({ p: p.id, n }); } }
+  const pk1 = kGet(F, ['pkg', 'package', 'חבילה']).replace(/^p/i, ''); if (pk1 && !pkgs.length && s.pkgs.some(x => String(x.id) === pk1)) pkgs.push(pk1);
+  if (!items.length && !pkgs.length) { await kioskBad(s, 'לא נמצאו מוצרים או חבילות', b); return { st: 200, ok: false, error: 'empty' }; }
+  const base = { name, phone, email, items, pkgs, dupOk: true, noLimit: true, [PRIV]: true, ...(amount > 0 ? { priceSet: amount, priceNote: 'שולם בעמדה', priceBy: 'עמדה' } : {}), fx: { kiosk: kiosk || null, kioskTid: String(tid).slice(0, 60) } };
+  let r = await makeOrder(s, base, 'kiosk', { ip });
+  if (r.error && pkgs.length) r = await makeOrder(s, { ...base, pkgs: [], fx: { ...base.fx, kioskNote: 'החבילה לא נקלטה (' + (r.message || r.error) + '), נרשמו הכרטיסים בלבד' } }, 'kiosk', { ip });
+  if (r.error) { await kioskBad(s, r.message || r.error, b); return { st: 200, ok: false, error: r.error }; }
+  const o = r.order, diff = amount > 0 && Math.abs(amount - r.price.amount) > 0.5;
+  if (diff) await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ answers: { ...(o.answers || {}), ...base.fx, priceOrig: r.price.amount, priceSet: amount, kioskDiff: true } }) }).catch(() => {});
+  await markPaid(o.id, { txn, callback: { via: 'kiosk', kiosk: kiosk || null, ip, raw: b } });
+  return { st: 200, ok: true, order: o.id };
 }
 
 /* תשלום עבר: מסמנים שולם (פעם אחת בלבד), נותנים מספרים סידוריים לכרטיסים ושולחים מייל ללקוח */
@@ -845,7 +902,7 @@ async function pubReport(s) {
 async function reportC(s) { const C = REPC.get(s.id); if (C && Date.now() - C.t < 1800000) return C.p; const p = pubReport(s); REPC.set(s.id, { t: Date.now(), p }); p.catch(() => REPC.delete(s.id)); return p; }
 async function report(s) {
   const [O, TS, R, CU] = await Promise.all([
-    all('auction_order?sale_id=eq.' + s.id + '&select=id,customer_id,rep_id,center_id,channel,pkg_id,pkgs,lines,pkg_left,amount,don,status,created_at,paid_at,txn,cbm:callback->>method,cbr:callback->>byRep,cbl:callback->>later,cbv:callback->>via,cbn:callback->>note,pcc:callback->phonecc->>all,tash:callback->>Tashloumim&order=created_at.asc'),
+    all('auction_order?sale_id=eq.' + s.id + '&select=id,customer_id,rep_id,center_id,channel,kio:answers->>kiosk,pkg_id,pkgs,lines,pkg_left,amount,don,status,created_at,paid_at,txn,cbm:callback->>method,cbr:callback->>byRep,cbl:callback->>later,cbv:callback->>via,cbn:callback->>note,pcc:callback->phonecc->>all,tash:callback->>Tashloumim&order=created_at.asc'),
     tStats(s),
     db('auction_rep?sale_id=eq.' + s.id + '&select=id,code,name,grp,goal,active,kind&order=code.asc&limit=2000'),
     all('auction_customer?sale_id=eq.' + s.id + '&select=id,city')]);
@@ -870,7 +927,7 @@ async function report(s) {
     if (o.rep_id && reps[o.rep_id]) { const r = reps[o.rep_id]; r.amount += +o.amount; r.orders++; r.tickets += n; }
     { const ids = pkgIdsOf(o); ids.forEach(id => { if (pk[id]) { pk[id].sold++; pk[id].amount += +(s.pkgs.find(x => x.id === id) || {}).price || 0; } }); }
     if (pkgIdsOf(o).length === 1 && pk[o.pkg_id]) { const k = pk[o.pkg_id]; if (o.pkg_left) { k.leftTickets += +o.pkg_left.tickets || 0; k.leftCredit += +o.pkg_left.credit || 0; } }
-    const c = ch[o.channel] = ch[o.channel] || { channel: o.channel, orders: 0, amount: 0 }; c.orders++; c.amount += +o.amount;
+    const chk = o.channel === 'kiosk' && o.kio ? 'kiosk:' + o.kio : o.channel; const c = ch[chk] = ch[chk] || { channel: chk, orders: 0, amount: 0 }; c.orders++; c.amount += +o.amount;
     { const m = payOf(o), M = pm[m] = pm[m] || { method: m, orders: 0, amount: 0 }; M.orders++; M.amount += +o.amount + o.don;
       if (/^אשראי/.test(m)) { const I = instOf(o); if (I.n > 1) { inst.orders++; inst.amount += +o.amount + o.don; inst.first += I.p || 0; } }
       if (/^אצל נציג/.test(m)) { const rr = reps[+o.cbr] || reps[o.center_id] || reps[o.rep_id] || {}, key = (rr.code || '') + '|' + m, Q = pmRep[key] = pmRep[key] || { code: rr.code || '', name: rr.name || '', method: m.replace('אצל נציג: ', ''), orders: 0, amount: 0 }; Q.orders++; Q.amount += +o.amount + o.don; } }
@@ -925,7 +982,7 @@ async function viewData(s) {
   const cu = new Map(CU.map(c => [c.id, c])), rp = new Map((RP || []).map(r => [r.id, r]));
   const bon = o => String((o.answers || {}).bonus || '');
   const orders = O.map(o => { const c = cu.get(o.customer_id) || {}, a = o.answers || {}, r = rp.get(o.rep_id), I = instOfO(o), cb = o.callback || {};
-    return { id: o.id, no: o.id.slice(2, 10), at: o.paid_at || o.created_at, status: o.status, channel: o.channel, name: o.name || c.name || '', phone: o.phone || c.phone || '', phone2: a.phone2 || '', email: o.email || '', city: c.city || a.city || '', addr: c.addr || a.addr || '', nedName: a.nedName || '',
+    return { id: o.id, no: o.id.slice(2, 10), at: o.paid_at || o.created_at, status: o.status, channel: o.channel, kiosk: a.kiosk || '', name: o.name || c.name || '', phone: o.phone || c.phone || '', phone2: a.phone2 || '', email: o.email || '', city: c.city || a.city || '', addr: c.addr || a.addr || '', nedName: a.nedName || '',
       amount: +o.amount || 0, don: +o.don || 0, pkg: o.pkg_id || null, pkgs: pkgIdsOf(o), bonus: bon(o), lines: (o.lines || []).map(L => ({ p: L.p, n: +L.n || 0, pkg: +L.pkg || 0, bonus: +L.bonus || 0 })),
       rep: r ? { code: r.code, name: r.name || '' } : null, pay: payMethod(o), inst: I.n > 1 ? I : null, conf: cb.ConfirmationNumber || cb.Confirmation || '', note: cb.note || '' }; });
   return { orders, products: s.products.map(p => ({ id: p.id, num: p.num, name: p.name, price: +p.price })), pkgs: s.pkgs.map(k => ({ id: k.id, name: k.name, price: +k.price, kind: k.kind })),
@@ -1248,6 +1305,14 @@ module.exports = async (req, res) => {
       return json(res, 200, { ids, t });
     }
     /* תור קבלות נדרים (מצב אוטומטי): מופעל פעם בשעה מ-GitHub Actions (ops.yml), עד 3 קבלות בכל פנייה (מגבלת 50 פניות של Cloudflare). לא חושף מידע */
+    if (a === 'kiosk') { const s = await load(String(b.s || ''), true); if (!s) return json(res, 404, { error: 'nf', message: 'המכירה לא נמצאה' }); res.setHeader('Cache-Control', 'public, max-age=60'); return json(res, 200, kioskData(s)); }
+    if (a === 'kioskHook') {
+      const ip = String(req.headers['cf-connecting-ip'] || req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+      if (!KIOSK_IPS.includes(ip)) { console.error('kioskHook ip', ip); return json(res, 403, { error: 'ip' }); }
+      const F = kioskFields(b), slug = String(b.s || kGet(F, ['s', 'sale', 'מכירה']) || '');
+      const s = await load(slug, true); if (!s) return json(res, 404, { error: 'nf' });
+      const r = await kioskHook(s, b, ip); return json(res, r.st || 200, r);
+    }
     if (a === 'achCron') {
       const L = (await db("auction_sale?cfg->pay->ach->>mode=eq.auto&select=slug&limit=20").catch(() => [])) || []; let done = 0;
       for (const x of L) { if (done >= 3) break; const s = await load(x.slug, true); if (!s) continue; const r = await achRun(s, 3 - done).catch(e => ({ err: e.message })); done += r.done || 0; }
@@ -1743,6 +1808,7 @@ module.exports = async (req, res) => {
         return json(res, 200, { ok: j.Result === 'OK', url, existing: j.Existing || '', message: j.Message || '', changed: j.Changed }); } catch (e) { return json(res, 502, { error: 'ned', message: 'אין תשובה מנדרים: ' + e.message }); }
     }
     /* קבלה בנדרים על תשלום שלא באשראי רגיל: לרכישה אחת (one, עם type/asmahta/skipDouble לבחירה), רשימת הממתינות (list), או עד 4 בלחיצה (all) */
+    if (a === 'kioskBad') { const L = (((await loadSetting('kioskbad:' + s.id).catch(() => null)) || {}).L || []).map(x => ({ at: x.at, why: x.why, raw: x.raw })); return json(res, 200, { L }); }
     if (a === 'nedAch') {
       const P = (s.cfg || {}).pay || {}; if (!P.apiKey) return json(res, 400, { error: 'key', message: 'חסר מפתח API של נדרים (npk_) בהגדרות הסליקה' });
       if (b.one) { if (!/^au[0-9a-f]{22}$/.test(String(b.one))) return json(res, 400, { error: 'id' }); const r = await nedAch(s, String(b.one), { type: b.type, asmahta: b.asmahta, skipDouble: !!b.skipDouble, rcpType: b.rcpType, force: !!b.force, by: u.email }).catch(e => ({ err: e.message })); return json(res, 200, r); }
