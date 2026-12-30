@@ -24,6 +24,10 @@ jobs:
         # קבלות נדרים על תשלומים שלא באשראי (מזומן, צ'ק, העברה): מה שממתין בתור, עד 18 בשעה (המגבלה של נדרים: 20)
         if: github.event.schedule == '17 * * * 0-5' || github.event_name == 'workflow_dispatch'
         run: for i in 1 2 3 4 5 6; do curl -fsS --max-time 60 'https://www.myluach.org/api/pricing?c=_auction&a=achCron' || true; echo; done
+      - name: kiosk forms
+        # משיכת טפסים ששולמו בעמדות נדרים (למכירות שהגדירו מספר טופס), בלי Callback
+        if: github.event.schedule == '17 * * * 0-5' || github.event_name == 'workflow_dispatch'
+        run: curl -fsS --max-time 60 'https://www.myluach.org/api/pricing?c=_auction&a=kioskPull' || true
       - name: health
         if: github.event.schedule == '43 5 * * 0-5' || github.event_name == 'workflow_dispatch'
         run: curl -fsS --max-time 60 'https://www.myluach.org/api/pricing?c=_ops&a=health' || true

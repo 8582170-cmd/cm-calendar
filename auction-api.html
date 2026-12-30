@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>API של המכירה הסינית · MyLuach</title>
+<meta name="description" content="תיעוד הממשק לחיבור מכירה סינית ב-MyLuach לכל אתר, אפליקציה או עמדה: מוצרים, חישוב סכום ודיווח רכישה עם בדיקה מול נדרים פלוס.">
+<link rel="icon" href="/assets/logo.svg?v=2" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Frank+Ruhl+Libre:wght@500;700&display=swap">
+<style>
+:root{--ink:#1d2433;--mut:#5b6476;--line:#e3e6ec;--bg:#f7f6f2;--card:#fff;--acc:#8a5a14;--code:#f3f1ea}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.7 Heebo,Arial,sans-serif}
+main{max-width:920px;margin:0 auto;padding:28px 18px 80px}
+h1{font-family:"Frank Ruhl Libre",serif;font-size:32px;margin:0 0 6px}
+h2{font-size:21px;margin:38px 0 10px;padding-top:10px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:22px 0 6px}
+p{margin:8px 0}
+.sub{color:var(--mut);margin:0 0 18px}
+nav.toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin:18px 0}
+nav.toc a{color:var(--acc);text-decoration:none}nav.toc a:hover{text-decoration:underline}
+nav.toc ol{margin:4px 0;padding-inline-start:20px}
+code{background:var(--code);padding:1px 6px;border-radius:5px;font:13.5px/1.5 ui-monospace,Consolas,monospace;direction:ltr;unicode-bidi:embed}
+pre{background:#1f2430;color:#e8e6df;padding:14px 16px;border-radius:10px;overflow:auto;direction:ltr;text-align:left;font:13px/1.55 ui-monospace,Consolas,monospace;margin:10px 0}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th{background:#f1efe8;font-weight:700}
+tr:last-child td{border-bottom:0}
+.note{background:#fff8e6;border:1px solid #f0dca8;border-radius:10px;padding:10px 14px;margin:12px 0}
+.ok{background:#eef8f0;border:1px solid #cfe8d5;border-radius:10px;padding:10px 14px;margin:12px 0}
+.m{display:inline-block;font:700 12px ui-monospace,Consolas,monospace;padding:2px 7px;border-radius:5px;background:#e7eefc;color:#1d4ed8;direction:ltr}
+.m.post{background:#e9f7ee;color:#15803d}
+footer{color:var(--mut);font-size:13px;margin-top:40px}
+</style>
+</head>
+<body>
+<main>
+<h1>API של המכירה הסינית</h1>
+<p class="sub">חיבור כל מכירה ב־MyLuach לכל אתר, אפליקציה, עמדה או מערכת חיצונית. ממשק אחד לכל המכירות: שם המכירה נשלח כמשתנה.</p>
+
+<nav class="toc"><b>תוכן</b><ol>
+<li><a href="#flow">איך זה עובד</a></li>
+<li><a href="#basics">כללי</a></li>
+<li><a href="#catalog">1. מוצרים, מחירים וחבילות</a></li>
+<li><a href="#quote">2. חישוב סכום לפני חיוב</a></li>
+<li><a href="#order">3. דיווח רכישה אחרי תשלום</a></li>
+<li><a href="#security">אבטחה: למה אי אפשר לרשום רכישה בלי תשלום</a></li>
+<li><a href="#errors">שגיאות וניסיונות חוזרים</a></li>
+<li><a href="#nedarim">טופס בעמדות נדרים פלוס: Callback או משיכה</a></li>
+<li><a href="#example">דוגמה מלאה</a></li>
+</ol></nav>
+
+<h2 id="flow">איך זה עובד</h2>
+<ol>
+<li><b>טוענים את הרשימה</b> (קריאה 1): המוצרים, המחירים והחבילות של המכירה, כפי שהם מוגדרים באתר באותו רגע.</li>
+<li><b>הקונה בוחר</b> חבילה (לא חובה), מוצרים וכמות כרטיסים לכל מוצר.</li>
+<li><b>מבקשים מהאתר את הסכום</b> (קריאה 2). את הסכום לחיוב מחשב תמיד האתר, כולל מחיר החבילה וכרטיסים מעבר לחבילה, ולא הממשק.</li>
+<li><b>מחייבים בנדרים פלוס</b> את הסכום הזה, במוסד של המכירה (המספר מופיע בהגדרות הסליקה של המכירה).</li>
+<li><b>מדווחים</b> (קריאה 3): מספר העסקה בנדרים, הבחירה ופרטי הקונה. האתר בודק את העסקה מול נדרים, ורק אז יוצר הזמנה ששולמה עם כרטיסים ומחזיר את מספרי הכרטיסים.</li>
+</ol>
+<div class="ok">הכסף נכנס ישירות למוסד של הארגון בנדרים פלוס. האתר לא סולק ולא מחזיק כסף.</div>
+
+<h2 id="basics">כללי</h2>
+<table>
+<tr><th style="width:28%">כתובת בסיס</th><td><code>https://www.myluach.org/api/pricing?c=_auction</code></td></tr>
+<tr><th>שם המכירה</th><td>הפרמטר <code>s</code>, למשל <code>s=otzroteinu</code>. זה החלק אחרי <code>?s=</code> בכתובת דף המכירה.</td></tr>
+<tr><th>פעולה</th><td>הפרמטר <code>a</code>: <code>kiosk</code>, <code>kioskQuote</code> או <code>kioskOrder</code>.</td></tr>
+<tr><th>פורמט</th><td>JSON בקידוד UTF-8, גם בבקשה (<code>Content-Type: application/json</code>) וגם בתשובה. ב־GET אפשר לשלוח את הפרמטרים בכתובת.</td></tr>
+<tr><th>הרשאה</th><td>לא צריך מפתח. כל רכישה נבדקת מול נדרים פלוס (ראו <a href="#security">אבטחה</a>).</td></tr>
+<tr><th>קוד מוצר</th><td>מספר המוצר באתר, כמו בקטלוג ובקו הטלפון (למשל <code>"105"</code>).</td></tr>
+<tr><th>קוד חבילה</th><td><code>P</code> ואחריו מספר החבילה (למשל <code>"P1"</code>). מופיע בתשובה של קריאה 1.</td></tr>
+<tr><th>סכומים</th><td>בשקלים, מספר עם עד שתי ספרות אחרי הנקודה.</td></tr>
+<tr><th>שבת וחג</th><td>המכירה סגורה בשבת ובחג, וגם הממשק לא אמור למכור בהם (<code>sale.open</code> יהיה <code>false</code>).</td></tr>
+</table>
+
+<h2 id="catalog">1. מוצרים, מחירים וחבילות</h2>
+<p><span class="m">GET</span> <code>/api/pricing?c=_auction&amp;a=kiosk&amp;s=otzroteinu</code></p>
+<p>מומלץ לרענן כל 10 דקות, ובתחילת כל רכישה אם עברו יותר מ־10 דקות. התשובה נשמרת במטמון עד דקה.</p>
+<pre><code>{
+  "sale": { "s": "otzroteinu", "title": "אוצרותינו - אמא במשמרת", "open": true },
+  "products": [
+    { "code": "105", "name": "שעון קיר בסגנון עתיק", "price": 10, "draws": 1 }
+  ],
+  "packages": [
+    { "code": "P1", "name": "אוצר הנחת", "price": 365, "kind": "free",
+      "tickets": 40, "maxPerProduct": 3, "products": ["102", "103", "105"] },
+    { "code": "P2", "name": "אוצר הברכה", "price": 540, "kind": "fixed",
+      "perProduct": 1, "allCatalog": true }
+  ]
+}</code></pre>
+<table>
+<tr><th style="width:30%">שדה</th><th>משמעות</th></tr>
+<tr><td><code>sale.open</code></td><td><code>false</code>: המכירה סגורה (או שבת וחג). לא מוכרים.</td></tr>
+<tr><td><code>products[].code</code></td><td>קוד המוצר (מספר המוצר באתר)</td></tr>
+<tr><td><code>products[].price</code></td><td>מחיר כרטיס אחד</td></tr>
+<tr><td><code>products[].draws</code></td><td>כמה זוכים יוגרלו במוצר</td></tr>
+<tr><td><code>packages[].kind</code></td><td><code>free</code> = הקונה בוחר כרטיסים בתוך החבילה. <code>fixed</code> = חבילה קבועה</td></tr>
+<tr><td><code>packages[].tickets</code></td><td>בחבילת בחירה: כמה כרטיסים בוחרים בה</td></tr>
+<tr><td><code>packages[].maxPerProduct</code></td><td>מקסימום כרטיסים מהחבילה לכל מוצר (ריק = בלי הגבלה)</td></tr>
+<tr><td><code>packages[].products</code></td><td>המוצרים שמותר לבחור בחבילה (ריק = כל המוצרים)</td></tr>
+<tr><td><code>packages[].allCatalog</code></td><td>חבילה קבועה שנותנת <code>perProduct</code> כרטיסים בכל מוצר בקטלוג. לא בוחרים מוצרים</td></tr>
+<tr><td><code>packages[].comp</code></td><td>חבילה קבועה עם הרכב: רשימת <code>{code, n}</code></td></tr>
+</table>
+
+<h2 id="quote">2. חישוב סכום לפני חיוב</h2>
+<p><span class="m post">POST</span> <code>/api/pricing?c=_auction&amp;a=kioskQuote&amp;s=otzroteinu</code></p>
+<p>מחזירה את הסכום המדויק לחיוב ואת פירוט הכרטיסים. לא יוצרת הזמנה.</p>
+<pre><code>{
+  "pkgs":  [ { "code": "P1" } ],
+  "items": [ { "code": "105", "qty": 2 }, { "code": "301", "qty": 1 } ]
+}</code></pre>
+<p>תשובה:</p>
+<pre><code>{
+  "ok": true,
+  "amount": 375,
+  "tickets": 41,
+  "pkgPrice": 365,
+  "extra": 10,
+  "left": { "tickets": 0 },
+  "lines": [
+    { "code": "105", "name": "שעון קיר בסגנון עתיק", "tickets": 2, "fromPkg": 2, "bonus": 0 },
+    { "code": "301", "name": "...", "tickets": 1, "fromPkg": 0, "bonus": 0 }
+  ]
+}</code></pre>
+<ul>
+<li><code>pkgs</code> לא חובה. אפשר גם <code>"pkg": "P1"</code>. כמה חבילות: כמה פריטים, או <code>"qty"</code> בחבילה.</li>
+<li><code>left.tickets</code>: כמה כרטיסים עוד אפשר לבחור בחבילה. אפשר להציג לקונה "נבחרו X מתוך Y".</li>
+<li>בחירה לא תקינה (מוצר לא קיים, חריגה מכללי החבילה) מחזירה <code>{"ok": false, "error": "items", "message": "..."}</code> עם הודעה בעברית להצגה.</li>
+</ul>
+
+<h2 id="order">3. דיווח רכישה אחרי תשלום</h2>
+<p><span class="m post">POST</span> <code>/api/pricing?c=_auction&amp;a=kioskOrder&amp;s=otzroteinu</code></p>
+<p>נשלחת מיד אחרי תשלום מוצלח בנדרים פלוס.</p>
+<pre><code>{
+  "txn": "12345678",
+  "pkgs":  [ { "code": "P1" } ],
+  "items": [ { "code": "105", "qty": 2 }, { "code": "301", "qty": 1 } ],
+  "name": "דוד כהן",
+  "phone": "0521234567",
+  "email": "",
+  "device": "בית הכנסת הגדול"
+}</code></pre>
+<table>
+<tr><th style="width:22%">שדה</th><th style="width:12%">חובה</th><th>משמעות</th></tr>
+<tr><td><code>txn</code></td><td>כן</td><td>מספר העסקה בנדרים פלוס (TransactionId, ספרות בלבד)</td></tr>
+<tr><td><code>items</code>, <code>pkgs</code></td><td>כן</td><td>אותה בחירה שנשלחה לחישוב (לפחות מוצר או חבילה)</td></tr>
+<tr><td><code>name</code></td><td>כן</td><td>שם מלא של הקונה</td></tr>
+<tr><td><code>phone</code> / <code>email</code></td><td>אחד מהם</td><td>לפחות אחד. אם יש מייל, הקונה מקבל את מספרי הכרטיסים גם במייל</td></tr>
+<tr><td><code>device</code></td><td>לא</td><td>שם העמדה או המקום. מופיע בהזמנות ובדוחות כ"עמדה · השם"</td></tr>
+</table>
+<p>תשובה, כשהעסקה נבדקה ונמצאה תקינה:</p>
+<pre><code>{
+  "ok": true,
+  "order": "au4bf9c01f437d0c93bc0257",
+  "orderNo": 1620,
+  "status": "paid",
+  "amount": 375,
+  "tickets": [
+    { "code": "105", "name": "שעון קיר בסגנון עתיק", "serials": [12001, 12002] },
+    { "code": "301", "name": "...", "serials": [12003] }
+  ],
+  "message": "תודה! מספר ההזמנה 1620"
+}</code></pre>
+<ul>
+<li><b>קריאה חוזרת עם אותו <code>txn</code></b> מחזירה את אותה תשובה (עם <code>"dup": true</code>) ולא יוצרת כרטיסים נוספים. בטוח לנסות שוב אחרי ניתוק.</li>
+<li><b>אם הסכום בנדרים שונה מהמחיר</b>, או שלא ניתן לבדוק מול נדרים כרגע: ההזמנה נרשמת "ממתינה לבדיקה", בלי כרטיסים. התשובה: סטטוס HTTP 202 ו־<code>{"ok": true, "held": true, "message": "הרכישה נקלטה ותאושר על ידי מנהל המכירה"}</code>. מציגים לקונה את ההודעה, ולא מחייבים שוב.</li>
+<li>הרכישה נקלטת גם אם המכירה נסגרה בינתיים: מי ששילם לא נשאר בלי כרטיסים.</li>
+</ul>
+
+<h2 id="security">אבטחה: למה אי אפשר לרשום רכישה בלי תשלום</h2>
+<p>לכל דיווח האתר שואל את נדרים פלוס, עם מפתח ה־API של המוסד של המכירה, על העסקה עצמה. כרטיסים מונפקים רק אם:</p>
+<ul>
+<li>העסקה קיימת ושייכת למוסד של המכירה;</li>
+<li>הסכום שחויב שווה לסכום שהאתר מחשב לבחירה, בשקלים;</li>
+<li>העסקה בוצעה ב־3 הימים האחרונים;</li>
+<li>מספר העסקה לא שימש כבר להזמנה אחרת, בשום מכירה, ולא שייך לרכישה באתר או בטלפון.</li>
+</ul>
+<div class="note">כדי שהבדיקה תעבוד, מנהל המכירה צריך לשמור את מפתח ה־API של נדרים (מתחיל ב־<code>npk_</code>) בניהול המכירה ← סליקה. בלי מפתח, כל רכישה נרשמת "ממתינה לבדיקה" ומאושרת ידנית.</div>
+
+<h2 id="errors">שגיאות וניסיונות חוזרים</h2>
+<p>שגיאה מוחזרת כ־<code>{"ok": false, "error": "&lt;קוד&gt;", "message": "&lt;הודעה בעברית&gt;"}</code>. את <code>message</code> אפשר להציג לקונה כמו שהיא.</p>
+<table>
+<tr><th style="width:16%">קוד</th><th style="width:10%">HTTP</th><th>מתי</th><th>מה עושים</th></tr>
+<tr><td><code>nf</code></td><td>404</td><td>המכירה לא נמצאה (שם שגוי)</td><td>בודקים את <code>s</code></td></tr>
+<tr><td><code>closed</code></td><td>200</td><td>בחישוב: המכירה סגורה</td><td>לא מאפשרים תשלום</td></tr>
+<tr><td><code>items</code></td><td>200 / 400</td><td>בחירה לא תקינה</td><td>מציגים הודעה ומחזירים לבחירה</td></tr>
+<tr><td><code>txn</code></td><td>400</td><td>חסר מספר עסקה</td><td>שולחים את TransactionId</td></tr>
+<tr><td><code>buyer</code></td><td>400</td><td>חסר שם, או טלפון ומייל</td><td>משלימים פרטים ושולחים שוב</td></tr>
+<tr><td><code>notfound</code></td><td>404</td><td>העסקה לא נמצאה בנדרים</td><td>בודקים את המספר. אם התשלום עבר, מנסים שוב בעוד דקה</td></tr>
+<tr><td><code>used</code></td><td>409</td><td>העסקה כבר שימשה לרכישה אחרת</td><td>לא מנפיקים. פונים למנהל המכירה</td></tr>
+<tr><td><code>old</code></td><td>409</td><td>העסקה ישנה מ־3 ימים</td><td>פונים למנהל המכירה</td></tr>
+</table>
+<p><b>דיווח שלא הצליח בגלל תקלת רשת:</b> הכסף כבר נגבה, ולכן הדיווח חייב להגיע. מנסים שוב אחרי 2, 5 ו־15 שניות עם אותו <code>txn</code>. אם עדיין נכשל, מציגים לקונה "התשלום התקבל, מספרי הכרטיסים יישלחו בהמשך", שומרים את הדיווח ומנסים ברקע כל דקה, עד 24 שעות. מומלץ זמן המתנה מרבי של 15 שניות לקריאה.</p>
+
+<h2 id="nedarim">טופס בעמדות נדרים פלוס: Callback או משיכה</h2>
+<p>טופס אחד שנדרים פלוס בונים מתאים לכל המכירות. הטופס טוען את הרשימה מקריאה 1 (עם שם המכירה בכתובת), והרכישות מגיעות לאתר באחת משתי הדרכים:</p>
+<h3>א. Callback (בתשלום אצל נדרים)</h3>
+<p>אחרי כל תשלום מוצלח נדרים שולחים JSON לכתובת:</p>
+<p><code>https://www.myluach.org/api/pricing?c=_auction&amp;a=kioskHook&amp;s=otzroteinu</code></p>
+<ul>
+<li>האתר מקבל רק מהכתובות הקבועות של נדרים: <code>18.194.219.73</code>, <code>18.196.146.117</code>, ובודק שמספר המוסד תואם למכירה.</li>
+<li>השדות בכל צורה של שם וערך (אובייקט, או מערך של <code>{"Name": ..., "Value": ...}</code>). שמות שהאתר מזהה: <code>TransactionId</code>, <code>MosadId</code>, <code>Amount</code>, <code>name</code> (או "שם מלא"), <code>phone</code> (או "טלפון"), <code>mail</code>, <code>kiosk</code> (או "עמדה"). לכל מוצר: שדה בשם קוד המוצר והכמות כערך (<code>"105": "2"</code>). לכל חבילה: <code>"P1": "1"</code>.</li>
+<li>רכישה שלא נקלטה (למשל בלי מוצרים מוכרים) נשמרת בניהול המכירה ← סליקה, לרישום ידני.</li>
+</ul>
+<h3>ב. משיכה (חינם)</h3>
+<p>האתר מושך מנדרים פעם בשעה את רשומות הטופס החדשות ששולמו (פעולת <code>GetJson</code> של הטפסים), ובודק כל עסקה כמו בקריאה 3. ההגדרה בניהול המכירה ← סליקה: מספר הטופס, ו־<code>GetJsonParam</code> שבו השמות בצד שמאל הם השמות שלנו:</p>
+<pre><code>{"name":"Field7","phone":"Field9","kiosk":"Field2","105":"Field12","P1":"Field13"}</code></pre>
+<p>במשיכה הקונה לא רואה את מספרי הכרטיסים במסך העמדה (הם נשלחים במייל, אם נמסר), ויש עיכוב של עד שעה. אפשר גם ללחוץ "משיכה עכשיו" בניהול.</p>
+
+<h2 id="example">דוגמה מלאה</h2>
+<pre><code># 1. רשימה
+curl 'https://www.myluach.org/api/pricing?c=_auction&amp;a=kiosk&amp;s=otzroteinu'
+
+# 2. חישוב
+curl -X POST 'https://www.myluach.org/api/pricing?c=_auction&amp;a=kioskQuote&amp;s=otzroteinu' \
+  -H 'Content-Type: application/json' \
+  -d '{"items":[{"code":"105","qty":2}]}'
+# =&gt; {"ok":true,"amount":20,...}
+
+# 3. חיוב של 20 ש"ח בנדרים פלוס, במוסד של המכירה =&gt; TransactionId 12345678
+
+# 4. דיווח
+curl -X POST 'https://www.myluach.org/api/pricing?c=_auction&amp;a=kioskOrder&amp;s=otzroteinu' \
+  -H 'Content-Type: application/json' \
+  -d '{"txn":"12345678","items":[{"code":"105","qty":2}],"name":"דוד כהן","phone":"0521234567","device":"עמדה 3"}'</code></pre>
+
+<footer>MyLuach · <a href="/">myluach.org</a></footer>
+</main>
+</body>
+</html>
