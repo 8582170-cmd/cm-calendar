@@ -1068,16 +1068,25 @@ function repReplay(s, R, ans, ph, known, drafts) {
   return st;
 }
 const cleanName = x => String(x || '').replace(/[^\u05d0-\u05eaA-Za-z\s'"\-.]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
-async function knownOf(s, phone) {
-  const K = { answers: {} };
+/* מה כבר ידוע על כל טלפון בשיחה (שם, עיר, כתובת, תשובות קודמות, מזומן שממתין): 3 פניות למסד לכל הטלפונים יחד.
+   (קודם: 3 פניות לכל טלפון בכל הקשה, ובשיחה עם הרבה רוכשים זה עבר את מגבלת 50 הפניות של Cloudflare) */
+async function knownAll(s, phones) {
+  const P = [...new Set(phones.filter(p => /^\d{9,12}$/.test(String(p))))].slice(0, 60), out = {};
+  phones.forEach(p => { out[p] = { answers: {}, name: '', city: '', addr: '', cash: [] }; });
+  if (!P.length) return out;
+  const inP = 'phone=in.(' + P.join(',') + ')';
   try {
-    const cu = (await db('auction_customer?sale_id=eq.' + s.id + '&phone=eq.' + phone + '&select=name,city,addr&limit=1').catch(() => []))[0] || {};
-    K.name = cu.name || ''; K.city = cu.city || ''; K.addr = cu.addr || '';
-    const O = (await db('auction_order?sale_id=eq.' + s.id + '&phone=eq.' + phone + '&answers=not.is.null&select=answers&order=created_at.desc&limit=5').catch(() => [])) || [];
-    O.slice().reverse().forEach(o => Object.assign(K.answers, o.answers || {}));
-    K.cash = ((await db('auction_order?sale_id=eq.' + s.id + '&phone=eq.' + phone + '&status=eq.pending&select=id,amount,lines,callback,rep_id&order=created_at.desc&limit=10').catch(() => [])) || []).filter(o => o.callback && o.callback.cash);
+    const [CU, OA, OC] = await Promise.all([
+      db('auction_customer?sale_id=eq.' + s.id + '&' + inP + '&select=phone,name,city,addr&order=id.asc&limit=' + (P.length * 5)).catch(() => []),
+      db('auction_order?sale_id=eq.' + s.id + '&' + inP + '&answers=not.is.null&select=phone,answers&order=created_at.desc&limit=' + Math.min(1000, P.length * 20)).catch(() => []),
+      db('auction_order?sale_id=eq.' + s.id + '&' + inP + '&status=eq.pending&select=id,phone,amount,lines,callback,rep_id&order=created_at.desc&limit=' + Math.min(1000, P.length * 20)).catch(() => [])]);
+    (CU || []).forEach(c => { const K = out[c.phone]; if (K && !K.seen) { K.seen = 1; K.name = c.name || ''; K.city = c.city || ''; K.addr = c.addr || ''; } });
+    const per = {}; (OA || []).forEach(o => { const L = per[o.phone] = per[o.phone] || []; if (L.length < 5) L.push(o); });
+    Object.entries(per).forEach(([p, L]) => { const K = out[p]; if (K) L.slice().reverse().forEach(o => Object.assign(K.answers, o.answers || {})); });
+    const pc = {}; (OC || []).forEach(o => { const n = pc[o.phone] = (pc[o.phone] || 0) + 1; const K = out[o.phone]; if (K && n <= 10 && o.callback && o.callback.cash) K.cash.push(o); });
   } catch (e) { /* בלי מידע קודם שואלים הכול */ }
-  return K;
+  Object.values(out).forEach(K => { delete K.seen; });
+  return out;
 }
 const recBase = (call, i, key) => 'rec' + crypto.createHash('sha256').update(call + ':' + i + ':' + key).digest('hex').slice(0, 14);
 function recFx(j, call, i, s) {
@@ -1128,8 +1137,7 @@ async function repFlow(s, q, ans, call, ph, out, bye, off = 0) {
   const drafts = st.rep ? await repDrafts(s, st.rep.id, dId) : [];
   if (drafts.length) st = repReplay(s, R, ans, ph, undefined, drafts);
   if (st.phones.length) { /* מי שכבר רשום בטלפון הזה במכירה לא נשאל שוב על שם, עיר ושאר הפרטים */
-    const known = {};
-    await Promise.all(st.phones.map(async p => { known[p] = await knownOf(s, p); })); /* במקביל: בשיחה עם כמה רוכשים לא מחכים לכל אחד בתורו */
+    const known = await knownAll(s, st.phones); /* כל הטלפונים בשיחה: 3 פניות למסד ביחד */
     st = repReplay(s, R, ans, ph, known, drafts);
   }
   if (st.fail) BAD.set(bk, { n: ((bd && Date.now() - bd.at < 30 * 60e3) ? bd.n : 0) + 1, at: Date.now() });
@@ -1891,4 +1899,4 @@ async function repMeFlow(s, ans, ph, out, bye, off = 0, q = {}, call = '') {
     const more = (bPg + 1) * 10 < bL.length; return rd(buysSay(bL, bPg).concat(more ? [T('להמשך הפירוט הקישו 1, לחזרה לתפריט הקישו 2')] : [T('אין רכישות נוספות'), MENU]), 1, 1, more ? '1.2.' + okB : MI.map(x => KY[x[1]]).concat('9', okB).join('.')); }
   return rd(pre.concat(MENU), 1, 1, MI.map(x => KY[x[1]]).concat('9', okB).join('.'));
 }
-module.exports.replay = replay; module.exports.MSG = MSG; module.exports.partsOf = partsOf; module.exports._cart = { cartRow, markCart, startOf };
+module.exports.replay = replay; module.exports.MSG = MSG; module.exports.partsOf = partsOf; module.exports._cart = { cartRow, markCart, startOf }; module.exports._knownAll = knownAll;

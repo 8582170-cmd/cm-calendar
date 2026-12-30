@@ -49,7 +49,7 @@ async function run0(handler, context, extraQuery) {
     else if (/x-www-form-urlencoded/.test(ct)) body = Object.fromEntries(new URLSearchParams(txt));
     else body = txt;
   }
-  { const st = ALS.getStore(); if (st) st.label = (url.pathname + ' ' + [query.c, query.a, body && typeof body === 'object' ? body.a || body.action || body.act : ''].filter(Boolean).join(' ')).slice(0, 80); }
+  { const st = ALS.getStore(); if (st) st.label = (url.pathname + ' ' + [query.c, query.a, body && typeof body === 'object' ? body.a || body.action || body.act : '', /* שלוחה טלפונית: סוג השלוחה וכמה הקשות כבר היו בשיחה, כדי לדעת איזה שלב עבר את המגבלה */ query.k ? (query.mode || 'main') + ' x' + Object.keys(query).filter(k => /^X\d+$/.test(k)).length : ''].filter(Boolean).join(' ')).slice(0, 80); }
   const req = { method: request.method, url: url.pathname + url.search, headers, query, body, rawBody: typeof txt === 'string' ? txt : undefined };
   const out = { status: 200, headers: new Headers(), chunks: [] };
   let done; const finished = new Promise(r => { done = r; });
