@@ -152,7 +152,7 @@ function cfgOf(s) {
   const c = s.cfg || {};
   return { title: c.title || s.name || '', sub: c.sub || '', drawAt: c.drawAt || '', drawTime: c.drawTime || '', winners: c.winners !== false, cd: { open: !(c.cd && c.cd.open === false), close: !(c.cd && c.cd.close === false), draw: !(c.cd && c.cd.draw === false) }, openAt: c.openAt || '', closeAt: c.closeAt || '', phoneLine: c.phoneLine || '', goal: +c.goal || 0,
     repWeb: ['start', 'end', 'both', 'after', 'off'].includes(c.repWeb) ? c.repWeb : 'end', repPhone: ['start', 'pay', 'both', 'after', 'last', 'off'].includes(c.repPhone) ? c.repPhone : 'pay', repAfterWeb: !!c.repAfterWeb || c.repWeb === 'after', repAfterPhone: !!c.repAfterPhone || c.repPhone === 'after', /* לבקש קוד נציג גם אחרי התשלום (למי שלא הקיש לפני) */
-    expIn: c.expMode === 'in', repSkip: c.repSkip !== false, priceMode: c.priceMode === 'one' ? 'one' : 'each',
+    expIn: c.expMode === 'in', giftNote: c.giftNote || '', repSkip: c.repSkip !== false, priceMode: c.priceMode === 'one' ? 'one' : 'each',
     allowUnpaid: c.allowUnpaid === true, repOrders: ['pending', 'paid'].includes(c.repOrders) ? c.repOrders : 'off', cashRep: c.cashRep === true, repCard: c.repCard === true, repPay: payList(c.repPay) || ['cash'], hearCart: c.hearCart === true,
     winNames: ['first', 'full', 'init'].includes(c.winNames) ? c.winNames : '', winCity: c.winCity !== false, progress: { on: !!(c.progress && c.progress.on), amount: !(c.progress && c.progress.amount === false), reps: !(c.progress && c.progress.reps === false), groups: !(c.progress && c.progress.groups === false), products: !(c.progress && c.progress.products === false) },
     color: /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '', logo: /^https:\/\//.test(c.logo || '') ? c.logo : '', terms: c.terms || '',
@@ -748,6 +748,7 @@ function cleanCfg(old, b) {
   str('title', 120); str('sub', 600); str('drawAt', 120); str('phoneLine', 30); str('terms', 20000); str('color', 7); str('logo', 400); str('banner', 400); str('video', 400);
   if (b.termsAgree != null) c.termsAgree = !!b.termsAgree;
   if (b.kiosk && typeof b.kiosk === 'object') { const tf = String(b.kiosk.tofes || '').replace(/\D/g, '').slice(0, 10); let pa = String(b.kiosk.param || '').trim().slice(0, 4000); if (pa) { try { const o = JSON.parse(pa); pa = o && typeof o === 'object' && !Array.isArray(o) ? JSON.stringify(o) : ''; } catch (e) { pa = ''; } } c.kiosk = tf ? { tofes: tf, param: pa } : null; }
+  if (b.giftNote != null) c.giftNote = String(b.giftNote).trim().slice(0, 400); /* הודעה למי שקיבל מתנת בונוס (דף התודה ושלוחת הקונים) */
   if (b.expMode != null) c.expMode = b.expMode === 'in' ? 'in' : 'sep'; /* תוקף הכרטיס: sep = חודש ושנה בשדות שלנו (ברירת מחדל), in = בתוך הטופס של נדרים */
   /* הודעה לרוכשים: פס בראש דף המכירה (אחרי הפתיחה). on + text */
   if (b.notice && typeof b.notice === 'object') c.notice = { on: b.notice.on === true, text: String(b.notice.text || '').replace(/\r/g, '').slice(0, 1500), mode: ['bar', 'pop', 'both'].includes(b.notice.mode) ? b.notice.mode : 'bar' };
@@ -1303,9 +1304,9 @@ module.exports = async (req, res) => {
     }
     if (a === 'status') {
       const id = String(b.id || ''); if (!/^au[0-9a-f]{22}$/.test(id)) return json(res, 400, { error: 'id' });
-      const L = await db('auction_order?id=eq.' + id + '&select=id,sale_id,status,amount,don,no,rep_id&limit=1'); const o = L && L[0]; if (!o) return json(res, 404, { error: 'no order' });
+      const L = await db('auction_order?id=eq.' + id + '&select=id,sale_id,status,amount,don,no,rep_id,gift:answers->>bonus&limit=1'); const o = L && L[0]; if (!o) return json(res, 404, { error: 'no order' });
       const S2 = await db('auction_sale?id=eq.' + o.sale_id + '&select=slug&limit=1'), s = S2 && S2[0] && await load(S2[0].slug);
-      return json(res, 200, { status: o.status, amount: +o.amount, don: +o.don || 0, no: o.status === 'paid' ? o.no || null : null, rep: !!o.rep_id, tickets: o.status === 'paid' && s ? await ticketsOf(o, s) : [] });
+      return json(res, 200, { status: o.status, amount: +o.amount, don: +o.don || 0, no: o.status === 'paid' ? o.no || null : null, rep: !!o.rep_id, gift: o.status === 'paid' ? String(o.gift || '').slice(0, 300) : '', giftNote: o.status === 'paid' && o.gift && s ? (cfgOf(s).giftNote || '') : '', tickets: o.status === 'paid' && s ? await ticketsOf(o, s) : [] });
     }
     /* בדיקת קוד נציג (או טלפון של נציג) בזמן ההקלדה: מחזיר רק את שם הנציג, כדי שהקונה יראה על שם מי הרכישה תירשם */
     /* סל שנשאר בדפדפן אחרי תשלום שהדף שלו נתקע: האם יש רכישה ששולמה (ב-7 הימים האחרונים) עם אותו טלפון או מייל ובדיוק אותם כרטיסים וחבילות. מחזיר רק כן/לא */

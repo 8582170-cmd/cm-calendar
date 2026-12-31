@@ -1551,7 +1551,8 @@ module.exports = async (req, res) => {
             const r = await A().autoPaid(o.id, s.id, { txn: 'YM-' + (code + '-' + call).slice(0, 60), callback: rec }), no = (r && r.order && r.order.no) || o.no;
             if (r && r.late) return bye(T('התשלום התקבל, אבל המכירה כבר נסגרה, ולכן עוד לא הונפקו כרטיסים. מנהל המכירה יחזור אליכם'));
             await A().nedHookApply(s, o.id).catch(e => console.error('ned hook apply', e.message)); /* השם שימות קלטו, אם עדכון נדרים כבר הגיע */
-            const P1 = [M(s, 'paidOk')].concat(noSay(no), said({ serials: await serials() }));
+            const gN = String(A().cfgOf(s).giftNote || '').trim(), gS = String((o.answers || {}).bonus || '').trim(); /* קיבל מתנת בונוס: ההודעה של המכירה (מתי ואיך המתנה תגיע) */
+            const P1 = [M(s, 'paidOk')].concat(noSay(no), said({ serials: await serials() }), gN && gS ? [T(gN.replace(/\s*\n+\s*/g, ', '))] : []);
             return c.repAfterPhone && !o.rep_id && !(o.answers || {}).pendRep ? askRQ(P1) : fin(P1);
           }
           await db('auction_order?id=eq.' + o.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'failed', callback: rec }) }).catch(() => {});
