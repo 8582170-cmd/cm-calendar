@@ -1714,9 +1714,12 @@ module.exports = async (req, res) => {
       /* שיוך ידני של מתרים לרכישה (או הסרה): נרשם ב-answers.repLog מי שינה, ממה למה ומתי */
       if (b.do === 'setRep') {
         let to = null; if (b.rep != null && b.rep !== '') { const R1 = (await db('auction_rep?id=eq.' + (+b.rep || 0) + '&sale_id=eq.' + s.id + '&select=id,code,name&limit=1').catch(() => []))[0]; if (!R1) return json(res, 404, { error: 'rep', message: 'המתרים לא נמצא' }); to = R1.id; }
-        if ((o.rep_id || null) === to) return json(res, 200, { ok: true, same: true });
-        const A0 = o.answers || {}, log = [...(A0.repLog || []), { from: o.rep_id || null, to, by: u.email, at: new Date().toISOString(), note: clean(b.note, 200) }].slice(-20);
-        await db('auction_order?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ rep_id: to, rep_src: to ? 'admin' : null, answers: { ...A0, repLog: log } }) });
+        /* המוקד שרשם את הרכישה (center_id): נשאר, משתנה או מוסר. כך רכישה נזקפת גם למתרים וגם למוקד */
+        let ctr = o.center_id || null; if (b.center !== undefined) { if (b.center === '' || b.center == null) ctr = null; else { const C1 = (await db('auction_rep?id=eq.' + (+b.center || 0) + '&sale_id=eq.' + s.id + '&select=id&limit=1').catch(() => []))[0]; if (!C1) return json(res, 404, { error: 'center', message: 'המוקד לא נמצא' }); ctr = C1.id; } }
+        if (ctr && ctr === to) ctr = null; /* אותו נציג: לא נספר פעמיים */
+        if ((o.rep_id || null) === to && (o.center_id || null) === ctr) return json(res, 200, { ok: true, same: true });
+        const A0 = o.answers || {}, log = [...(A0.repLog || []), { from: o.rep_id || null, to, ...((o.center_id || null) !== ctr ? { cfrom: o.center_id || null, cto: ctr } : {}), by: u.email, at: new Date().toISOString(), note: clean(b.note, 200) }].slice(-20);
+        await db('auction_order?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ rep_id: to, rep_src: to ? 'admin' : null, center_id: ctr, answers: { ...A0, repLog: log } }) });
         drop(s.slug); return json(res, 200, { ok: true });
       }
       /* עריכת כרטיסים בהזמנה ששולמה (מנהלי המכירה): ביטול כרטיסים בודדים, או הוספת כרטיסים. כל שינוי נרשם ב-callback.edits */
