@@ -396,12 +396,19 @@ function kioskPick(s, F) {
     if (pk && s.pkgs.some(x => String(x.id) === pk[1])) { for (let i = 0; i < Math.min(n, 50); i++) pkgs.push(pk[1]); return; }
     if (pc && byNum.has(pc[1])) { const p = byNum.get(pc[1]), L = items.find(x => x.p === p.id); if (L) L.n += n; else items.push({ p: p.id, n }); } };
   for (const [k, v] of F) add(k, v);
+  /* כל הבחירות בשדה אחד (מגבלת שדות בטופס): items / pkgs = "105:2,P1:1" (גם ; או רווח, גם * או =) */
+  for (const k of ['items', 'pkgs', 'מוצרים', 'חבילות']) kList(F.get(k)).forEach(([c, n]) => add(k === 'pkgs' || k === 'חבילות' ? kPk(s, c) : c, n));
   const pk1 = kGet(F, ['pkg', 'package', 'חבילה']).replace(/^p/i, ''); if (pk1 && !pkgs.length && s.pkgs.some(x => String(x.id) === pk1)) pkgs.push(pk1);
   return { items, pkgs, add };
 }
 /* בחירה מגוף JSON מסודר (ממשק API): items [{code|num, qty}], pkgs [{code|id, qty}] או pkg */
+/* קוד בשדה החבילות: P1, או מספר חבילה קיים (1); מספר אחר = קוד מוצר */
+const kPk = (s, c) => /^p/i.test(c) ? c : s.pkgs.some(k => String(k.id) === String(c)) ? 'P' + c : c;
+const kList = v => String(v == null ? '' : v).split(/[,;\s]+/).map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^([A-Za-z]?\d{1,9})\s*[:*=x]\s*(\d{1,5})$/i) || x.match(/^([A-Za-z]?\d{1,9})$/); return m ? [m[1], m[2] || 1] : null; }).filter(Boolean);
 function apiPick(s, b) {
   const R = kioskPick(s, new Map());
+  if (typeof b.items === 'string') { kList(b.items).forEach(([c, n]) => R.add(c, n)); b = { ...b, items: [] }; }
+  if (typeof b.pkgs === 'string') { kList(b.pkgs).forEach(([c, n]) => R.add(kPk(s, c), n)); b = { ...b, pkgs: [] }; }
   (Array.isArray(b.items) ? b.items : []).slice(0, 300).forEach(x => x && R.add(x.code != null ? x.code : x.num, x.qty != null ? x.qty : x.n));
   (Array.isArray(b.pkgs) ? b.pkgs : b.pkg != null ? [{ code: b.pkg, qty: 1 }] : []).slice(0, 50).forEach(x => { const c = x && typeof x === 'object' ? (x.code != null ? x.code : x.id) : x; R.add(/^p/i.test(String(c)) ? c : 'P' + c, x && typeof x === 'object' && x.qty != null ? x.qty : 1); });
   return { items: R.items, pkgs: R.pkgs };

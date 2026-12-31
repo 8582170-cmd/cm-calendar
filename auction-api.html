@@ -68,6 +68,7 @@ footer{color:var(--mut);font-size:13px;margin-top:40px}
 <tr><th>שם המכירה</th><td>הפרמטר <code>s</code>, למשל <code>s=otzroteinu</code>. זה החלק אחרי <code>?s=</code> בכתובת דף המכירה.</td></tr>
 <tr><th>פעולה</th><td>הפרמטר <code>a</code>: <code>kiosk</code>, <code>kioskQuote</code>, <code>kioskRep</code> או <code>kioskOrder</code>.</td></tr>
 <tr><th>פורמט</th><td>JSON בקידוד UTF-8, גם בבקשה (<code>Content-Type: application/json</code>) וגם בתשובה. ב־GET אפשר לשלוח את הפרמטרים בכתובת.</td></tr>
+<tr><th>CORS</th><td>פתוח לדפדפן מ־<code>https://matara.pro</code> ו־<code>https://www.matara.pro</code>. ממשקים אחרים קוראים מהשרת שלהם.</td></tr>
 <tr><th>הרשאה</th><td>לא צריך מפתח. כל רכישה נבדקת מול נדרים פלוס (ראו <a href="#security">אבטחה</a>).</td></tr>
 <tr><th>קוד מוצר</th><td>מספר המוצר באתר, כמו בקטלוג ובקו הטלפון (למשל <code>"105"</code>).</td></tr>
 <tr><th>קוד חבילה</th><td><code>P</code> ואחריו מספר החבילה (למשל <code>"P1"</code>). מופיע בתשובה של קריאה 1.</td></tr>
@@ -141,6 +142,7 @@ footer{color:var(--mut);font-size:13px;margin-top:40px}
   ]
 }</code></pre>
 <ul>
+<li>אפשר לשלוח גם מחרוזת אחת: <code>"items": "105:2,301:1,P1:1"</code> (ו־<code>"pkgs": "1:1"</code>).</li>
 <li><code>pkgs</code> לא חובה. אפשר גם <code>"pkg": "P1"</code>. כמה חבילות: כמה פריטים, או <code>"qty"</code> בחבילה.</li>
 <li><code>"don": 36</code> (לא חובה): תרומה בלי כרטיסים, כשהיא מופעלת במכירה. היא נוספת ל־<code>amount</code> ומופיעה בתשובה כ־<code>don</code>. אפשר גם תרומה בלבד, בלי מוצרים.</li>
 <li><code>left.tickets</code>: כמה כרטיסים עוד אפשר לבחור בחבילה. אפשר להציג לקונה "נבחרו X מתוך Y".</li>

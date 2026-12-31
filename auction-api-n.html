@@ -49,6 +49,7 @@ footer{color:var(--mut);font-size:13px;margin-top:40px}
 </ol></nav>
 
 <h2 id="open">כתובות לפתיחה בעמדות</h2>
+<p><b>CORS:</b> כל הכתובות תחת <code>/api/pricing</code> עונות לדפדפן מ־<code>https://matara.pro</code> ו־<code>https://www.matara.pro</code> (כולל בקשות OPTIONS והכותרת Content-Type).</p>
 <p>כל המכירות באתר משתמשות באותן כתובות, ורק שם המכירה משתנה בפרמטר <code>s</code> (היום <code>s=otzroteinu</code>). כדי שהמכירות העתידיות של הארגון יעבדו מיד, בלי לפנות אליכם שוב, מומלץ לפתוח בעמדות את כל הכתובות שמתחילות ב:</p>
 <pre><code>https://www.myluach.org/api/pricing</code></pre>
 <p>אם אפשר לפתוח רק כתובת מסוימת, זו הכתובת של המכירה הנוכחית: <code>https://www.myluach.org/api/pricing?c=_auction&amp;a=kiosk&amp;s=otzroteinu</code>. במכירה הבאה נצטרך לבקש פתיחה של כתובת נוספת.</p>
@@ -61,8 +62,10 @@ footer{color:var(--mut);font-size:13px;margin-top:40px}
 <h2 id="form">מה הטופס כולל</h2>
 <table>
 <tr><th style="width:28%">שדה</th><th style="width:30%">שם השדה בטופס</th><th>הערות</th></tr>
-<tr><td>מוצר</td><td>קוד המוצר (למשל <code>105</code>)</td><td>הערך = כמות הכרטיסים. קוד המוצר = מספר המוצר באתר</td></tr>
-<tr><td>חבילה</td><td><code>P</code> ומספר החבילה (למשל <code>P1</code>)</td><td>הערך = כמות. בחבילת בחירה (<code>kind: free</code>) הקונה בוחר מוצרים בתוך החבילה, לפי <code>tickets</code> ו־<code>maxPerProduct</code></td></tr>
+<tr><td>כל הבחירות בשדה אחד</td><td><code>items</code></td><td>רשימה של <code>קוד:כמות</code> מופרדת בפסיקים, למשל <code>105:2,301:1,P1:1</code>. קוד מוצר = מספר המוצר באתר; חבילה = P ומספר החבילה. מתאים כשמספר השדות בטופס מוגבל</td></tr>
+<tr><td>חבילות בשדה נפרד (לא חובה)</td><td><code>pkgs</code></td><td>אותה צורה, למשל <code>1:1</code> או <code>P1:1</code></td></tr>
+<tr><td>או: שדה לכל מוצר</td><td>קוד המוצר (למשל <code>105</code>)</td><td>הערך = כמות הכרטיסים</td></tr>
+<tr><td>או: שדה לכל חבילה</td><td><code>P</code> ומספר החבילה (למשל <code>P1</code>)</td><td>הערך = כמות. בחבילת בחירה (<code>kind: free</code>) הקונה בוחר מוצרים בתוך החבילה, לפי <code>tickets</code> ו־<code>maxPerProduct</code></td></tr>
 <tr><td>שם מלא</td><td><code>name</code></td><td>חובה</td></tr>
 <tr><td>טלפון / מייל</td><td><code>phone</code>, <code>mail</code></td><td>לפחות אחד, לפי <code>fields.phoneMail</code></td></tr>
 <tr><td>עמדה</td><td><code>kiosk</code></td><td>שם או מספר העמדה (אם לא נשלח, נלקח MasofName)</td></tr>

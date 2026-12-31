@@ -2,6 +2,9 @@
 'use strict';
 const { loadConfig, publicPricing, json } = require('./_lib');
 module.exports = async (req, res) => {
+  /* CORS לטופס של נדרים פלוס (matara.pro): הטופס טוען את המוצרים ומבקש חישוב סכום מהדפדפן. בלי עוגיות; פעולות ניהול דורשות אסימון שרק האתר מחזיק */
+  { const og = String((req.headers || {}).origin || ''); if (og === 'https://matara.pro' || og === 'https://www.matara.pro') { res.setHeader('Access-Control-Allow-Origin', og); res.setHeader('Vary', 'Origin'); res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS'); res.setHeader('Access-Control-Allow-Headers', 'Content-Type'); res.setHeader('Access-Control-Max-Age', '86400'); }
+    if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); } }
   /* תוכן שנערך בדף הניהול לדף מסוים: ?c=index */
   /* דפים ומאמרים שנוצרו בניהול: /p/<slug> */
   if ((req.query || {}).pg) return require('./_pages').handle(req, res);
